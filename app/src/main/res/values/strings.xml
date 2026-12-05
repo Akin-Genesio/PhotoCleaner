@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PhotoCleaner</string>
-    <string name="hello">Olá, PhotoCleaner!</string>
+
+    <string name="permission_title">Acesso às suas fotos</string>
+    <string name="permission_body">O PhotoCleaner precisa ler a sua galeria para mostrar uma foto por vez. Nada sai do seu celular.</string>
+    <string name="permission_blocked_body">O acesso às fotos foi negado. Abra as configurações do app e permita o acesso a fotos e vídeos.</string>
+    <string name="permission_button_allow">Permitir acesso</string>
+    <string name="permission_button_settings">Abrir configurações</string>
+
+    <string name="partial_title">Acesso parcial</string>
+    <string name="partial_body">Você liberou só algumas fotos, então só elas vão aparecer. Para revisar a galeria toda, permita o acesso a todas as fotos.</string>
+    <string name="partial_button_all">Permitir todas</string>
+    <string name="partial_button_continue">Continuar assim</string>
+
+    <string name="review_position">%1$d / %2$d</string>
+    <string name="review_photo_description">Foto %1$d de %2$d</string>
+    <string name="review_empty">Nenhuma foto encontrada</string>
+    <string name="review_error">Não foi possível carregar as fotos.</string>
+    <string name="review_done_title">Tudo revisado!</string>
+    <string name="review_done_summary">%1$d mantidas, %2$d marcadas para excluir</string>
+
+    <string name="action_keep">Manter</string>
+    <string name="action_trash">Excluir</string>
 </resources>
