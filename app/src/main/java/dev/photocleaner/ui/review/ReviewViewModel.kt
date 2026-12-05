@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+const val UPCOMING_COUNT = 3
+
 sealed interface ReviewUiState {
     data object Loading : ReviewUiState
     data object Empty : ReviewUiState
@@ -18,7 +20,8 @@ sealed interface ReviewUiState {
     data class Done(val kept: Int, val trashed: Int) : ReviewUiState
     data class Reviewing(
         val current: MediaItem,
-        val next: MediaItem?,
+        /** Up to [UPCOMING_COUNT] photos after [current]: the first is the card underneath, all are preloaded. */
+        val upcoming: List<MediaItem>,
         val position: Int,
         val total: Int,
         val kept: Int,
@@ -80,7 +83,7 @@ class ReviewViewModel(private val source: MediaSource) : ViewModel() {
             index >= queue.size -> ReviewUiState.Done(kept, trashed)
             else -> ReviewUiState.Reviewing(
                 current = queue[index],
-                next = queue.getOrNull(index + 1),
+                upcoming = queue.subList(index + 1, minOf(queue.size, index + 1 + UPCOMING_COUNT)).toList(),
                 // Photos decided before a reload count as already reviewed.
                 position = total - queue.size + index + 1,
                 total = total,

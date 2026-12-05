@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,7 +47,7 @@ class ReviewViewModelTest {
 
         val s = vm.reviewing()
         assertEquals(1L, s.current.id)
-        assertEquals(2L, s.next?.id)
+        assertEquals(listOf(2L, 3L), s.upcoming.map { it.id })
         assertEquals(1, s.position)
         assertEquals(3, s.total)
         assertEquals(0, s.kept)
@@ -65,7 +64,7 @@ class ReviewViewModelTest {
 
         val s = vm.reviewing()
         assertEquals(3L, s.current.id)
-        assertNull(s.next)
+        assertTrue(s.upcoming.isEmpty())
         assertEquals(3, s.position)
         assertEquals(1, s.kept)
         assertEquals(1, s.trashed)
@@ -113,10 +112,24 @@ class ReviewViewModelTest {
 
         val s = vm.reviewing()
         assertEquals(2L, s.current.id)
-        assertEquals(3L, s.next?.id)
+        assertEquals(listOf(3L), s.upcoming.map { it.id })
         assertEquals(2, s.position)
         assertEquals(3, s.total)
         assertEquals(1, s.kept)
+    }
+
+    @Test
+    fun `upcoming holds at most three photos and shrinks near the end`() {
+        val vm = ReviewViewModel(FakeMediaSource(photos(1, 2, 3, 4, 5, 6)))
+        vm.load()
+        assertEquals(listOf(2L, 3L, 4L), vm.reviewing().upcoming.map { it.id })
+
+        repeat(3) { vm.keep() } // now on photo 4
+        assertEquals(listOf(5L, 6L), vm.reviewing().upcoming.map { it.id })
+
+        vm.keep()
+        vm.keep() // now on photo 6, the last one
+        assertTrue(vm.reviewing().upcoming.isEmpty())
     }
 
     @Test

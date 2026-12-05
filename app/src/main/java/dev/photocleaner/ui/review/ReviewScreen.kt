@@ -23,23 +23,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.SingletonImageLoader
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.R
@@ -47,6 +51,7 @@ import dev.photocleaner.model.MediaItem
 import dev.photocleaner.ui.permission.MediaAccess
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
+import kotlinx.coroutines.launch
 
 private val ReviewViewModelFactory = viewModelFactory {
     initializer {
@@ -92,6 +97,7 @@ private fun ReviewContent(
 ) {
     val context = LocalContext.current
     val screen = LocalWindowInfo.current.containerSize
+    val scope = rememberCoroutineScope()
 
     // One request builder for display and preloading: the size is part of Coil's memory-cache key,
     // so both must use the same size for the preloaded bitmap to be a cache hit.
@@ -100,9 +106,23 @@ private fun ReviewContent(
         .size(screen.width, screen.height)
         .build()
 
-    val next = state.next
-    LaunchedEffect(next?.id) {
-        if (next != null) SingletonImageLoader.get(context).enqueue(request(next))
+    LaunchedEffect(state.upcoming) {
+        val loader = SingletonImageLoader.get(context)
+        state.upcoming.forEach { loader.enqueue(request(it)) }
+    }
+
+    // The state is created here, above the cards and the buttons, because both drive the same animation.
+    var stackWidth by remember { mutableFloatStateOf(0f) }
+    val swipe = remember(state.current.id) { SwipeCardState(widthPx = { stackWidth }) }
+
+    val onDecided: (SwipeDirection) -> Unit = { direction ->
+        when (direction) {
+            SwipeDirection.Right -> onKeep()
+            SwipeDirection.Left -> onTrash()
+        }
+    }
+    fun commit(direction: SwipeDirection) {
+        scope.launch { swipe.swipe(direction)?.let(onDecided) }
     }
 
     Column(
@@ -131,18 +151,27 @@ private fun ReviewContent(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = 8.dp)
+                .onSizeChanged { stackWidth = it.width.toFloat() },
         ) {
-            AsyncImage(
-                model = remember(state.current.id, screen) { request(state.current) },
-                contentDescription = stringResource(
-                    R.string.review_photo_description,
-                    state.position,
-                    state.total,
-                ),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            // Bottom card first. The stable key keeps the composition of the card that moves up from
+            // "next" to "current", so its image is already on screen and nothing flickers.
+            for (item in listOfNotNull(state.upcoming.firstOrNull(), state.current)) {
+                key(item.id) {
+                    val isTop = item.id == state.current.id
+                    SwipeCard(
+                        model = remember(item.id, screen) { request(item) },
+                        contentDescription = if (isTop) {
+                            stringResource(R.string.review_photo_description, state.position, state.total)
+                        } else {
+                            null
+                        },
+                        swipe = swipe,
+                        isTop = isTop,
+                        onSwiped = onDecided,
+                    )
+                }
+            }
         }
 
         Row(
@@ -153,13 +182,15 @@ private fun ReviewContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DecisionButton(
-                onClick = onTrash,
+                onClick = { commit(SwipeDirection.Left) },
+                enabled = !swipe.isBusy,
                 color = TrashRed,
                 icon = Icons.Default.Close,
                 description = stringResource(R.string.action_trash),
             )
             DecisionButton(
-                onClick = onKeep,
+                onClick = { commit(SwipeDirection.Right) },
+                enabled = !swipe.isBusy,
                 color = KeepGreen,
                 icon = Icons.Default.Check,
                 description = stringResource(R.string.action_keep),
@@ -171,14 +202,22 @@ private fun ReviewContent(
 @Composable
 private fun DecisionButton(
     onClick: () -> Unit,
+    enabled: Boolean,
     color: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     description: String,
 ) {
     FilledIconButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.size(76.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(containerColor = color, contentColor = Color.White),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = color,
+            contentColor = Color.White,
+            // Stay colored while the card flies out; a grey flash between photos looks like a glitch.
+            disabledContainerColor = color,
+            disabledContentColor = Color.White,
+        ),
     ) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(36.dp))
     }
@@ -188,7 +227,7 @@ private fun DecisionButton(
 private fun Counter(
     count: Int,
     color: Color,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
