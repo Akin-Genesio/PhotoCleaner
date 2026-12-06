@@ -11,6 +11,8 @@ data class MediaItem(
     val sizeBytes: Long,
     val mimeType: String?,
     val bucketName: String?,
+    /** Folder inside the volume, e.g. `DCIM/Camera/`. Used to recognise categories such as WhatsApp. */
+    val relativePath: String? = null,
 ) {
     // Built on access so the model stays free of Android framework calls (plain JVM unit tests).
     val uri: Uri

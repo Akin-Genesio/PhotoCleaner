@@ -15,12 +15,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,51 +49,86 @@ import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.R
+import dev.photocleaner.model.MediaFilter
 import dev.photocleaner.model.MediaItem
+import dev.photocleaner.ui.BackTitleRow
+import dev.photocleaner.ui.LoadingState
+import dev.photocleaner.ui.PtBr
 import dev.photocleaner.ui.permission.MediaAccess
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
 import dev.photocleaner.ui.theme.UndoBlue
+import dev.photocleaner.ui.title
 import kotlinx.coroutines.launch
 
-private val ReviewViewModelFactory = viewModelFactory {
+private fun reviewViewModelFactory(filter: MediaFilter) = viewModelFactory {
     initializer {
         val app = this[APPLICATION_KEY] as PhotoCleanerApp
-        ReviewViewModel(app.container.mediaRepository)
+        ReviewViewModel(app.container.mediaRepository, filter, app.container.applicationScope)
     }
 }
 
 /**
+ * @param filter what was chosen on the home screen; sets the title, the queue and "X of Y reviewed".
  * @param access reloads the gallery when it changes, e.g. the user upgrades from partial to full access.
  */
 @Composable
 fun ReviewScreen(
     access: MediaAccess,
-    viewModel: ReviewViewModel = viewModel(factory = ReviewViewModelFactory),
+    filter: MediaFilter,
+    onBack: () -> Unit,
+    viewModel: ReviewViewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
 ) {
     LaunchedEffect(access) { viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
 
-    when (val s = state) {
-        ReviewUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding(),
+    ) {
+        BackTitleRow(title = filter.title(), onBack = onBack) {
+            when (val s = state) {
+                is ReviewUiState.Reviewing -> CounterPair(s.kept, s.trashed)
+                is ReviewUiState.Done -> CounterPair(s.kept, s.trashed)
+                else -> Unit
+            }
         }
-        ReviewUiState.Empty -> Message(stringResource(R.string.review_empty))
-        ReviewUiState.Error -> Message(stringResource(R.string.review_error))
-        is ReviewUiState.Done -> Message(
-            title = stringResource(R.string.review_done_title),
-            body = stringResource(R.string.review_done_summary, s.kept, s.trashed),
-            actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
-            onAction = viewModel::undo,
-        )
-        is ReviewUiState.Reviewing -> ReviewContent(
-            state = s,
-            saveFailed = saveFailed,
-            onKeep = viewModel::keep,
-            onTrash = viewModel::trash,
-            onUndo = viewModel::undo,
-        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (val s = state) {
+                ReviewUiState.Loading -> LoadingState()
+                ReviewUiState.Empty -> Message(
+                    title = stringResource(R.string.review_empty),
+                    actionLabel = stringResource(R.string.action_back),
+                    onAction = onBack,
+                )
+                ReviewUiState.Error -> Message(
+                    title = stringResource(R.string.review_error),
+                    actionLabel = stringResource(R.string.action_back),
+                    onAction = onBack,
+                )
+                is ReviewUiState.Done -> Message(
+                    title = stringResource(R.string.review_done_title),
+                    body = stringResource(
+                        R.string.review_done_summary,
+                        PtBr.number(s.kept),
+                        PtBr.number(s.trashed),
+                    ),
+                    actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
+                    onAction = viewModel::undo,
+                    secondaryLabel = stringResource(R.string.action_back),
+                    onSecondary = onBack,
+                )
+                is ReviewUiState.Reviewing -> ReviewContent(
+                    state = s,
+                    saveFailed = saveFailed,
+                    onKeep = viewModel::keep,
+                    onTrash = viewModel::trash,
+                    onUndo = viewModel::undo,
+                )
+            }
+        }
     }
 }
 
@@ -135,27 +170,16 @@ private fun ReviewContent(
         scope.launch { swipe.swipe(direction)?.let(onDecided) }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.review_progress, state.reviewed, state.total),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Counter(count = state.kept, color = KeepGreen, icon = Icons.Default.Check)
-                Counter(count = state.trashed, color = TrashRed, icon = Icons.Default.Close)
-            }
-        }
+    Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = stringResource(
+                R.string.review_progress,
+                PtBr.number(state.reviewed),
+                PtBr.number(state.total),
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
         LinearProgressIndicator(
             progress = { state.reviewed.toFloat() / state.total },
             modifier = Modifier
@@ -187,7 +211,11 @@ private fun ReviewContent(
                     SwipeCard(
                         model = remember(item.id, screen) { request(item) },
                         contentDescription = if (isTop) {
-                            stringResource(R.string.review_photo_description, state.position, state.total)
+                            stringResource(
+                                R.string.review_photo_description,
+                                PtBr.number(state.position),
+                                PtBr.number(state.total),
+                            )
                         } else {
                             null
                         },
@@ -285,6 +313,19 @@ private fun UndoButton(
     }
 }
 
+/** Totals over every session and filter: kept so far, and sent to the trash. */
+@Composable
+private fun CounterPair(kept: Int, trashed: Int) {
+    Row(
+        modifier = Modifier.padding(end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Counter(count = kept, color = KeepGreen, icon = Icons.Default.Check)
+        Counter(count = trashed, color = TrashRed, icon = Icons.Default.Close)
+    }
+}
+
 @Composable
 private fun Counter(
     count: Int,
@@ -293,7 +334,7 @@ private fun Counter(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text = count.toString(), color = color, style = MaterialTheme.typography.titleMedium)
+        Text(text = PtBr.number(count), color = color, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -303,11 +344,12 @@ private fun Message(
     body: String? = null,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
+    secondaryLabel: String? = null,
+    onSecondary: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .safeDrawingPadding()
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -320,6 +362,10 @@ private fun Message(
         if (actionLabel != null) {
             Spacer(Modifier.height(24.dp))
             Button(onClick = onAction) { Text(actionLabel) }
+        }
+        if (secondaryLabel != null) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onSecondary) { Text(secondaryLabel) }
         }
     }
 }

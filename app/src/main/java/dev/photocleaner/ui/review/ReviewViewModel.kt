@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.photocleaner.data.MediaRepository
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaFilter
 import dev.photocleaner.model.MediaItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,8 +45,18 @@ sealed interface ReviewUiState {
  * matters: "keep" followed by "undo" must never reach the database as "undo" then "keep".
  *
  * Call [load] whenever the set of readable photos may have changed (first start, permission change).
+ *
+ * @param filter what the user chose on the home screen; only those photos are queued.
+ * @param writeScope where saves run. It should outlive this ViewModel, which is discarded as soon as
+ *   the user goes back; defaults to the ViewModel's own scope for tests.
  */
-class ReviewViewModel(private val repository: MediaRepository) : ViewModel() {
+class ReviewViewModel(
+    private val repository: MediaRepository,
+    private val filter: MediaFilter = MediaFilter.All,
+    writeScope: CoroutineScope? = null,
+) : ViewModel() {
+
+    private val writeScope: CoroutineScope = writeScope ?: viewModelScope
 
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
@@ -65,7 +77,7 @@ class ReviewViewModel(private val repository: MediaRepository) : ViewModel() {
     private val writes = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
     init {
-        viewModelScope.launch {
+        this.writeScope.launch {
             for (write in writes) {
                 try {
                     write()
@@ -83,7 +95,7 @@ class ReviewViewModel(private val repository: MediaRepository) : ViewModel() {
         viewModelScope.launch {
             try {
                 flushWrites()
-                val loaded = repository.loadQueue()
+                val loaded = repository.loadQueue(filter)
                 queue = loaded.pending
                 index = 0
                 decisions.clear()

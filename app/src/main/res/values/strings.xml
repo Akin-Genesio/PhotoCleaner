@@ -13,16 +13,38 @@
     <string name="partial_button_all">Permitir todas</string>
     <string name="partial_button_continue">Continuar assim</string>
 
-    <string name="review_progress">%1$,d de %2$,d revisadas</string>
-    <string name="review_photo_description">Foto %1$d de %2$d</string>
-    <string name="review_empty">Nenhuma foto encontrada</string>
+    <!-- Numbers arrive already formatted in pt-BR (see PtBr), hence %s and not %d. -->
+    <string name="review_progress">%1$s de %2$s revisadas</string>
+    <string name="review_photo_description">Foto %1$s de %2$s</string>
+    <string name="review_empty">Nenhuma foto aqui</string>
     <string name="review_error">Não foi possível carregar as fotos.</string>
     <string name="review_done_title">Tudo revisado!</string>
-    <string name="review_done_summary">%1$d mantidas, %2$d marcadas para excluir</string>
+    <string name="review_done_summary">%1$s mantidas, %2$s marcadas para excluir</string>
 
     <string name="action_keep">Manter</string>
     <string name="action_trash">Excluir</string>
     <string name="action_undo">Desfazer</string>
     <string name="review_undo_last">Desfazer última decisão</string>
     <string name="review_save_failed">Não foi possível salvar. Sua revisão pode não ser lembrada.</string>
+
+    <string name="action_back">Voltar</string>
+    <string name="action_retry">Tentar de novo</string>
+
+    <string name="home_title">O que você quer revisar?</string>
+    <string name="home_all">Todas as fotos</string>
+    <string name="home_months">Meses</string>
+    <string name="home_categories">Categorias</string>
+    <string name="stats_error">Não foi possível ler as suas fotos.</string>
+    <string name="stat_pending">%1$s fotos · %2$s por revisar</string>
+    <string name="stat_done">%1$s fotos · tudo revisado</string>
+    <plurals name="months_count">
+        <item quantity="one">%d mês</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
+
+    <string name="category_camera">Câmera</string>
+    <string name="category_whatsapp">WhatsApp</string>
+    <string name="category_instagram">Instagram</string>
+    <string name="category_screenshots">Screenshots</string>
+    <string name="category_downloads">Downloads</string>
 </resources>

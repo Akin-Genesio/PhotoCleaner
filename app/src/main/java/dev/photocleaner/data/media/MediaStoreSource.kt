@@ -16,6 +16,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             MediaStore.Images.Media.SIZE,
             MediaStore.Images.Media.MIME_TYPE,
             MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+            MediaStore.Images.Media.RELATIVE_PATH,
         )
         val sortOrder = "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_ADDED} DESC"
 
@@ -33,6 +34,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
             val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
             val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+            val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.RELATIVE_PATH)
 
             buildList(cursor.count) {
                 while (cursor.moveToNext()) {
@@ -46,6 +48,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                             sizeBytes = cursor.getLong(sizeCol),
                             mimeType = cursor.getString(mimeCol),
                             bucketName = cursor.getString(bucketCol),
+                            relativePath = cursor.getString(pathCol),
                         ),
                     )
                 }

@@ -2,9 +2,12 @@ package dev.photocleaner.ui.review
 
 import dev.photocleaner.data.MediaRepository
 import dev.photocleaner.data.db.DecisionEntity
+import dev.photocleaner.model.Category
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaFilter
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
+import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.photos
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +21,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReviewViewModelTest {
@@ -36,8 +40,11 @@ class ReviewViewModelTest {
     }
 
     /** Builds a ViewModel the way the app does; call again with the same [dao] to simulate reopening the app. */
-    private fun newViewModel(source: FakeMediaSource) =
-        ReviewViewModel(MediaRepository(source, dao, clock = { now++ })).also { it.load() }
+    private fun newViewModel(source: FakeMediaSource, filter: MediaFilter = MediaFilter.All) =
+        ReviewViewModel(
+            MediaRepository(source, dao, clock = { now++ }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
+            filter,
+        ).also { it.load() }
 
     private fun ReviewViewModel.reviewing() = state.value as ReviewUiState.Reviewing
 
@@ -275,5 +282,59 @@ class ReviewViewModelTest {
         val vm = newViewModel(source)
 
         assertTrue(vm.state.value is ReviewUiState.Error)
+    }
+
+    private val mixedGallery = listOf(
+        photo(1, "DCIM/Camera/"),
+        photo(2, "WhatsApp/Media/WhatsApp Images/"),
+        photo(3, "DCIM/Camera/"),
+        photo(4, "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"),
+        photo(5, "DCIM/Camera/"),
+    )
+
+    @Test
+    fun `only photos of the chosen category are queued`() {
+        val vm = newViewModel(FakeMediaSource(mixedGallery), MediaFilter.InCategory(Category.Camera))
+
+        val s = vm.reviewing()
+        assertEquals(1L, s.current.id)
+        assertEquals(listOf(3L, 5L), s.upcoming.map { it.id })
+        assertEquals(3, s.total)
+        assertEquals(0, s.reviewed)
+    }
+
+    @Test
+    fun `progress and resuming are relative to the chosen filter`() {
+        val source = FakeMediaSource(mixedGallery)
+        val camera = MediaFilter.InCategory(Category.Camera)
+        val inCamera = newViewModel(source, camera)
+        inCamera.keep() // photo 1
+
+        assertEquals(1, inCamera.reviewing().reviewed)
+        assertEquals(3, inCamera.reviewing().total)
+
+        // Reopening the same choice resumes after photo 1...
+        val reopened = newViewModel(source, camera).reviewing()
+        assertEquals(3L, reopened.current.id)
+        assertEquals(1, reopened.reviewed)
+
+        // ...and "all photos" counts that decision too, starting from the first photo still undecided.
+        val all = newViewModel(source, MediaFilter.All).reviewing()
+        assertEquals(2L, all.current.id)
+        assertEquals(1, all.reviewed)
+        assertEquals(5, all.total)
+    }
+
+    @Test
+    fun `a photo decided in one choice does not come back in another`() {
+        val source = FakeMediaSource(mixedGallery)
+        newViewModel(source, MediaFilter.InCategory(Category.WhatsApp)).apply { keep(); trash() }
+
+        val camera = newViewModel(source, MediaFilter.InCategory(Category.Camera)).reviewing()
+        val all = newViewModel(source, MediaFilter.All).reviewing()
+
+        assertEquals(3, camera.total) // untouched by the WhatsApp decisions
+        assertEquals(1L, all.current.id)
+        assertEquals(listOf(3L, 5L), all.upcoming.map { it.id }) // 2 and 4 are gone
     }
 }

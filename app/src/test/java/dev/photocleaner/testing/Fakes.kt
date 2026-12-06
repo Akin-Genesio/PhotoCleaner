@@ -12,6 +12,16 @@ fun photos(vararg ids: Long) = ids.map {
     MediaItem(id = it, dateTakenMillis = it * 1000, sizeBytes = it * 100, mimeType = "image/jpeg", bucketName = "Camera")
 }
 
+/** A photo in a given folder, for tests about categories and months. */
+fun photo(id: Long, relativePath: String?, album: String? = null, takenMillis: Long = id * 1000) = MediaItem(
+    id = id,
+    dateTakenMillis = takenMillis,
+    sizeBytes = id * 100,
+    mimeType = "image/jpeg",
+    bucketName = album,
+    relativePath = relativePath,
+)
+
 class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
     var failWith: Exception? = null
 

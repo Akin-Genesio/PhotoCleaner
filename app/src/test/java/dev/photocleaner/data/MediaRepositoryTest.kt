@@ -1,14 +1,21 @@
 package dev.photocleaner.data
 
 import dev.photocleaner.data.db.DecisionEntity
+import dev.photocleaner.model.Category
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaFilter
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
+import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.photos
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class MediaRepositoryTest {
 
@@ -39,6 +46,50 @@ class MediaRepositoryTest {
 
         assertEquals(2, queue.kept)
         assertEquals(1, queue.trashed)
+    }
+
+    @Test
+    fun `the queue holds only the chosen filter and the total follows it`() = runBlocking {
+        val gallery = listOf(
+            photo(1, "DCIM/Camera/"),
+            photo(2, "WhatsApp/Media/WhatsApp Images/"),
+            photo(3, "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"),
+            photo(4, "DCIM/Camera/"),
+        )
+        dao.upsert(decision(2, Decision.KEEP))
+        dao.upsert(decision(99, Decision.TRASH))
+        val repository = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
+
+        val queue = repository.loadQueue(MediaFilter.InCategory(Category.WhatsApp))
+
+        assertEquals(listOf(3L), queue.pending.map { it.id })
+        assertEquals(2, queue.total)
+        // The counters stay global: they do not depend on the filter.
+        assertEquals(1, queue.kept)
+        assertEquals(1, queue.trashed)
+    }
+
+    @Test
+    fun `a month filter uses the phone's time zone`() = runBlocking {
+        val onApril1stAt01Utc = Instant.parse("2024-04-01T01:00:00Z").toEpochMilli()
+        val gallery = listOf(photo(1, "DCIM/Camera/", takenMillis = onApril1stAt01Utc))
+        val march = MediaFilter.Month(YearMonth.of(2024, 3))
+
+        val inSaoPaulo = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneId.of("America/Sao_Paulo") })
+        val inUtc = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
+
+        assertEquals(1, inSaoPaulo.loadQueue(march).total)
+        assertEquals(0, inUtc.loadQueue(march).total)
+    }
+
+    @Test
+    fun `stats count decided photos as reviewed`() = runBlocking {
+        dao.upsert(decision(1, Decision.TRASH))
+        val repository = MediaRepository(FakeMediaSource(photos(1, 2, 3)), dao, zone = { ZoneOffset.UTC })
+
+        val stats = repository.loadStats()
+
+        assertEquals(Stat(total = 3, pending = 2), stats.all)
     }
 
     @Test

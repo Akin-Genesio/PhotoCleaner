@@ -1,0 +1,58 @@
+package dev.photocleaner.data
+
+import dev.photocleaner.model.Category
+import dev.photocleaner.model.MediaItem
+import dev.photocleaner.model.categoriesOf
+import dev.photocleaner.model.yearMonth
+import java.time.YearMonth
+import java.time.ZoneId
+import java.util.EnumMap
+
+/** @property pending photos without a decision yet. */
+data class Stat(val total: Int, val pending: Int)
+
+data class MonthStat(val month: YearMonth, val total: Int, val pending: Int)
+
+/**
+ * What the home screen and the month list show.
+ *
+ * @property categories only categories that have photos, in the order of [Category].
+ * @property months newest first; months without photos are absent.
+ */
+data class GalleryStats(
+    val all: Stat,
+    val categories: Map<Category, Stat>,
+    val months: List<MonthStat>,
+)
+
+fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId): GalleryStats {
+    var total = 0
+    var pending = 0
+    val byCategory = EnumMap<Category, IntArray>(Category::class.java)
+    val byMonth = HashMap<YearMonth, IntArray>()
+
+    for (item in items) {
+        val isPending = item.id !in decidedIds
+        total++
+        if (isPending) pending++
+        for (category in categoriesOf(item)) byCategory.getOrPut(category) { IntArray(2) }.count(isPending)
+        byMonth.getOrPut(item.yearMonth(zone)) { IntArray(2) }.count(isPending)
+    }
+
+    return GalleryStats(
+        all = Stat(total, pending),
+        categories = byCategory.entries.associate { (category, counts) -> category to Stat(counts[0], counts[1]) },
+        months = byMonth.map { (month, counts) -> MonthStat(month, counts[0], counts[1]) }
+            .sortedByDescending { it.month },
+    )
+}
+
+/** Groups months (already newest first) under their year, keeping that order. */
+fun List<MonthStat>.groupedByYear(): List<Pair<Int, List<MonthStat>>> =
+    groupBy { it.month.year }.toList()
+
+// counts[0] = total, counts[1] = pending
+private fun IntArray.count(isPending: Boolean) {
+    this[0]++
+    if (isPending) this[1]++
+}

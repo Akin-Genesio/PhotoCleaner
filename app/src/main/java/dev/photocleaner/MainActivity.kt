@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.photocleaner.ui.permission.MediaAccess
 import dev.photocleaner.ui.permission.PermissionScreen
 import dev.photocleaner.ui.permission.currentMediaAccess
-import dev.photocleaner.ui.review.ReviewScreen
+import dev.photocleaner.ui.navigation.AppNavHost
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
 class MainActivity : ComponentActivity() {
@@ -48,7 +48,7 @@ private fun AppRoot() {
     }
 
     if (access == MediaAccess.FULL || (access == MediaAccess.PARTIAL && partialAccepted)) {
-        ReviewScreen(access)
+        AppNavHost(access)
     } else {
         PermissionScreen(
             access = access,
