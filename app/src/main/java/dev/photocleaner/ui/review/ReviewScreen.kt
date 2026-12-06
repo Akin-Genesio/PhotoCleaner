@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,12 +53,13 @@ import dev.photocleaner.model.MediaItem
 import dev.photocleaner.ui.permission.MediaAccess
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
+import dev.photocleaner.ui.theme.UndoBlue
 import kotlinx.coroutines.launch
 
 private val ReviewViewModelFactory = viewModelFactory {
     initializer {
         val app = this[APPLICATION_KEY] as PhotoCleanerApp
-        ReviewViewModel(app.container.mediaSource)
+        ReviewViewModel(app.container.mediaRepository)
     }
 }
 
@@ -70,6 +73,7 @@ fun ReviewScreen(
 ) {
     LaunchedEffect(access) { viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
 
     when (val s = state) {
         ReviewUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -80,11 +84,15 @@ fun ReviewScreen(
         is ReviewUiState.Done -> Message(
             title = stringResource(R.string.review_done_title),
             body = stringResource(R.string.review_done_summary, s.kept, s.trashed),
+            actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
+            onAction = viewModel::undo,
         )
         is ReviewUiState.Reviewing -> ReviewContent(
             state = s,
+            saveFailed = saveFailed,
             onKeep = viewModel::keep,
             onTrash = viewModel::trash,
+            onUndo = viewModel::undo,
         )
     }
 }
@@ -92,8 +100,10 @@ fun ReviewScreen(
 @Composable
 private fun ReviewContent(
     state: ReviewUiState.Reviewing,
+    saveFailed: Boolean,
     onKeep: () -> Unit,
     onTrash: () -> Unit,
+    onUndo: () -> Unit,
 ) {
     val context = LocalContext.current
     val screen = LocalWindowInfo.current.containerSize
@@ -138,7 +148,7 @@ private fun ReviewContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.review_position, state.position, state.total),
+                text = stringResource(R.string.review_progress, state.reviewed, state.total),
                 style = MaterialTheme.typography.titleMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -146,6 +156,21 @@ private fun ReviewContent(
                 Counter(count = state.trashed, color = TrashRed, icon = Icons.Default.Close)
             }
         }
+        LinearProgressIndicator(
+            progress = { state.reviewed.toFloat() / state.total },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        )
+        if (saveFailed) {
+            Text(
+                text = stringResource(R.string.review_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
 
         Box(
             modifier = Modifier
@@ -188,6 +213,11 @@ private fun ReviewContent(
                 icon = Icons.Default.Close,
                 description = stringResource(R.string.action_trash),
             )
+            UndoButton(
+                onClick = onUndo,
+                canUndo = state.canUndo,
+                busy = swipe.isBusy,
+            )
             DecisionButton(
                 onClick = { commit(SwipeDirection.Right) },
                 enabled = !swipe.isBusy,
@@ -223,6 +253,38 @@ private fun DecisionButton(
     }
 }
 
+/**
+ * Smaller than the decision buttons: it is a correction, not the main action.
+ *
+ * Only [canUndo] changes how it looks (dimmed when there is nothing to undo). While [busy], the card
+ * is flying out and a tap must be ignored, but the button keeps its normal look: dimming it for those
+ * ~240 ms made it flash on every keep/trash, as if it had been pressed.
+ */
+@Composable
+private fun UndoButton(
+    onClick: () -> Unit,
+    canUndo: Boolean,
+    busy: Boolean,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        enabled = canUndo && !busy,
+        modifier = Modifier.size(56.dp),
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = UndoBlue,
+            contentColor = Color.White,
+            disabledContainerColor = if (canUndo) UndoBlue else UndoBlue.copy(alpha = 0.38f),
+            disabledContentColor = if (canUndo) Color.White else Color.White.copy(alpha = 0.6f),
+        ),
+    ) {
+        Icon(
+            imageVector = UndoIcon,
+            contentDescription = stringResource(R.string.action_undo),
+            modifier = Modifier.size(28.dp),
+        )
+    }
+}
+
 @Composable
 private fun Counter(
     count: Int,
@@ -236,7 +298,12 @@ private fun Counter(
 }
 
 @Composable
-private fun Message(title: String, body: String? = null) {
+private fun Message(
+    title: String,
+    body: String? = null,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -249,6 +316,10 @@ private fun Message(title: String, body: String? = null) {
         if (body != null) {
             Spacer(Modifier.height(8.dp))
             Text(text = body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        }
+        if (actionLabel != null) {
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }

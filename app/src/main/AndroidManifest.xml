@@ -10,9 +10,11 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- allowBackup is off on purpose: the review database stores MediaStore ids, which only mean
+         something on this device. Restoring it on another phone would mark the wrong photos as reviewed. -->
     <application
         android:name=".PhotoCleanerApp"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

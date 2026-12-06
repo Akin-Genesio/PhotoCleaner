@@ -2,10 +2,12 @@ package dev.photocleaner.ui.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.photocleaner.data.media.MediaSource
+import dev.photocleaner.data.MediaRepository
 import dev.photocleaner.model.Decision
 import dev.photocleaner.model.MediaItem
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,42 +19,77 @@ sealed interface ReviewUiState {
     data object Loading : ReviewUiState
     data object Empty : ReviewUiState
     data object Error : ReviewUiState
-    data class Done(val kept: Int, val trashed: Int) : ReviewUiState
+    data class Done(val kept: Int, val trashed: Int, val canUndo: Boolean) : ReviewUiState
     data class Reviewing(
         val current: MediaItem,
         /** Up to [UPCOMING_COUNT] photos after [current]: the first is the card underneath, all are preloaded. */
         val upcoming: List<MediaItem>,
-        val position: Int,
+        /** Photos of the current gallery that already have a decision. */
+        val reviewed: Int,
         val total: Int,
         val kept: Int,
         val trashed: Int,
-    ) : ReviewUiState
+        val canUndo: Boolean,
+    ) : ReviewUiState {
+        /** 1-based number of [current] among all photos, for accessibility descriptions. */
+        val position: Int get() = reviewed + 1
+    }
 }
 
 /**
- * Walks the gallery one photo at a time. Decisions live in memory only for now; Phase 3 persists them.
+ * Walks the gallery one photo at a time and remembers every decision.
+ *
+ * The screen updates immediately; saving happens behind it, in order, on a single queue. Order
+ * matters: "keep" followed by "undo" must never reach the database as "undo" then "keep".
+ *
  * Call [load] whenever the set of readable photos may have changed (first start, permission change).
  */
-class ReviewViewModel(private val source: MediaSource) : ViewModel() {
+class ReviewViewModel(private val repository: MediaRepository) : ViewModel() {
 
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
 
-    private val decisions = HashMap<Long, Decision>()
+    /** True once a save failed; the review still works, but progress may not be remembered. */
+    private val _saveFailed = MutableStateFlow(false)
+    val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
+
     private var queue: List<MediaItem> = emptyList()
     private var index = 0
     private var total = 0
     private var kept = 0
     private var trashed = 0
 
+    /** Decisions made since the last [load]; its size always equals [index], so it is also the undo stack. */
+    private val decisions = ArrayList<Decision>()
+
+    private val writes = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+
+    init {
+        viewModelScope.launch {
+            for (write in writes) {
+                try {
+                    write()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // One failed write must not stop the queue, or every later decision would be lost too.
+                    _saveFailed.value = true
+                }
+            }
+        }
+    }
+
     fun load() {
         viewModelScope.launch {
             try {
-                val items = source.loadImages()
-                // Photos already decided in this session do not come back after a reload.
-                queue = items.filter { it.id !in decisions }
+                flushWrites()
+                val loaded = repository.loadQueue()
+                queue = loaded.pending
                 index = 0
-                total = items.size
+                decisions.clear()
+                total = loaded.total
+                kept = loaded.kept
+                trashed = loaded.trashed
                 publish()
             } catch (e: CancellationException) {
                 throw e
@@ -66,29 +103,52 @@ class ReviewViewModel(private val source: MediaSource) : ViewModel() {
 
     fun trash() = decide(Decision.TRASH)
 
+    /** Takes back the latest decision of this session and shows that photo again. */
+    fun undo() {
+        if (index == 0) return
+        index--
+        val decision = decisions.removeAt(decisions.lastIndex)
+        val item = queue[index]
+        when (decision) {
+            Decision.KEEP -> kept--
+            Decision.TRASH -> trashed--
+        }
+        writes.trySend { repository.undo(item) }
+        publish()
+    }
+
     private fun decide(decision: Decision) {
         val item = queue.getOrNull(index) ?: return
-        decisions[item.id] = decision
+        decisions.add(decision)
+        index++
         when (decision) {
             Decision.KEEP -> kept++
             Decision.TRASH -> trashed++
         }
-        index++
+        writes.trySend { repository.decide(item, decision) }
         publish()
+    }
+
+    /** Waits until every save queued so far has run, so a reload never reads half-written progress. */
+    private suspend fun flushWrites() {
+        val flushed = CompletableDeferred<Unit>()
+        writes.trySend { flushed.complete(Unit) }
+        flushed.await()
     }
 
     private fun publish() {
         _state.value = when {
             total == 0 -> ReviewUiState.Empty
-            index >= queue.size -> ReviewUiState.Done(kept, trashed)
+            index >= queue.size -> ReviewUiState.Done(kept, trashed, canUndo = index > 0)
             else -> ReviewUiState.Reviewing(
                 current = queue[index],
                 upcoming = queue.subList(index + 1, minOf(queue.size, index + 1 + UPCOMING_COUNT)).toList(),
-                // Photos decided before a reload count as already reviewed.
-                position = total - queue.size + index + 1,
+                // Photos decided before this load count as already reviewed.
+                reviewed = total - queue.size + index,
                 total = total,
                 kept = kept,
                 trashed = trashed,
+                canUndo = index > 0,
             )
         }
     }

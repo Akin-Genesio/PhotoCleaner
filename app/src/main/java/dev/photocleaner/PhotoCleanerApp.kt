@@ -2,7 +2,9 @@ package dev.photocleaner
 
 import android.app.Application
 import android.content.Context
-import dev.photocleaner.data.media.MediaSource
+import androidx.room.Room
+import dev.photocleaner.data.MediaRepository
+import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.media.MediaStoreSource
 
 class PhotoCleanerApp : Application() {
@@ -17,5 +19,11 @@ class PhotoCleanerApp : Application() {
 
 /** Manual dependency container; swap for Hilt only if the graph outgrows this. */
 class AppContainer(context: Context) {
-    val mediaSource: MediaSource = MediaStoreSource(context.contentResolver)
+    private val database: AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, "photocleaner.db").build()
+
+    val mediaRepository = MediaRepository(
+        source = MediaStoreSource(context.contentResolver),
+        decisions = database.decisionDao(),
+    )
 }

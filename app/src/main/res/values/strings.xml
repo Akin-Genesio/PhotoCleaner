@@ -13,7 +13,7 @@
     <string name="partial_button_all">Permitir todas</string>
     <string name="partial_button_continue">Continuar assim</string>
 
-    <string name="review_position">%1$d / %2$d</string>
+    <string name="review_progress">%1$,d de %2$,d revisadas</string>
     <string name="review_photo_description">Foto %1$d de %2$d</string>
     <string name="review_empty">Nenhuma foto encontrada</string>
     <string name="review_error">Não foi possível carregar as fotos.</string>
@@ -22,4 +22,7 @@
 
     <string name="action_keep">Manter</string>
     <string name="action_trash">Excluir</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="review_undo_last">Desfazer última decisão</string>
+    <string name="review_save_failed">Não foi possível salvar. Sua revisão pode não ser lembrada.</string>
 </resources>
