@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import dev.photocleaner.data.MediaRepository
+import dev.photocleaner.data.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.media.MediaStoreSource
 import kotlinx.coroutines.CoroutineScope
@@ -25,14 +26,16 @@ class AppContainer(context: Context) {
     private val database: AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, "photocleaner.db").build()
 
+    private val mediaSource = MediaStoreSource(context.contentResolver)
+    private val decisions = database.decisionDao()
+
     /**
      * Outlives every screen. Decisions are saved in this scope, so one still being written is not
      * cancelled when the user leaves the review and its ViewModel is discarded.
      */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val mediaRepository = MediaRepository(
-        source = MediaStoreSource(context.contentResolver),
-        decisions = database.decisionDao(),
-    )
+    val mediaRepository = MediaRepository(source = mediaSource, decisions = decisions)
+
+    val trashRepository = TrashRepository(source = mediaSource, decisions = decisions)
 }

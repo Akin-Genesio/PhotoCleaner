@@ -8,6 +8,25 @@ import kotlinx.coroutines.withContext
 
 class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
 
+    override suspend fun existingIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
+        val found = HashSet<Long>()
+        // SQLite caps the number of `?` in one statement, so ask in blocks.
+        for (chunk in ids.chunked(EXISTING_IDS_CHUNK)) {
+            val selection = "${MediaStore.Images.Media._ID} IN (${chunk.joinToString(",") { "?" }})"
+            resolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Images.Media._ID),
+                selection,
+                chunk.map { it.toString() }.toTypedArray(),
+                null,
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+                while (cursor.moveToNext()) found.add(cursor.getLong(idCol))
+            }
+        }
+        found
+    }
+
     override suspend fun loadImages(): List<MediaItem> = withContext(Dispatchers.IO) {
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
@@ -18,15 +37,15 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
             MediaStore.Images.Media.RELATIVE_PATH,
         )
-        val sortOrder = "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_ADDED} DESC"
 
-        // Metadata only, so this stays cheap with tens of thousands of photos.
-        resolver.query(
+        // Metadata only, so this stays cheap with tens of thousands of photos. The query is not sorted by
+        // date: see newestFirst for why that is done afterwards, on the dates computed below.
+        val items = resolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             projection,
             null,
             null,
-            sortOrder,
+            null,
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
             val takenCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
@@ -54,5 +73,9 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                 }
             }
         } ?: emptyList()
+
+        items.newestFirst()
     }
 }
+
+private const val EXISTING_IDS_CHUNK = 500

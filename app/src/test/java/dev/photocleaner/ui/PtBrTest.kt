@@ -14,6 +14,17 @@ class PtBrTest {
     }
 
     @Test
+    fun `sizes use units of 1000 like Android, with a decimal comma`() {
+        assertEquals("0 B", PtBr.size(0))
+        assertEquals("999 B", PtBr.size(999))
+        assertEquals("1 kB", PtBr.size(1_000))
+        assertEquals("1,5 MB", PtBr.size(1_500_000))
+        assertEquals("45,3 MB", PtBr.size(45_300_000))
+        assertEquals("123 MB", PtBr.size(123_400_000))
+        assertEquals("1,2 GB", PtBr.size(1_234_000_000))
+    }
+
+    @Test
     fun `month and year are in Portuguese with a capital letter`() {
         assertEquals("Dezembro de 2026", PtBr.monthYear(YearMonth.of(2026, 12)))
         assertEquals("Março de 2025", PtBr.monthYear(YearMonth.of(2025, 3)))

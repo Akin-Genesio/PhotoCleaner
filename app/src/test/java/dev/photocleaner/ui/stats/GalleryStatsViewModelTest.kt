@@ -9,6 +9,9 @@ import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -35,9 +38,10 @@ class GalleryStatsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(source: FakeMediaSource) =
+    private fun viewModel(source: FakeMediaSource, trashCount: Flow<Int> = flowOf(0)) =
         GalleryStatsViewModel(
             MediaRepository(source, dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
+            trashCount,
         )
 
     private fun GalleryStatsViewModel.ready() = (state.value as StatsUiState.Ready).stats
@@ -72,6 +76,17 @@ class GalleryStatsViewModelTest {
 
         assertEquals(2, vm.ready().all.pending)
         assertEquals(2, vm.ready().categories.getValue(Category.Camera).pending)
+    }
+
+    @Test
+    fun `the trash count follows the database without a refresh`() {
+        val inTrash = MutableStateFlow(0)
+        val vm = viewModel(FakeMediaSource(photos(1)), trashCount = inTrash)
+        assertEquals(0, vm.trashCount.value)
+
+        inTrash.value = 18
+
+        assertEquals(18, vm.trashCount.value)
     }
 
     @Test

@@ -124,6 +124,7 @@ class ReviewViewModel(
         when (decision) {
             Decision.KEEP -> kept--
             Decision.TRASH -> trashed--
+            Decision.DELETED -> Unit // the review screen never makes this decision
         }
         writes.trySend { repository.undo(item) }
         publish()
@@ -136,6 +137,7 @@ class ReviewViewModel(
         when (decision) {
             Decision.KEEP -> kept++
             Decision.TRASH -> trashed++
+            Decision.DELETED -> Unit // the review screen never makes this decision
         }
         writes.trySend { repository.decide(item, decision) }
         publish()

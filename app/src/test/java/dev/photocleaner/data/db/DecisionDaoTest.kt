@@ -3,6 +3,7 @@ package dev.photocleaner.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.photocleaner.model.Decision
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,6 +87,75 @@ class DecisionDaoTest {
         dao.upsert(row(1, Decision.TRASH))
 
         assertEquals(setOf(1L, 3L), dao.decidedIds().toSet())
+    }
+
+    @Test
+    fun `observe returns only the asked decision, most recently decided first`() = runBlocking {
+        dao.upsert(row(1, Decision.TRASH).copy(decidedAt = 100))
+        dao.upsert(row(2, Decision.KEEP).copy(decidedAt = 500))
+        dao.upsert(row(3, Decision.TRASH).copy(decidedAt = 300))
+        dao.upsert(row(4, Decision.DELETED).copy(decidedAt = 900))
+
+        val trash = dao.observe(Decision.TRASH).first()
+
+        assertEquals(listOf(3L, 1L), trash.map { it.mediaId })
+    }
+
+    @Test
+    fun `observe breaks ties with the newest photo first`() = runBlocking {
+        dao.upsert(row(1, Decision.TRASH).copy(decidedAt = 100))
+        dao.upsert(row(7, Decision.TRASH).copy(decidedAt = 100))
+        dao.upsert(row(4, Decision.TRASH).copy(decidedAt = 100))
+
+        assertEquals(listOf(7L, 4L, 1L), dao.observe(Decision.TRASH).first().map { it.mediaId })
+    }
+
+    @Test
+    fun `move only changes rows that are at the starting decision`() = runBlocking {
+        dao.upsert(row(1, Decision.TRASH))
+        dao.upsert(row(2, Decision.KEEP))
+        dao.upsert(row(3, Decision.TRASH))
+
+        dao.move(listOf(1, 2), from = Decision.TRASH, to = Decision.DELETED)
+
+        assertEquals(listOf(3L), dao.observe(Decision.TRASH).first().map { it.mediaId })
+        assertEquals(listOf(1L), dao.observe(Decision.DELETED).first().map { it.mediaId })
+        assertEquals(listOf(2L), dao.observe(Decision.KEEP).first().map { it.mediaId }) // not in TRASH, so untouched
+    }
+
+    @Test
+    fun `deleteWhere only forgets rows holding that decision`() = runBlocking {
+        dao.upsert(row(1, Decision.TRASH))
+        dao.upsert(row(2, Decision.KEEP))
+        dao.upsert(row(3, Decision.DELETED))
+
+        dao.deleteWhere(listOf(1, 2, 3), Decision.TRASH)
+
+        assertEquals(setOf(2L, 3L), dao.decidedIds().toSet())
+    }
+
+    @Test
+    fun `bytes add up per decision and are zero when there are none`() = runBlocking {
+        assertEquals(0L, dao.observeBytes(Decision.DELETED).first())
+
+        dao.upsert(row(1, Decision.DELETED)) // 10 bytes
+        dao.upsert(row(2, Decision.DELETED)) // 20 bytes
+        dao.upsert(row(3, Decision.TRASH)) // 30 bytes, not counted
+
+        assertEquals(30L, dao.observeBytes(Decision.DELETED).first())
+        assertEquals(30L, dao.observeBytes(Decision.TRASH).first())
+    }
+
+    @Test
+    fun `the observed count follows the data`() = runBlocking {
+        assertEquals(0, dao.observeCount(Decision.TRASH).first())
+
+        dao.upsert(row(1, Decision.TRASH))
+        dao.upsert(row(2, Decision.TRASH))
+        assertEquals(2, dao.observeCount(Decision.TRASH).first())
+
+        dao.deleteWhere(listOf(1), Decision.TRASH)
+        assertEquals(1, dao.observeCount(Decision.TRASH).first())
     }
 
     @Test

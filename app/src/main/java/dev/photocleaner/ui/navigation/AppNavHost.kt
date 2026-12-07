@@ -15,9 +15,11 @@ import dev.photocleaner.ui.home.HomeScreen
 import dev.photocleaner.ui.months.MonthsScreen
 import dev.photocleaner.ui.permission.MediaAccess
 import dev.photocleaner.ui.review.ReviewScreen
+import dev.photocleaner.ui.trash.TrashScreen
 
 private const val HOME = "home"
 private const val MONTHS = "months"
+private const val TRASH = "trash"
 private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
 
@@ -46,7 +48,11 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             HomeScreen(
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
+                onOpenTrash = { navController.navigate(TRASH) },
             )
+        }
+        composable(TRASH) {
+            TrashScreen(access = access, onBack = { navController.popBackStack() })
         }
         composable(MONTHS) {
             MonthsScreen(

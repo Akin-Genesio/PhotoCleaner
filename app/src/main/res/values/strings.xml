@@ -42,6 +42,42 @@
         <item quantity="other">%d meses</item>
     </plurals>
 
+    <plurals name="trash_button_description">
+        <item quantity="one">Lixeira, %d foto</item>
+        <item quantity="other">Lixeira, %d fotos</item>
+    </plurals>
+    <string name="trash_title">Lixeira</string>
+    <plurals name="trash_summary">
+        <item quantity="one">%1$s foto · %2$s</item>
+        <item quantity="other">%1$s fotos · %2$s</item>
+    </plurals>
+    <string name="trash_freed">%s liberados até agora</string>
+    <string name="trash_empty">A lixeira está vazia</string>
+    <string name="trash_empty_hint">As fotos que você marcar com ✕ aparecem aqui.</string>
+    <plurals name="trash_selected">
+        <item quantity="one">%d selecionada</item>
+        <item quantity="other">%d selecionadas</item>
+    </plurals>
+    <string name="trash_select_all">Selecionar tudo</string>
+    <string name="trash_clear_selection">Limpar</string>
+    <string name="trash_restore_all">Restaurar tudo</string>
+    <string name="trash_restore_selected">Restaurar %s</string>
+    <string name="trash_delete_all">Excluir tudo</string>
+    <string name="trash_delete_selected">Excluir %s</string>
+    <string name="trash_batch">Lote %1$d de %2$d</string>
+    <string name="trash_photo_description">Foto %1$s de %2$s na lixeira</string>
+    <plurals name="trash_msg_deleted">
+        <item quantity="one">%1$s foto excluída · %2$s liberados</item>
+        <item quantity="other">%1$s fotos excluídas · %2$s liberados</item>
+    </plurals>
+    <string name="trash_msg_partly">%1$s excluídas. %2$s não puderam ser excluídas e continuam na lixeira.</string>
+    <plurals name="trash_msg_restored">
+        <item quantity="one">%1$s foto restaurada. Ela volta para a revisão.</item>
+        <item quantity="other">%1$s fotos restauradas. Elas voltam para a revisão.</item>
+    </plurals>
+    <string name="trash_msg_not_deleted">Nada foi excluído.</string>
+    <string name="trash_msg_error">Não foi possível concluir. Tente de novo.</string>
+
     <string name="category_camera">Câmera</string>
     <string name="category_whatsapp">WhatsApp</string>
     <string name="category_instagram">Instagram</string>

@@ -6,6 +6,10 @@ import dev.photocleaner.data.media.MediaSource
 import dev.photocleaner.model.Decision
 import dev.photocleaner.model.MediaItem
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /** Photos with distinct, predictable fields so tests can check exactly what gets saved. */
 fun photos(vararg ids: Long) = ids.map {
@@ -25,9 +29,18 @@ fun photo(id: Long, relativePath: String?, album: String? = null, takenMillis: L
 class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
     var failWith: Exception? = null
 
+    /** When set, [existingIds] throws it, as the real source does when the gallery cannot be read. */
+    var existingIdsFailure: Exception? = null
+
     override suspend fun loadImages(): List<MediaItem> {
         failWith?.let { throw it }
         return items
+    }
+
+    override suspend fun existingIds(ids: Collection<Long>): Set<Long> {
+        existingIdsFailure?.let { throw it }
+        val wanted = ids.toSet()
+        return items.mapNotNullTo(HashSet()) { it.id.takeIf { id -> id in wanted } }
     }
 }
 
@@ -35,26 +48,60 @@ class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
 class FakeDecisionDao : DecisionDao {
     val rows = LinkedHashMap<Long, DecisionEntity>()
 
+    /** Bumped on every change, which is what makes the `observe*` flows re-emit, like Room's do. */
+    private val changes = MutableStateFlow(0)
+
     /** The next this-many writes (upsert or delete) throw. */
     var failNextWrites = 0
 
     /** While set, upserts suspend until it completes. */
     var upsertGate: CompletableDeferred<Unit>? = null
 
+    /** The most ids ever passed to one [move] or [deleteWhere] call; proves callers work in blocks. */
+    var largestIdListSeen = 0
+        private set
+
     override suspend fun upsert(entity: DecisionEntity) {
         upsertGate?.await()
         failIfRequested()
         rows[entity.mediaId] = entity
+        changed()
     }
 
     override suspend fun delete(mediaId: Long) {
         failIfRequested()
         rows.remove(mediaId)
+        changed()
     }
 
     override suspend fun decidedIds(): List<Long> = rows.keys.toList()
 
     override suspend fun count(decision: Decision): Int = rows.values.count { it.decision == decision }
+
+    override fun observe(decision: Decision): Flow<List<DecisionEntity>> = changes.map {
+        rows.values.filter { it.decision == decision }
+            .sortedWith(compareByDescending<DecisionEntity> { it.decidedAt }.thenByDescending { it.mediaId })
+    }
+
+    override fun observeCount(decision: Decision): Flow<Int> =
+        changes.map { rows.values.count { it.decision == decision } }
+
+    override fun observeBytes(decision: Decision): Flow<Long> =
+        changes.map { rows.values.filter { it.decision == decision }.sumOf { it.sizeBytes } }
+
+    override suspend fun move(ids: List<Long>, from: Decision, to: Decision) {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        for (id in ids) rows[id]?.takeIf { it.decision == from }?.let { rows[id] = it.copy(decision = to) }
+        changed()
+    }
+
+    override suspend fun deleteWhere(ids: List<Long>, decision: Decision) {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        for (id in ids) if (rows[id]?.decision == decision) rows.remove(id)
+        changed()
+    }
+
+    private fun changed() = changes.update { it + 1 }
 
     private fun failIfRequested() {
         if (failNextWrites > 0) {

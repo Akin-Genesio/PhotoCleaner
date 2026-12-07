@@ -3,6 +3,7 @@ package dev.photocleaner.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,13 +15,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.photocleaner.R
 import dev.photocleaner.data.GalleryStats
+import dev.photocleaner.debug.DebugTools
 import dev.photocleaner.model.MediaFilter
 import dev.photocleaner.ui.ErrorState
 import dev.photocleaner.ui.LoadingState
@@ -40,11 +47,12 @@ import dev.photocleaner.ui.stats.GalleryStatsViewModel
 import dev.photocleaner.ui.stats.GalleryStatsViewModelFactory
 import dev.photocleaner.ui.stats.StatsUiState
 
-/** First screen: the user picks what to review. */
+/** First screen: the user picks what to review, or opens the trash. */
 @Composable
 fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
+    onOpenTrash: () -> Unit,
     viewModel: GalleryStatsViewModel = viewModel(factory = GalleryStatsViewModelFactory),
 ) {
     // Fires on first show and every time the user comes back from a review.
@@ -53,19 +61,22 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
 
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, onOpen, onOpenMonths)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenTrash)
     }
 }
 
 @Composable
 private fun HomeContent(
     stats: GalleryStats,
+    trashCount: Int,
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -75,16 +86,21 @@ private fun HomeContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.home_title),
-                style = MaterialTheme.typography.headlineMedium,
-            )
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.home_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                }
+                TrashButton(count = trashCount, onClick = onOpenTrash)
+            }
             Spacer(Modifier.height(8.dp))
         }
         item {
@@ -119,6 +135,25 @@ private fun HomeContent(
                     onClick = { onOpen(MediaFilter.InCategory(category)) },
                 )
             }
+        }
+        // Empty in release builds.
+        item { DebugTools(Modifier.padding(top = 16.dp)) }
+    }
+}
+
+/** Opens the trash; the badge shows how many photos are in it. */
+@Composable
+private fun TrashButton(count: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(
+            badge = {
+                if (count > 0) Badge { Text(if (count > 999) "999+" else count.toString()) }
+            },
+        ) {
+            Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = pluralStringResource(R.plurals.trash_button_description, count, count),
+            )
         }
     }
 }

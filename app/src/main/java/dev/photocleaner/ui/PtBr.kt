@@ -18,6 +18,25 @@ object PtBr {
     /** 11451 -> "11.451". */
     fun number(value: Int): String = NumberFormat.getIntegerInstance(locale).format(value)
 
+    /**
+     * File size the way Android shows it (units of 1000): 999 B, 1,5 MB, 45,3 MB, 123 MB, 1,2 GB.
+     * One decimal below 100, none above.
+     */
+    fun size(bytes: Long): String {
+        val units = arrayOf("B", "kB", "MB", "GB", "TB")
+        var value = bytes.toDouble()
+        var unit = 0
+        while (value >= 1000 && unit < units.lastIndex) {
+            value /= 1000
+            unit++
+        }
+        val format = NumberFormat.getNumberInstance(locale).apply {
+            maximumFractionDigits = if (unit == 0 || value >= 100) 0 else 1
+            minimumFractionDigits = 0
+        }
+        return "${format.format(value)} ${units[unit]}"
+    }
+
     /** "Dezembro de 2026". */
     fun monthYear(month: YearMonth): String = month.format(monthYearFormat).capitalized()
 

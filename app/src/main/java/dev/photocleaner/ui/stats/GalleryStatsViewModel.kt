@@ -10,9 +10,13 @@ import dev.photocleaner.data.GalleryStats
 import dev.photocleaner.data.MediaRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface StatsUiState {
@@ -26,10 +30,16 @@ sealed interface StatsUiState {
  * Call [refresh] every time the screen becomes visible, so the counts reflect what was decided
  * on the review screen in the meantime.
  */
-class GalleryStatsViewModel(private val repository: MediaRepository) : ViewModel() {
+class GalleryStatsViewModel(
+    private val repository: MediaRepository,
+    trashCount: Flow<Int> = flowOf(0),
+) : ViewModel() {
 
     private val _state = MutableStateFlow<StatsUiState>(StatsUiState.Loading)
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
+
+    /** Photos in the trash, for the badge on the home screen. Follows the database, so it needs no refresh. */
+    val trashCount: StateFlow<Int> = trashCount.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     private var job: Job? = null
 
@@ -53,6 +63,6 @@ class GalleryStatsViewModel(private val repository: MediaRepository) : ViewModel
 val GalleryStatsViewModelFactory = viewModelFactory {
     initializer {
         val app = this[APPLICATION_KEY] as PhotoCleanerApp
-        GalleryStatsViewModel(app.container.mediaRepository)
+        GalleryStatsViewModel(app.container.mediaRepository, app.container.trashRepository.observeTrashCount())
     }
 }

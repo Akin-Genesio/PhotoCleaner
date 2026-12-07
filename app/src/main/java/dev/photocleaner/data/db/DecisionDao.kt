@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import dev.photocleaner.model.Decision
+import kotlinx.coroutines.flow.Flow
 
 /** An interface on purpose: unit tests supply an in-memory fake without touching Android. */
 @Dao
@@ -21,4 +22,23 @@ interface DecisionDao {
 
     @Query("SELECT COUNT(*) FROM media_decision WHERE decision = :decision")
     suspend fun count(decision: Decision): Int
+
+    /** Rows with the given decision, most recently decided first (the id breaks ties, newest photo first). */
+    @Query("SELECT * FROM media_decision WHERE decision = :decision ORDER BY decidedAt DESC, mediaId DESC")
+    fun observe(decision: Decision): Flow<List<DecisionEntity>>
+
+    @Query("SELECT COUNT(*) FROM media_decision WHERE decision = :decision")
+    fun observeCount(decision: Decision): Flow<Int>
+
+    /** Total size of the photos with the given decision; 0 when there are none. */
+    @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM media_decision WHERE decision = :decision")
+    fun observeBytes(decision: Decision): Flow<Long>
+
+    /** Changes the decision of the listed photos, but only those currently at [from]. */
+    @Query("UPDATE media_decision SET decision = :to WHERE decision = :from AND mediaId IN (:ids)")
+    suspend fun move(ids: List<Long>, from: Decision, to: Decision)
+
+    /** Forgets the listed photos, but only those currently holding [decision]. */
+    @Query("DELETE FROM media_decision WHERE decision = :decision AND mediaId IN (:ids)")
+    suspend fun deleteWhere(ids: List<Long>, decision: Decision)
 }
