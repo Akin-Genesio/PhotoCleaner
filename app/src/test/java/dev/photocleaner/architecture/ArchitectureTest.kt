@@ -45,6 +45,11 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `features do not reach for the application class, the composition root builds their ViewModels`() {
+        assertNoImports("feature", listOf("dev.photocleaner.PhotoCleanerApp", "dev.photocleaner.AppContainer"))
+    }
+
+    @Test
     fun `data does not depend on the screens`() {
         assertNoImports("data", listOf("dev.photocleaner.feature", "dev.photocleaner.ui", "dev.photocleaner.navigation"))
     }

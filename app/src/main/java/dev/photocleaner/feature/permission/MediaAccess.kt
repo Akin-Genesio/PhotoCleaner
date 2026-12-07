@@ -19,6 +19,9 @@ enum class MediaAccess {
     DENIED,
 }
 
+/** Works, but with less than it could: the user may carry on anyway or grant the rest. */
+val MediaAccess.isLimited: Boolean get() = this == MediaAccess.PARTIAL || this == MediaAccess.NO_VIDEOS
+
 /**
  * The access level for a set of granted permissions. Pure, so every combination can be tested:
  *

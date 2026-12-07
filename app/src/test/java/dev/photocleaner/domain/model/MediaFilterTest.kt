@@ -111,25 +111,6 @@ class MediaFilterTest {
     }
 
     @Test
-    fun `route arguments round trip`() {
-        val filters = listOf(MediaFilter.All) +
-            Category.entries.map { MediaFilter.InCategory(it) } +
-            MediaFilter.Month(YearMonth.of(2024, 3))
-
-        filters.forEach { assertEquals(it, MediaFilter.fromRouteArg(it.toRouteArg())) }
-        assertEquals("all", MediaFilter.All.toRouteArg())
-        assertEquals("cat-whatsapp", MediaFilter.InCategory(Category.WhatsApp).toRouteArg())
-        assertEquals("month-2024-03", MediaFilter.Month(YearMonth.of(2024, 3)).toRouteArg())
-    }
-
-    @Test
-    fun `an unrecognised route argument falls back to all`() {
-        listOf(null, "", "garbage", "cat-unknown", "month-xyz", "month-2024-13").forEach {
-            assertEquals("for $it", MediaFilter.All, MediaFilter.fromRouteArg(it))
-        }
-    }
-
-    @Test
     fun `videos are recognised by their type, in any folder`() {
         assertTrue(Category.Videos in categoriesOf(video(1, relativePath = "Movies/Instagram/")))
         assertTrue(Category.Videos in categoriesOf(video(2, relativePath = null)))
@@ -156,13 +137,5 @@ class MediaFilterTest {
         val taken = Instant.parse("2024-03-10T12:00:00Z").toEpochMilli()
 
         assertTrue(MediaFilter.Month(YearMonth.of(2024, 3)).matches(video(1, takenMillis = taken), ZoneOffset.UTC))
-    }
-
-    @Test
-    fun `the videos category round trips through the route`() {
-        val videos = MediaFilter.InCategory(Category.Videos)
-
-        assertEquals("cat-videos", videos.toRouteArg())
-        assertEquals(videos, MediaFilter.fromRouteArg("cat-videos"))
     }
 }

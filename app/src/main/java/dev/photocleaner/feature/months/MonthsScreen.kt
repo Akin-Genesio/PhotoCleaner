@@ -31,7 +31,6 @@ import dev.photocleaner.ui.common.LoadingState
 import dev.photocleaner.ui.common.PtBr
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
-import dev.photocleaner.feature.stats.GalleryStatsViewModelFactory
 import dev.photocleaner.feature.stats.StatsUiState
 import java.time.YearMonth
 import dev.photocleaner.ui.common.title
@@ -41,7 +40,7 @@ import dev.photocleaner.ui.common.title
 fun MonthsScreen(
     onBack: () -> Unit,
     onOpenMonth: (YearMonth) -> Unit,
-    viewModel: GalleryStatsViewModel = viewModel(factory = GalleryStatsViewModelFactory),
+    viewModel: GalleryStatsViewModel,
 ) {
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()

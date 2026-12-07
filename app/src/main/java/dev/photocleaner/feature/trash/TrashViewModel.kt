@@ -41,24 +41,21 @@ data class TrashUiState(
     val selected: Set<Long> = emptySet(),
     /** Total size of everything deleted for good so far. */
     val freedBytes: Long = 0,
-    /** Items the screen must hand to the system's delete request right now (their type decides their address); null when none. */
-    val pendingDelete: List<WriteItem>? = null,
-    /** True once the screen opened the system dialog for [pendingDelete], so a recreated screen does not open a second one. */
-    val requestInFlight: Boolean = false,
+    /** A deletion is under way: its system dialog is open or about to open. */
+    val deleting: Boolean = false,
     /** Position in a multi-request deletion (1-based) and how many requests there are. */
     val batch: Int = 0,
     val batchCount: Int = 0,
     val message: TrashMessage? = null,
 ) {
     val totalBytes: Long get() = items.sumOf { it.sizeBytes }
-    val deleting: Boolean get() = pendingDelete != null
 }
 
 /**
- * The trash screen's logic. It never talks to Android: to delete, it publishes the photos for the
- * next request in [TrashUiState.pendingDelete]; the screen builds the system request, shows the
- * confirmation, and reports back through [onDeleteResult]. Splitting into requests and counting what
- * really went is the [WriteCoordinator]'s job.
+ * The trash screen's logic. It never talks to Android: to delete, it starts a write on its
+ * [writeCoordinator]; the screen builds the system request for each batch the coordinator hands out,
+ * shows the confirmation, and reports back through [onDeleteResult]. Splitting into requests and
+ * counting what really went is the coordinator's job.
  *
  * @param canPrune whether the app sees the whole gallery; only then may it drop trash entries whose photo is missing.
  */
@@ -71,21 +68,20 @@ class TrashViewModel(
     private val selection = SelectionState()
     private val message = MutableStateFlow<TrashMessage?>(null)
 
-    private val writes = WriteCoordinator(
+    /** The screen shows the system dialog for each request it hands out. */
+    val writeCoordinator = WriteCoordinator(
         batchSize = batchSize,
-        // Trust the gallery, not the dialog's result code: only photos that really left it count.
-        verify = { batch ->
-            val stillThere = repository.existingIds(batch.map { it.id })
-            batch.filter { it.id !in stillThere }
+        settle = { batch ->
+            val gone = repository.recordDeleted(batch.map { it.id })
+            batch.filter { it.id in gone }
         },
-        apply = { gone -> repository.markDeleted(gone.map { it.id }) },
     )
 
     val state: StateFlow<TrashUiState> = combine(
         repository.observeTrash(),
         repository.observeFreedBytes(),
         selection.selected,
-        writes.progress,
+        writeCoordinator.progress,
         message,
     ) { items, freed, picked, progress, msg ->
         val present = items.mapTo(HashSet()) { it.mediaId }
@@ -95,8 +91,7 @@ class TrashViewModel(
             // A photo that left the trash (restored, deleted, pruned) cannot stay selected.
             selected = SelectionState.within(picked, present),
             freedBytes = freed,
-            pendingDelete = progress.current,
-            requestInFlight = progress.inFlight,
+            deleting = progress.active,
             batch = if (progress.active) progress.index + 1 else 0,
             batchCount = progress.batches.size,
             message = msg,
@@ -141,15 +136,12 @@ class TrashViewModel(
 
     /** Starts deleting the selection, or everything when nothing is selected. Does nothing while a deletion is under way. */
     fun delete() {
-        writes.start(targetItems().map { WriteItem(it.mediaId, it.type, it.sizeBytes) })
+        writeCoordinator.start(targetItems().map { WriteItem(it.mediaId, it.type, it.sizeBytes) })
     }
-
-    /** The screen opened the system dialog for [TrashUiState.pendingDelete]. */
-    fun onRequestLaunched() = writes.onRequestLaunched()
 
     /** The screen could not even build or show the system request. */
     fun onDeleteRequestFailed() {
-        writes.reset()
+        writeCoordinator.reset()
         message.value = TrashMessage.Error
     }
 
@@ -157,7 +149,7 @@ class TrashViewModel(
     fun onDeleteResult(allowed: Boolean) {
         viewModelScope.launch {
             try {
-                val outcome = writes.onResult(allowed) ?: return@launch
+                val outcome = writeCoordinator.onResult(allowed) ?: return@launch
                 message.value = when (outcome) {
                     is WriteOutcome.Done -> TrashMessage.Deleted(outcome.applied, outcome.bytes)
                     is WriteOutcome.Partly -> TrashMessage.PartlyDeleted(outcome.applied, outcome.remaining, outcome.bytes)
@@ -167,7 +159,7 @@ class TrashViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                writes.reset()
+                writeCoordinator.reset()
                 message.value = TrashMessage.Error
             }
         }

@@ -8,15 +8,15 @@ import java.time.ZoneId
  * Photo groups the phone already creates, recognised by folder and album name.
  * The declaration order is the order of the buttons on the home screen.
  */
-enum class Category(val routeId: String) {
-    Camera("camera"),
-    WhatsApp("whatsapp"),
-    Instagram("instagram"),
-    Screenshots("screenshots"),
-    Downloads("downloads"),
+enum class Category {
+    Camera,
+    WhatsApp,
+    Instagram,
+    Screenshots,
+    Downloads,
 
     /** Every video, whatever its folder. The only category decided by the kind of media, not by the folder. */
-    Videos("videos"),
+    Videos,
     ;
 
     fun matches(item: MediaItem): Boolean = this in categoriesOf(item)
@@ -71,25 +71,5 @@ sealed interface MediaFilter {
         All -> true
         is InCategory -> category.matches(item)
         is Month -> item.yearMonth(zone) == month
-    }
-
-    /** Text that travels in the navigation route: `all`, `cat-whatsapp` or `month-2024-03`. */
-    fun toRouteArg(): String = when (this) {
-        All -> "all"
-        is InCategory -> "cat-${category.routeId}"
-        is Month -> "month-$month"
-    }
-
-    companion object {
-        /** Anything unrecognised falls back to [All] instead of crashing on a stale or hand-typed route. */
-        fun fromRouteArg(arg: String?): MediaFilter = when {
-            arg == null -> All
-            arg.startsWith("cat-") -> Category.entries
-                .firstOrNull { it.routeId == arg.removePrefix("cat-") }
-                ?.let(::InCategory) ?: All
-            arg.startsWith("month-") -> runCatching { YearMonth.parse(arg.removePrefix("month-")) }
-                .getOrNull()?.let(::Month) ?: All
-            else -> All
-        }
     }
 }

@@ -23,10 +23,12 @@ interface TrashRepository {
     /** Forgets the decision: the photo goes back to the review queue as not yet decided. */
     suspend fun restore(ids: Collection<Long>)
 
-    /** Records that these photos are gone. Only photos still in the trash change; the size stays for "space freed". */
-    suspend fun markDeleted(ids: Collection<Long>)
-
-    suspend fun existingIds(ids: Collection<Long>): Set<Long>
+    /**
+     * Records as deleted those of [ids] that are really gone from the gallery, and returns them. The
+     * system dialog's answer is not trusted, only what the gallery shows. Only photos still in the
+     * trash change; their size stays for "space freed".
+     */
+    suspend fun recordDeleted(ids: Collection<Long>): Set<Long>
 
     /**
      * Drops trash entries whose photo no longer exists (another app deleted it). Only call this when

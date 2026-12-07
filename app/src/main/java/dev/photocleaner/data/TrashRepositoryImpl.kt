@@ -29,12 +29,12 @@ class TrashRepositoryImpl(
         for (chunk in ids.chunked(IDS_PER_QUERY)) decisions.deleteWhere(chunk, Decision.TRASH)
     }
 
-    /** Records that these photos are gone. Only photos still in the trash change; the size stays for "space freed". */
-    override suspend fun markDeleted(ids: Collection<Long>) {
-        for (chunk in ids.chunked(IDS_PER_QUERY)) decisions.move(chunk, Decision.TRASH, Decision.DELETED)
+    override suspend fun recordDeleted(ids: Collection<Long>): Set<Long> {
+        val stillThere = source.existingIds(ids)
+        val gone = ids.filter { it !in stillThere }
+        for (chunk in gone.chunked(IDS_PER_QUERY)) decisions.move(chunk, Decision.TRASH, Decision.DELETED)
+        return gone.toSet()
     }
-
-    override suspend fun existingIds(ids: Collection<Long>): Set<Long> = source.existingIds(ids)
 
     /**
      * Drops trash entries whose photo no longer exists (another app deleted it), so they do not

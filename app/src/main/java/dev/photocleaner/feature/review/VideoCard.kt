@@ -53,11 +53,7 @@ fun BoxScope.VideoCardContent(
     poster: ImageRequest,
     description: String?,
     isTop: Boolean,
-    player: ReviewPlayer,
-    muted: Boolean,
-    onToggleMuted: () -> Unit,
-    paused: Boolean,
-    onTogglePaused: () -> Unit,
+    playback: VideoPlayback,
 ) {
     AsyncImage(
         model = poster,
@@ -68,7 +64,7 @@ fun BoxScope.VideoCardContent(
 
     if (isTop) {
         // TextureView, not SurfaceView: the card rotates and moves, and a SurfaceView would not follow it.
-        player.player?.let { exo ->
+        playback.player.player?.let { exo ->
             ContentFrame(
                 player = exo,
                 modifier = Modifier.fillMaxSize(),
@@ -84,11 +80,11 @@ fun BoxScope.VideoCardContent(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onTogglePaused,
+                    onClick = playback::togglePaused,
                 ),
         )
 
-        if (paused) {
+        if (playback.paused) {
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = stringResource(R.string.video_paused),
@@ -101,7 +97,7 @@ fun BoxScope.VideoCardContent(
             )
         }
 
-        if (player.failed) {
+        if (playback.player.failed) {
             Text(
                 text = stringResource(R.string.video_error),
                 style = MaterialTheme.typography.bodyMedium,
@@ -116,8 +112,8 @@ fun BoxScope.VideoCardContent(
         }
 
         SoundButton(
-            muted = muted,
-            onClick = onToggleMuted,
+            muted = playback.muted,
+            onClick = playback::toggleMuted,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(12.dp),

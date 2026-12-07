@@ -54,15 +54,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.R
 import dev.photocleaner.domain.write.MediaWrite
 import dev.photocleaner.feature.permission.MediaAccess
@@ -71,13 +67,6 @@ import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.LoadingState
 import dev.photocleaner.ui.common.PtBr
 import dev.photocleaner.ui.common.title
-
-private fun trashViewModelFactory(canPrune: Boolean) = viewModelFactory {
-    initializer {
-        val app = this[APPLICATION_KEY] as PhotoCleanerApp
-        TrashViewModel(app.container.trashRepository, canPrune)
-    }
-}
 
 /**
  * Photos marked with ✕. From here they can be restored to the review, or deleted for good after the
@@ -90,18 +79,14 @@ private fun trashViewModelFactory(canPrune: Boolean) = viewModelFactory {
 fun TrashScreen(
     access: MediaAccess,
     onBack: () -> Unit,
-    viewModel: TrashViewModel = viewModel(
-        factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) },
-    ),
+    viewModel: TrashViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
     WriteRequestEffect(
         write = MediaWrite.Delete,
-        pending = state.pendingDelete,
-        isInFlight = { viewModel.state.value.requestInFlight },
-        onLaunched = viewModel::onRequestLaunched,
+        coordinator = viewModel.writeCoordinator,
         onFailed = viewModel::onDeleteRequestFailed,
         onResult = viewModel::onDeleteResult,
     )

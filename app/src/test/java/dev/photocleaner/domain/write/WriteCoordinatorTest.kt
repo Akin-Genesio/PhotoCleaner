@@ -19,8 +19,11 @@ class WriteCoordinatorTest {
 
     private fun coordinator(batchSize: Int = 1000) = WriteCoordinator(
         batchSize = batchSize,
-        verify = { batch -> batch.filter { it.id !in untouched } },
-        apply = { applied += it.map { item -> item.id } },
+        settle = { batch ->
+            val changed = batch.filter { it.id !in untouched }
+            applied += changed.map { it.id }
+            changed
+        },
     )
 
     private fun ids(c: WriteCoordinator) = c.progress.value.current?.map { it.id }
@@ -51,12 +54,31 @@ class WriteCoordinatorTest {
     }
 
     @Test
-    fun `the request in flight marker survives until the answer`() {
+    fun `taking a request marks it in flight, and it is handed out only once`() {
         val c = coordinator()
-        c.start(items(1))
+        c.start(items(1, 2))
         assertFalse(c.progress.value.inFlight)
-        c.onRequestLaunched()
+
+        assertEquals(listOf(1L, 2L), c.takeRequest()?.map { it.id })
         assertTrue(c.progress.value.inFlight)
+
+        // A recreated screen asks again while the dialog is still open: it must not get a second one.
+        assertNull(c.takeRequest())
+    }
+
+    @Test
+    fun `nothing is handed out when no write is under way`() {
+        assertNull(coordinator().takeRequest())
+    }
+
+    @Test
+    fun `the next request is handed out after the previous one was answered`() = runBlocking {
+        val c = coordinator(batchSize = 1)
+        c.start(items(1, 2))
+        c.takeRequest()
+        c.onResult(true)
+
+        assertEquals(listOf(2L), c.takeRequest()?.map { it.id })
     }
 
     @Test

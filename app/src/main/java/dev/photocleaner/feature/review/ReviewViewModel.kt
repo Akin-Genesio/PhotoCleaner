@@ -66,13 +66,17 @@ class ReviewViewModel(
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
 
     private var queue: List<MediaItem> = emptyList()
-    private var index = 0
     private var total = 0
-    private var kept = 0
-    private var trashed = 0
 
-    /** Decisions made since the last [load]; its size always equals [index], so it is also the undo stack. */
+    /** Decisions recorded in earlier sessions and filters, as counted by the repository at the last [load]. */
+    private var baseKept = 0
+    private var baseTrashed = 0
+
+    /** Decisions made since the last [load]. Its size is how far the queue has advanced, and it is the undo stack. */
     private val decisions = ArrayList<Decision>()
+    private val index: Int get() = decisions.size
+    private val kept: Int get() = baseKept + decisions.count { it == Decision.KEEP }
+    private val trashed: Int get() = baseTrashed + decisions.count { it == Decision.TRASH }
 
     private val writes = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
@@ -97,11 +101,10 @@ class ReviewViewModel(
                 flushWrites()
                 val loaded = repository.loadQueue(filter)
                 queue = loaded.pending
-                index = 0
                 decisions.clear()
                 total = loaded.total
-                kept = loaded.kept
-                trashed = loaded.trashed
+                baseKept = loaded.kept
+                baseTrashed = loaded.trashed
                 publish()
             } catch (e: CancellationException) {
                 throw e
@@ -117,15 +120,9 @@ class ReviewViewModel(
 
     /** Takes back the latest decision of this session and shows that photo again. */
     fun undo() {
-        if (index == 0) return
-        index--
-        val decision = decisions.removeAt(decisions.lastIndex)
+        if (decisions.isEmpty()) return
+        decisions.removeAt(decisions.lastIndex)
         val item = queue[index]
-        when (decision) {
-            Decision.KEEP -> kept--
-            Decision.TRASH -> trashed--
-            Decision.DELETED -> Unit // the review screen never makes this decision
-        }
         writes.trySend { repository.undo(item) }
         publish()
     }
@@ -133,12 +130,6 @@ class ReviewViewModel(
     private fun decide(decision: Decision) {
         val item = queue.getOrNull(index) ?: return
         decisions.add(decision)
-        index++
-        when (decision) {
-            Decision.KEEP -> kept++
-            Decision.TRASH -> trashed++
-            Decision.DELETED -> Unit // the review screen never makes this decision
-        }
         writes.trySend { repository.decide(item, decision) }
         publish()
     }

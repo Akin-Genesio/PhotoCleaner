@@ -7,25 +7,24 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.domain.write.MediaWrite
-import dev.photocleaner.domain.write.WriteItem
+import dev.photocleaner.domain.write.WriteCoordinator
 
 /**
- * Shows the system's confirmation for [pending] whenever a new request is handed over, and reports
- * the answer. The Android side of [dev.photocleaner.domain.write.WriteCoordinator].
+ * Shows the system's confirmation for each request the [coordinator] hands out, and reports the
+ * answer. The Android side of [WriteCoordinator]; it asks the coordinator itself for the next
+ * request, so a screen only wires the two outcomes.
  *
- * Keyed on the request, so the next batch opens the next dialog; [inFlight] (kept outside the
- * screen) stops a second dialog when the screen is recreated while the first is open.
- *
- * @param isInFlight read when the effect runs, because it can change between the key and the launch.
+ * @param onFailed the system request could not be built or shown.
+ * @param onResult the user answered the dialog; the caller records what really changed.
  */
 @Composable
 fun WriteRequestEffect(
     write: MediaWrite,
-    pending: List<WriteItem>?,
-    isInFlight: () -> Boolean,
-    onLaunched: () -> Unit,
+    coordinator: WriteCoordinator,
     onFailed: () -> Unit,
     onResult: (allowed: Boolean) -> Unit,
 ) {
@@ -33,18 +32,18 @@ fun WriteRequestEffect(
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         onResult(result.resultCode == Activity.RESULT_OK)
     }
-    LaunchedEffect(pending) {
-        if (pending != null && !isInFlight()) {
-            try {
-                val uris = pending.map { mediaUri(it.type, it.id) }
-                val sender = when (write) {
-                    MediaWrite.Delete -> MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
-                }
-                onLaunched()
-                launcher.launch(IntentSenderRequest.Builder(sender).build())
-            } catch (e: Exception) {
-                onFailed()
+    val progress by coordinator.progress.collectAsStateWithLifecycle()
+    // Keyed on the request, so the next batch opens the next dialog.
+    LaunchedEffect(progress.current) {
+        val batch = coordinator.takeRequest() ?: return@LaunchedEffect
+        try {
+            val uris = batch.map { mediaUri(it.type, it.id) }
+            val sender = when (write) {
+                MediaWrite.Delete -> MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
             }
+            launcher.launch(IntentSenderRequest.Builder(sender).build())
+        } catch (e: Exception) {
+            onFailed()
         }
     }
 }

@@ -1,0 +1,40 @@
+package dev.photocleaner.navigation
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.photocleaner.AppContainer
+import dev.photocleaner.PhotoCleanerApp
+import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.feature.home.TrashBadgeViewModel
+import dev.photocleaner.feature.review.ReviewViewModel
+import dev.photocleaner.feature.stats.GalleryStatsViewModel
+import dev.photocleaner.feature.trash.TrashViewModel
+
+/*
+ * The composition root for screens: the only place that knows how a ViewModel is built from the
+ * app's dependencies. Screens just receive their ViewModel.
+ */
+
+private fun CreationExtras.container(): AppContainer = (this[APPLICATION_KEY] as PhotoCleanerApp).container
+
+internal val statsViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer { GalleryStatsViewModel(container().mediaRepository) }
+}
+
+internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer { TrashBadgeViewModel(container().trashRepository) }
+}
+
+internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        ReviewViewModel(container.mediaRepository, filter, container.applicationScope)
+    }
+}
+
+internal fun trashViewModelFactory(canPrune: Boolean): ViewModelProvider.Factory = viewModelFactory {
+    initializer { TrashViewModel(container().trashRepository, canPrune) }
+}

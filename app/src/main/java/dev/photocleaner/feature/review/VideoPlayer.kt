@@ -39,15 +39,32 @@ class ReviewPlayer(private val context: Context) {
 
     private var muted = true
 
-    fun show(uri: Uri) {
+    /** The video the player was last told to show; null for a photo or nothing. */
+    private var shown: Uri? = null
+
+    /**
+     * Makes the player match the card on top: [uri] is the video to show (null when the card is a
+     * photo), [playing] whether it runs, [muted] whether it is silent. Safe to call again with the
+     * same values; only what changed has an effect.
+     */
+    fun bind(uri: Uri?, playing: Boolean, muted: Boolean) {
+        if (uri != shown) {
+            shown = uri
+            if (uri == null) stop() else show(uri)
+        }
+        setMuted(muted)
+        setPlaying(uri != null && playing)
+    }
+
+    private fun show(uri: Uri) {
         failed = false
         val exo = player ?: create()
         exo.setMediaItem(MediaItem.fromUri(uri))
         exo.prepare()
     }
 
-    /** Called when the card on top is a photo: nothing should keep decoding in the background. */
-    fun stop() {
+    /** The card on top is a photo: nothing should keep decoding in the background. */
+    private fun stop() {
         failed = false
         player?.apply {
             stop()
@@ -55,11 +72,11 @@ class ReviewPlayer(private val context: Context) {
         }
     }
 
-    fun setPlaying(play: Boolean) {
+    private fun setPlaying(play: Boolean) {
         player?.playWhenReady = play
     }
 
-    fun setMuted(muted: Boolean) {
+    private fun setMuted(muted: Boolean) {
         this.muted = muted
         player?.let { apply(it) }
     }
@@ -67,6 +84,7 @@ class ReviewPlayer(private val context: Context) {
     fun release() {
         player?.release()
         player = null
+        shown = null
     }
 
     private fun create(): ExoPlayer = ExoPlayer.Builder(context).build().also { exo ->

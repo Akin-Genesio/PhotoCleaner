@@ -64,8 +64,7 @@ fun PermissionScreen(
 
     val partial = access == MediaAccess.PARTIAL
     val noVideos = access == MediaAccess.NO_VIDEOS
-    // Both let the app work, with less than it could: the user may carry on or grant the rest.
-    val limited = partial || noVideos
+    val limited = access.isLimited
 
     Column(
         modifier = Modifier

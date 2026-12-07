@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.permission.PermissionScreen
 import dev.photocleaner.feature.permission.currentMediaAccess
+import dev.photocleaner.feature.permission.isLimited
 import dev.photocleaner.navigation.AppNavHost
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
@@ -48,7 +49,7 @@ private fun AppRoot() {
         onPauseOrDispose { }
     }
 
-    val limited = access == MediaAccess.PARTIAL || access == MediaAccess.NO_VIDEOS
+    val limited = access.isLimited
     if (access == MediaAccess.FULL || (limited && limitedAccepted)) {
         AppNavHost(access)
     } else {

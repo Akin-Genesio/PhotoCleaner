@@ -24,7 +24,7 @@ data class WriteItem(val id: Long, val type: MediaType, val sizeBytes: Long)
 data class WriteProgress(
     val batches: List<List<WriteItem>> = emptyList(),
     val index: Int = 0,
-    /** True once the screen opened the system dialog for [current], so a recreated screen does not open a second one. */
+    /** True once [WriteCoordinator.takeRequest] handed [current] to the screen, so a recreated screen does not open a second dialog. */
     val inFlight: Boolean = false,
     val applied: Int = 0,
     val remaining: Int = 0,
@@ -50,14 +50,12 @@ sealed interface WriteOutcome {
  * Splits a write into system requests and keeps count of what really changed. It never talks to
  * Android: the screen shows the system dialog for [WriteProgress.current] and reports the answer.
  *
- * @param verify of the files in a request, those the gallery shows as really changed. The dialog's
- *   result code is not trusted: only what the gallery confirms is recorded.
- * @param apply records the files [verify] confirmed.
+ * @param settle records what the gallery confirms really changed in a request and returns those files.
+ *   The dialog's result code is not trusted: only what the gallery shows is recorded.
  */
 class WriteCoordinator(
     private val batchSize: Int = MAX_WRITE_BATCH,
-    private val verify: suspend (List<WriteItem>) -> List<WriteItem>,
-    private val apply: suspend (List<WriteItem>) -> Unit,
+    private val settle: suspend (List<WriteItem>) -> List<WriteItem>,
 ) {
     private val _progress = MutableStateFlow(WriteProgress())
     val progress: StateFlow<WriteProgress> = _progress
@@ -70,9 +68,16 @@ class WriteCoordinator(
         _progress.value = WriteProgress(batches = items.chunked(batchSize))
     }
 
-    /** The screen opened the system dialog for the current request. */
-    fun onRequestLaunched() {
-        _progress.value = _progress.value.copy(inFlight = true)
+    /**
+     * Hands out the request to show now and marks it as shown, so a recreated screen cannot open a
+     * second dialog for it. Null when there is none, or when it is already on screen.
+     */
+    fun takeRequest(): List<WriteItem>? {
+        val p = _progress.value
+        val batch = p.current ?: return null
+        if (p.inFlight) return null
+        _progress.value = p.copy(inFlight = true)
+        return batch
     }
 
     /** Forgets everything, e.g. when the system request could not even be built. */
@@ -92,8 +97,7 @@ class WriteCoordinator(
             return WriteOutcome.Declined(current.applied, current.bytes)
         }
 
-        val changed = verify(batch)
-        apply(changed)
+        val changed = settle(batch)
 
         val updated = current.copy(
             applied = current.applied + changed.size,

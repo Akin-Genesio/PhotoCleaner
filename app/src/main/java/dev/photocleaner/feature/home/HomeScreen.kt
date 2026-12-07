@@ -44,7 +44,6 @@ import dev.photocleaner.ui.common.LoadingState
 import dev.photocleaner.ui.common.label
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
-import dev.photocleaner.feature.stats.GalleryStatsViewModelFactory
 import dev.photocleaner.feature.stats.StatsUiState
 import dev.photocleaner.ui.common.title
 
@@ -54,7 +53,8 @@ fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenTrash: () -> Unit,
-    viewModel: GalleryStatsViewModel = viewModel(factory = GalleryStatsViewModelFactory),
+    viewModel: GalleryStatsViewModel,
+    trashBadge: TrashBadgeViewModel,
 ) {
     // Fires on first show and every time the user comes back from a review.
     LifecycleResumeEffect(viewModel) {
@@ -62,7 +62,7 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
+    val trashCount by trashBadge.count.collectAsStateWithLifecycle()
 
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()

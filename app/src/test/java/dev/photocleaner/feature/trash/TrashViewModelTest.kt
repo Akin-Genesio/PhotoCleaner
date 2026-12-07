@@ -67,7 +67,7 @@ class TrashViewModelTest {
 
     private fun TrashViewModel.ids() = state.value.items.map { it.mediaId }
 
-    private fun TrashViewModel.pendingIds() = state.value.pendingDelete?.map { it.id }
+    private fun TrashViewModel.pendingIds() = writeCoordinator.progress.value.current?.map { it.id }
 
     private fun decisionOf(id: Long) = dao.rows[id]?.decision
 
@@ -145,7 +145,7 @@ class TrashViewModelTest {
         assertEquals(listOf(5L, 4L), vm.pendingIds())
         assertEquals(1, s.batch)
         assertEquals(3, s.batchCount) // 2 + 2 + 1
-        assertFalse(s.requestInFlight)
+        assertFalse(vm.writeCoordinator.progress.value.inFlight)
         assertTrue(s.deleting)
         assertEquals(setOf(1L, 2L, 3L, 4L, 5L), dao.rows.keys) // nothing is touched until the system answers
         assertTrue(dao.rows.values.all { it.decision == Decision.TRASH })
@@ -168,7 +168,7 @@ class TrashViewModelTest {
 
         vm.delete()
 
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
     }
 
     @Test
@@ -179,7 +179,7 @@ class TrashViewModelTest {
 
         vm.onDeleteResult(allowed = false)
 
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
         assertEquals(TrashMessage.NotDeleted, vm.state.value.message)
         assertTrue(dao.rows.values.all { it.decision == Decision.TRASH })
         assertEquals(0L, vm.state.value.freedBytes)
@@ -199,7 +199,7 @@ class TrashViewModelTest {
         assertEquals(Decision.DELETED, decisionOf(2))
         assertEquals(300L, vm.state.value.freedBytes)
         assertEquals(TrashMessage.Deleted(count = 2, bytes = 300), vm.state.value.message)
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
     }
 
     @Test
@@ -222,7 +222,7 @@ class TrashViewModelTest {
         systemDeletes(1)
         vm.onDeleteResult(allowed = true)
 
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
         assertEquals(TrashMessage.Deleted(count = 5, bytes = 1500), vm.state.value.message)
         assertEquals(1500L, vm.state.value.freedBytes)
     }
@@ -267,14 +267,14 @@ class TrashViewModelTest {
         val vm = viewModel()
         vm.delete()
 
-        vm.onRequestLaunched()
-        assertTrue(vm.state.value.requestInFlight)
-        val offered = vm.state.value.pendingDelete
+        val offered = vm.writeCoordinator.takeRequest()
+        assertTrue(vm.writeCoordinator.progress.value.inFlight)
 
         vm.delete() // e.g. a double tap, or the screen was recreated and the button is pressed again
 
-        assertEquals(offered, vm.state.value.pendingDelete)
-        assertTrue(vm.state.value.requestInFlight)
+        assertEquals(offered?.map { it.id }, vm.pendingIds())
+        assertTrue(vm.writeCoordinator.progress.value.inFlight)
+        assertNull(vm.writeCoordinator.takeRequest()) // and no second dialog is handed out
     }
 
     @Test
@@ -285,7 +285,7 @@ class TrashViewModelTest {
 
         vm.onDeleteRequestFailed()
 
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
         assertEquals(TrashMessage.Error, vm.state.value.message)
         assertTrue(dao.rows.values.all { it.decision == Decision.TRASH })
     }
@@ -300,7 +300,7 @@ class TrashViewModelTest {
         vm.onDeleteResult(allowed = true)
 
         assertEquals(TrashMessage.Error, vm.state.value.message)
-        assertNull(vm.state.value.pendingDelete)
+        assertNull(vm.pendingIds())
     }
 
     @Test
@@ -362,7 +362,7 @@ class TrashViewModelTest {
 
         vm.delete()
 
-        val pending = vm.state.value.pendingDelete!!
+        val pending = vm.writeCoordinator.progress.value.current!!
         assertEquals(listOf(3L, 2L, 1L), pending.map { it.id })
         assertEquals(listOf(MediaType.IMAGE, MediaType.VIDEO, MediaType.IMAGE), pending.map { it.type })
         assertEquals(1, vm.state.value.batchCount)

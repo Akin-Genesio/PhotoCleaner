@@ -23,6 +23,10 @@ class TrashRepositoryTest {
     private fun row(id: Long, decision: Decision, size: Long = id * 100, decidedAt: Long = id) =
         DecisionEntity(id, decision, sizeBytes = size, dateTakenMillis = 0, bucketName = null, decidedAt = decidedAt)
 
+    private fun goneFromGallery(vararg ids: Long) {
+        source.items = source.items.filter { it.id !in ids.toSet() }
+    }
+
     private fun put(vararg rows: DecisionEntity) = runBlocking { rows.forEach { dao.upsert(it) } }
 
     @Test
@@ -58,8 +62,9 @@ class TrashRepositoryTest {
     @Test
     fun `deleted photos leave the trash and their size counts as freed`() = runBlocking {
         put(row(1, Decision.TRASH, size = 100), row(2, Decision.TRASH, size = 250))
+        goneFromGallery(1) // what the system does when the user allows the request
 
-        repository.markDeleted(listOf(1))
+        repository.recordDeleted(listOf(1))
 
         assertEquals(listOf(2L), repository.observeTrash().first().map { it.mediaId })
         assertEquals(100L, repository.observeFreedBytes().first())
@@ -67,10 +72,11 @@ class TrashRepositoryTest {
     }
 
     @Test
-    fun `marking deleted never touches photos outside the trash`() = runBlocking {
+    fun `recording a deletion never touches photos outside the trash`() = runBlocking {
         put(row(1, Decision.KEEP, size = 100))
+        goneFromGallery(1)
 
-        repository.markDeleted(listOf(1))
+        repository.recordDeleted(listOf(1))
 
         assertEquals(Decision.KEEP, dao.rows.getValue(1).decision)
         assertEquals(0L, repository.observeFreedBytes().first())
@@ -102,7 +108,8 @@ class TrashRepositoryTest {
         val ids = (1L..1200L).toList()
         ids.forEach { put(row(it, Decision.TRASH)) }
 
-        repository.markDeleted(ids)
+        source.items = emptyList() // all of them left the gallery
+        repository.recordDeleted(ids)
         assertTrue(dao.rows.values.all { it.decision == Decision.DELETED })
         assertTrue("largest block was ${dao.largestIdListSeen}", dao.largestIdListSeen <= 500)
 
@@ -118,5 +125,28 @@ class TrashRepositoryTest {
 
         assertEquals(MediaType.IMAGE, trash.single { it.mediaId == 2L }.type)
         assertEquals(MediaType.VIDEO, trash.single { it.mediaId == 1L }.type)
+    }
+
+    @Test
+    fun `only photos really gone from the gallery are recorded as deleted, and returned`() = runBlocking {
+        put(row(1, Decision.TRASH, size = 100), row(2, Decision.TRASH, size = 250))
+        goneFromGallery(1) // the user allowed the dialog, but photo 2 is still there
+
+        val recorded = repository.recordDeleted(listOf(1, 2))
+
+        assertEquals(setOf(1L), recorded)
+        assertEquals(Decision.DELETED, dao.rows.getValue(1).decision)
+        assertEquals(Decision.TRASH, dao.rows.getValue(2).decision)
+        assertEquals(100L, repository.observeFreedBytes().first())
+    }
+
+    @Test
+    fun `if the gallery cannot be read nothing is recorded`() {
+        put(row(1, Decision.TRASH))
+        source.existingIdsFailure = SecurityException("no access")
+
+        assertThrows(SecurityException::class.java) { runBlocking { repository.recordDeleted(listOf(1)) } }
+
+        assertEquals(Decision.TRASH, dao.rows.getValue(1).decision)
     }
 }

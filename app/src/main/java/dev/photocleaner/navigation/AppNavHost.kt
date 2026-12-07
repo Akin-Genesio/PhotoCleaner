@@ -4,7 +4,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -49,26 +51,34 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
                 onOpenTrash = { navController.navigate(TRASH) },
+                viewModel = viewModel(factory = statsViewModelFactory),
+                trashBadge = viewModel(factory = trashBadgeViewModelFactory),
             )
         }
         composable(TRASH) {
-            TrashScreen(access = access, onBack = { navController.popBackStack() })
+            TrashScreen(
+                access = access,
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) }),
+            )
         }
         composable(MONTHS) {
             MonthsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenMonth = { month -> navController.navigate(reviewRoute(MediaFilter.Month(month))) },
+                viewModel = viewModel(factory = statsViewModelFactory),
             )
         }
         composable(
             route = REVIEW,
             arguments = listOf(navArgument(REVIEW_ARG) { type = NavType.StringType }),
         ) { entry ->
-            val filter = MediaFilter.fromRouteArg(entry.arguments?.getString(REVIEW_ARG))
+            val filter = mediaFilterFromRoute(entry.arguments?.getString(REVIEW_ARG))
             ReviewScreen(
                 access = access,
                 filter = filter,
                 onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
             )
         }
     }

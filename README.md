@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **152 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **158 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -111,7 +111,7 @@ app/src/main/java/dev/photocleaner/
   platform/    Pedidos do sistema (confirmação de exclusão), endereços de mídia
   feature/     Uma pasta por tela: home, months, review, trash, permission, stats
   ui/          Componentes compartilhados, formatação em pt-BR e tema
-  navigation/  Navegação entre as telas
+  navigation/  Navegação entre as telas e as fábricas dos ViewModels (única raiz de composição das telas)
 ```
 
 Tecnologias: Navigation Compose, Room (com migrações automáticas), Coil 3 (imagens e quadros de vídeo), Media3/ExoPlayer, Robolectric.
