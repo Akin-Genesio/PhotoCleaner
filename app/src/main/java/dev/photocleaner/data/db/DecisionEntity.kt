@@ -3,8 +3,8 @@ package dev.photocleaner.data.db
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaType
 
 /**
  * One reviewed photo or video. [mediaId] is the MediaStore `_ID`, which is specific to this device:

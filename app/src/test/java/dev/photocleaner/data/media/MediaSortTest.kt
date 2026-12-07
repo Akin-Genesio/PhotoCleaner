@@ -1,6 +1,6 @@
 package dev.photocleaner.data.media
 
-import dev.photocleaner.model.MediaItem
+import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.video
 import org.junit.Assert.assertEquals

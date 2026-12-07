@@ -3,8 +3,10 @@ package dev.photocleaner
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
-import dev.photocleaner.data.MediaRepository
-import dev.photocleaner.data.TrashRepository
+import dev.photocleaner.data.MediaRepositoryImpl
+import dev.photocleaner.data.TrashRepositoryImpl
+import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.media.MediaStoreSource
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +37,7 @@ class AppContainer(context: Context) {
      */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val mediaRepository = MediaRepository(source = mediaSource, decisions = decisions)
+    val mediaRepository: MediaRepository = MediaRepositoryImpl(source = mediaSource, decisions = decisions)
 
-    val trashRepository = TrashRepository(source = mediaSource, decisions = decisions)
+    val trashRepository: TrashRepository = TrashRepositoryImpl(source = mediaSource, decisions = decisions)
 }

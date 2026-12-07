@@ -2,8 +2,8 @@ package dev.photocleaner.data.db
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

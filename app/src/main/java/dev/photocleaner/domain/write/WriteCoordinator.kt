@@ -1,0 +1,116 @@
+package dev.photocleaner.domain.write
+
+import dev.photocleaner.domain.model.MediaType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Android passes the addresses of a write request through Binder, whose limit is about 1 MB for the
+ * whole transaction; this keeps a request far below it. A larger set is written in several
+ * requests, one system dialog each.
+ */
+const val MAX_WRITE_BATCH = 1000
+
+/** What a write request does to the media files. Moving to an album and favouriting join in a later phase. */
+sealed interface MediaWrite {
+    /** Deletes for good; the system shows its confirmation. */
+    data object Delete : MediaWrite
+}
+
+/** A file a write applies to: its id and type address it, its size feeds the "space freed" total. */
+data class WriteItem(val id: Long, val type: MediaType, val sizeBytes: Long)
+
+/** Progress of a write split into requests; [applied], [remaining] and [bytes] add up across them. */
+data class WriteProgress(
+    val batches: List<List<WriteItem>> = emptyList(),
+    val index: Int = 0,
+    /** True once the screen opened the system dialog for [current], so a recreated screen does not open a second one. */
+    val inFlight: Boolean = false,
+    val applied: Int = 0,
+    val remaining: Int = 0,
+    val bytes: Long = 0,
+) {
+    val active: Boolean get() = batches.isNotEmpty()
+    val current: List<WriteItem>? get() = batches.getOrNull(index)
+}
+
+/** How a write ended, once no request is left to ask. */
+sealed interface WriteOutcome {
+    /** Every file changed. */
+    data class Done(val applied: Int, val bytes: Long) : WriteOutcome
+
+    /** The system accepted, but some files were not changed. */
+    data class Partly(val applied: Int, val remaining: Int, val bytes: Long) : WriteOutcome
+
+    /** The user said no to a request; earlier requests may already have been applied. */
+    data class Declined(val applied: Int, val bytes: Long) : WriteOutcome
+}
+
+/**
+ * Splits a write into system requests and keeps count of what really changed. It never talks to
+ * Android: the screen shows the system dialog for [WriteProgress.current] and reports the answer.
+ *
+ * @param verify of the files in a request, those the gallery shows as really changed. The dialog's
+ *   result code is not trusted: only what the gallery confirms is recorded.
+ * @param apply records the files [verify] confirmed.
+ */
+class WriteCoordinator(
+    private val batchSize: Int = MAX_WRITE_BATCH,
+    private val verify: suspend (List<WriteItem>) -> List<WriteItem>,
+    private val apply: suspend (List<WriteItem>) -> Unit,
+) {
+    private val _progress = MutableStateFlow(WriteProgress())
+    val progress: StateFlow<WriteProgress> = _progress
+
+    val active: Boolean get() = _progress.value.active
+
+    /** Starts a write of [items]. Does nothing while another is under way or when there is nothing to write. */
+    fun start(items: List<WriteItem>) {
+        if (items.isEmpty() || active) return
+        _progress.value = WriteProgress(batches = items.chunked(batchSize))
+    }
+
+    /** The screen opened the system dialog for the current request. */
+    fun onRequestLaunched() {
+        _progress.value = _progress.value.copy(inFlight = true)
+    }
+
+    /** Forgets everything, e.g. when the system request could not even be built. */
+    fun reset() {
+        _progress.value = WriteProgress()
+    }
+
+    /**
+     * The user answered the system dialog. Returns how the write ended, or null when another request
+     * is next (read it from [progress]).
+     */
+    suspend fun onResult(allowed: Boolean): WriteOutcome? {
+        val current = _progress.value
+        val batch = current.current ?: return null
+        if (!allowed) {
+            reset()
+            return WriteOutcome.Declined(current.applied, current.bytes)
+        }
+
+        val changed = verify(batch)
+        apply(changed)
+
+        val updated = current.copy(
+            applied = current.applied + changed.size,
+            remaining = current.remaining + (batch.size - changed.size),
+            bytes = current.bytes + changed.sumOf { it.sizeBytes },
+            index = current.index + 1,
+            inFlight = false,
+        )
+        if (updated.index < updated.batches.size) {
+            _progress.value = updated
+            return null
+        }
+        reset()
+        return if (updated.remaining == 0) {
+            WriteOutcome.Done(updated.applied, updated.bytes)
+        } else {
+            WriteOutcome.Partly(updated.applied, updated.remaining, updated.bytes)
+        }
+    }
+}

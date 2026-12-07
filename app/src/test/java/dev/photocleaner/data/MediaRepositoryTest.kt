@@ -1,10 +1,10 @@
 package dev.photocleaner.data
 
 import dev.photocleaner.data.db.DecisionEntity
-import dev.photocleaner.model.Category
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaFilter
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.model.Category
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photo
@@ -18,6 +18,7 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
+import dev.photocleaner.domain.model.Stat
 
 class MediaRepositoryTest {
 
@@ -29,7 +30,7 @@ class MediaRepositoryTest {
     fun `decisions about photos no longer in the gallery do not affect the queue or the total`() = runBlocking {
         dao.upsert(decision(2, Decision.KEEP))
         dao.upsert(decision(99, Decision.TRASH)) // deleted by another app
-        val repository = MediaRepository(FakeMediaSource(photos(1, 2, 3)), dao)
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2, 3)), dao)
 
         val queue = repository.loadQueue()
 
@@ -42,7 +43,7 @@ class MediaRepositoryTest {
         dao.upsert(decision(1, Decision.KEEP))
         dao.upsert(decision(2, Decision.KEEP))
         dao.upsert(decision(99, Decision.TRASH))
-        val repository = MediaRepository(FakeMediaSource(photos(1, 2, 3)), dao)
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2, 3)), dao)
 
         val queue = repository.loadQueue()
 
@@ -60,7 +61,7 @@ class MediaRepositoryTest {
         )
         dao.upsert(decision(2, Decision.KEEP))
         dao.upsert(decision(99, Decision.TRASH))
-        val repository = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
 
         val queue = repository.loadQueue(MediaFilter.InCategory(Category.WhatsApp))
 
@@ -77,8 +78,8 @@ class MediaRepositoryTest {
         val gallery = listOf(photo(1, "DCIM/Camera/", takenMillis = onApril1stAt01Utc))
         val march = MediaFilter.Month(YearMonth.of(2024, 3))
 
-        val inSaoPaulo = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneId.of("America/Sao_Paulo") })
-        val inUtc = MediaRepository(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
+        val inSaoPaulo = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneId.of("America/Sao_Paulo") })
+        val inUtc = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC })
 
         assertEquals(1, inSaoPaulo.loadQueue(march).total)
         assertEquals(0, inUtc.loadQueue(march).total)
@@ -87,7 +88,7 @@ class MediaRepositoryTest {
     @Test
     fun `stats count decided photos as reviewed`() = runBlocking {
         dao.upsert(decision(1, Decision.TRASH))
-        val repository = MediaRepository(FakeMediaSource(photos(1, 2, 3)), dao, zone = { ZoneOffset.UTC })
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2, 3)), dao, zone = { ZoneOffset.UTC })
 
         val stats = repository.loadStats()
 
@@ -96,7 +97,7 @@ class MediaRepositoryTest {
 
     @Test
     fun `decide stores the photo's details and undo removes them`() = runBlocking {
-        val repository = MediaRepository(FakeMediaSource(), dao, clock = { 777L })
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao, clock = { 777L })
         val photo = photos(5).single()
 
         repository.decide(photo, Decision.TRASH)
@@ -108,7 +109,7 @@ class MediaRepositoryTest {
 
     @Test
     fun `decide records whether the item is a photo or a video`() = runBlocking {
-        val repository = MediaRepository(FakeMediaSource(), dao, clock = { 1L })
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao, clock = { 1L })
 
         repository.decide(photos(1).single(), Decision.TRASH)
         repository.decide(video(2), Decision.TRASH)
@@ -120,7 +121,7 @@ class MediaRepositoryTest {
     @Test
     fun `the queue mixes photos and videos newest first`() = runBlocking {
         val gallery = listOf(photo(1, "DCIM/Camera/", takenMillis = 1_000), video(2, relativePath = "Movies/", takenMillis = 3_000), photo(3, "DCIM/Camera/", takenMillis = 2_000))
-        val repository = MediaRepository(FakeMediaSource(gallery.sortedByDescending { it.dateTakenMillis }), dao)
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery.sortedByDescending { it.dateTakenMillis }), dao)
 
         val queue = repository.loadQueue(MediaFilter.All)
 
@@ -131,9 +132,9 @@ class MediaRepositoryTest {
     @Test
     fun `the videos filter queues only videos`() = runBlocking {
         val gallery = listOf(photo(1, "DCIM/Camera/"), video(2, relativePath = "Movies/"), video(3, relativePath = "DCIM/Camera/"))
-        val repository = MediaRepository(FakeMediaSource(gallery), dao)
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao)
 
-        val queue = repository.loadQueue(MediaFilter.InCategory(dev.photocleaner.model.Category.Videos))
+        val queue = repository.loadQueue(MediaFilter.InCategory(dev.photocleaner.domain.model.Category.Videos))
 
         assertEquals(setOf(2L, 3L), queue.pending.map { it.id }.toSet())
         assertEquals(2, queue.total)

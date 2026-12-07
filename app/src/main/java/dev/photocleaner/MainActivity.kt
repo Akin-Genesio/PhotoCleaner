@@ -15,10 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import dev.photocleaner.ui.permission.MediaAccess
-import dev.photocleaner.ui.permission.PermissionScreen
-import dev.photocleaner.ui.permission.currentMediaAccess
-import dev.photocleaner.ui.navigation.AppNavHost
+import dev.photocleaner.feature.permission.MediaAccess
+import dev.photocleaner.feature.permission.PermissionScreen
+import dev.photocleaner.feature.permission.currentMediaAccess
+import dev.photocleaner.navigation.AppNavHost
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
 class MainActivity : ComponentActivity() {

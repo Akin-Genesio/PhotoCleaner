@@ -3,7 +3,7 @@ package dev.photocleaner.data.db
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
-import dev.photocleaner.model.Decision
+import dev.photocleaner.domain.model.Decision
 import kotlinx.coroutines.flow.Flow
 
 /** An interface on purpose: unit tests supply an in-memory fake without touching Android. */

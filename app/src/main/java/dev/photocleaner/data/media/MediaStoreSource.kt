@@ -3,10 +3,11 @@ package dev.photocleaner.data.media
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.MediaStore
-import dev.photocleaner.model.MediaItem
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import dev.photocleaner.domain.repository.MediaSource
 
 class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
 

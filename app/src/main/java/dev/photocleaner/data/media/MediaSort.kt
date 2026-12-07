@@ -1,6 +1,6 @@
 package dev.photocleaner.data.media
 
-import dev.photocleaner.model.MediaItem
+import dev.photocleaner.domain.model.MediaItem
 
 /**
  * Newest first by the date the photo carries: the date taken, or the date added when the phone never

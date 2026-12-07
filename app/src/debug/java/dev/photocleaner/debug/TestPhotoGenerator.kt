@@ -9,8 +9,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.provider.MediaStore
 import dev.photocleaner.PhotoCleanerApp
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaItem
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream

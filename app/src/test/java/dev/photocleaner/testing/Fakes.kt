@@ -2,10 +2,10 @@ package dev.photocleaner.testing
 
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
-import dev.photocleaner.data.media.MediaSource
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaItem
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.repository.MediaSource
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.MediaType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

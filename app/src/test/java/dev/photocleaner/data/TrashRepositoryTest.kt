@@ -1,8 +1,9 @@
 package dev.photocleaner.data
 
+import dev.photocleaner.domain.model.TrashItem
 import dev.photocleaner.data.db.DecisionEntity
-import dev.photocleaner.model.Decision
-import dev.photocleaner.model.MediaType
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photos
@@ -17,7 +18,7 @@ class TrashRepositoryTest {
 
     private val dao = FakeDecisionDao()
     private val source = FakeMediaSource(photos(1, 2, 3, 4))
-    private val repository = TrashRepository(source, dao)
+    private val repository = TrashRepositoryImpl(source, dao)
 
     private fun row(id: Long, decision: Decision, size: Long = id * 100, decidedAt: Long = id) =
         DecisionEntity(id, decision, sizeBytes = size, dateTakenMillis = 0, bucketName = null, decidedAt = decidedAt)
