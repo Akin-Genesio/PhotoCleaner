@@ -1,0 +1,127 @@
+# PhotoCleaner
+
+App Android para **limpar a galeria do celular**: ele mostra uma foto ou vídeo por vez e você decide, arrastando o card ou tocando nos botões, se **mantém** (verde, direita) ou **manda para a lixeira** (vermelho, esquerda). O que foi para a lixeira do app pode ser restaurado ou excluído de vez, e o espaço liberado é contado para você.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Demonstração: arrastar para manter ou excluir, e desfazer" width="300">
+</p>
+
+*A demonstração usa as fotos de teste coloridas do build de debug, não fotos reais. [Versão em vídeo (MP4)](docs/demo.mp4).*
+
+## O que o app faz
+
+- **Revisão um a um:** arraste para a direita (manter) ou para a esquerda (excluir), ou use os botões. Soltar antes de 25% da largura da tela cancela o gesto.
+- **Desfazer** a última decisão (botão azul), quantas vezes quiser dentro da sessão.
+- **Retomar de onde parou:** cada decisão é gravada na hora (Room); o que você já revisou não volta a aparecer, mesmo depois de fechar o app.
+- **Tela inicial para escolher o que revisar:** *Tudo*, *Meses* (por ano e mês) e categorias: *Câmera*, *WhatsApp*, *Instagram*, *Screenshots*, *Downloads* e *Vídeos*, cada uma com "N itens · M por revisar".
+- **Vídeos** na mesma fila: tocam sozinhos, sem som e em loop; toque para pausar e use o botão de alto-falante para ligar o som.
+- **Lixeira do app:** grade com seleção, **Restaurar** (volta para a fila, ainda sem decisão) e **Excluir** de vez, com a confirmação do próprio Android (`MediaStore.createDeleteRequest`), em lotes de até 1.000 itens. O app só registra como apagado o que o sistema realmente removeu.
+- **Progresso e espaço liberado** em pt-BR ("45,3 MB liberados até agora").
+
+### Tela principal
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Tela principal do PhotoCleaner" width="300">
+</p>
+
+> **Atenção:** "Excluir" **apaga os arquivos de verdade**, sem passar pela lixeira do Android (depois da sua confirmação na janela do sistema). Se você usa o Google Fotos com backup, **a cópia na nuvem continua lá**; o app não a remove. Para experimentar com segurança, use o botão **"Gerar 20 fotos de teste"** do build de debug (veja abaixo).
+
+## Ferramentas necessárias
+
+| Ferramenta | Para quê | Observação |
+|---|---|---|
+| **JDK 17** | compilar | O projeto usa Java 17. |
+| **Android SDK** com a plataforma **`android-37.2`** e as `platform-tools` (**`adb`**) | compilar e instalar | Pelo Android Studio (recente) ou por `sdkmanager "platforms;android-37.2" "platform-tools"`. Aceite as licenças (`sdkmanager --licenses`). |
+| **Gradle** | build | Nada a instalar: o wrapper (`./gradlew`) baixa o Gradle 9.6.0. |
+| **Celular Android 11 ou mais novo** (API 30+) | rodar o app | Testado em um Redmi Note 13 com Android 15. Precisa de **depuração USB** ou **depuração por Wi-Fi** ligada. |
+| `ffmpeg` (opcional) | regenerar o vídeo e o GIF do README | Só se você for refazer `docs/`. |
+
+Na primeira compilação o Gradle baixa o próprio Gradle, o plugin do Android e as bibliotecas, então é preciso internet. Não há Docker nem contas externas envolvidas.
+
+## Como instalar
+
+1. Clone o repositório:
+   ```bash
+   git clone <url-do-repositório> PhotoCleaner
+   cd PhotoCleaner
+   ```
+2. Diga ao Gradle onde está o Android SDK. O Android Studio faz isso sozinho; sem ele, crie o arquivo `local.properties` (ele não é versionado):
+   ```properties
+   sdk.dir=/caminho/para/Android/Sdk
+   ```
+3. Conecte o celular.
+   - **Por USB:** ative as *Opções do desenvolvedor* e a *Depuração USB*, ligue o cabo e aceite a chave RSA no celular.
+   - **Por Wi-Fi (Android 11+):** em *Opções do desenvolvedor > Depuração por Wi-Fi*, toque em *Parear dispositivo com código de pareamento* e rode:
+     ```bash
+     adb pair IP:PORTA_DE_PAREAMENTO      # digite o código de 6 dígitos
+     adb connect IP:PORTA_DA_DEPURACAO    # a porta aparece na tela principal da depuração por Wi-Fi
+     ```
+   Confira com `adb devices`: o aparelho deve aparecer como `device`. A porta da depuração por Wi-Fi muda quando ela é reiniciada.
+4. Compile e instale:
+   ```bash
+   ./gradlew installDebug
+   ```
+   Havendo mais de um aparelho conectado, escolha com `ANDROID_SERIAL=<serial> ./gradlew installDebug`.
+5. Abra o **PhotoCleaner** e conceda o acesso a **fotos e vídeos**. Escolha "permitir todas": com a opção "selecionar fotos" o app vê só o que você compartilhar.
+
+Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/outputs/apk/debug/`). O build `release` (`./gradlew assembleRelease`) sai **sem assinatura**; assinar é um passo à parte.
+
+## Como testar
+
+### Testes automatizados (sem celular)
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Rodam na JVM: **152 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+
+> Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
+
+### Teste manual seguro, no celular
+
+O build de **debug** tem, no fim da tela inicial, a seção *Ferramentas de teste* com o botão **"Gerar 20 fotos de teste"**. Ele cria 20 imagens coloridas ("TESTE 01"...) em `Pictures/PhotoCleanerTest` e já as põe na lixeira, para você exercitar tudo sem tocar nas suas fotos:
+
+1. Toque em **Gerar 20 fotos de teste** (uma vez só) e abra a **lixeira** (ícone no canto da tela inicial): as 20 estão lá.
+2. **Restaurar** algumas: elas voltam para a fila e aparecem primeiro em *Tudo*, por serem as mais novas.
+3. Em *Tudo*, arraste uma para a direita e outra para a esquerda; toque em **Desfazer**.
+4. Na lixeira, selecione fotos de teste e toque em **Excluir N**: o Android mostra "Allow PhotoCleaner to delete N photos?" com os nomes `photocleaner_test_*.jpg`. Ao permitir, elas somem da galeria e o contador de espaço liberado sobe.
+
+Este botão não existe no build de release.
+
+### Inspecionar o banco de decisões (opcional)
+
+O banco é o `photocleaner.db` (Room). Para copiá-lo ao computador e ler com `sqlite3`:
+
+```bash
+adb exec-out run-as dev.photocleaner cat databases/photocleaner.db > photocleaner.db
+sqlite3 photocleaner.db "select decision, mediaType, count(*) from media_decision group by 1,2;"
+```
+
+Funciona só no build de debug. Evite `adb shell pm clear dev.photocleaner`: apaga todas as suas decisões.
+
+## Estrutura do código
+
+Kotlin e Jetpack Compose, em camadas que apontam para o domínio (detalhes em [`ARCHITECTURE.md`](ARCHITECTURE.md)):
+
+```
+app/src/main/java/dev/photocleaner/
+  domain/      Kotlin puro: modelos, interfaces de repositório, WriteCoordinator, SelectionState
+  data/        Room (decisões) e MediaStore (galeria): implementações dos repositórios
+  platform/    Pedidos do sistema (confirmação de exclusão), endereços de mídia
+  feature/     Uma pasta por tela: home, months, review, trash, permission, stats
+  ui/          Componentes compartilhados, formatação em pt-BR e tema
+  navigation/  Navegação entre as telas
+```
+
+Tecnologias: Navigation Compose, Room (com migrações automáticas), Coil 3 (imagens e quadros de vídeo), Media3/ExoPlayer, Robolectric.
+
+## Roteiro
+
+Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com categorias e meses, lixeira com exclusão real, vídeos e a reorganização de arquitetura.
+
+Próximos passos: galeria em grade com seleção; fotos parecidas (grupos de até 10 segundos, com a mais nítida sugerida); álbuns e favoritas; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+
+## Licença
+
+Sem licença definida: todos os direitos reservados.
