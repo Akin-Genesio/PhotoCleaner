@@ -46,7 +46,7 @@ class MediaRepository(
 
     suspend fun loadQueue(filter: MediaFilter = MediaFilter.All): MediaQueue {
         val zone = zone()
-        val items = source.loadImages()
+        val items = source.loadMedia()
         val decided = decisions.decidedIds()
         val kept = decisions.count(Decision.KEEP)
         val trashed = decisions.count(Decision.TRASH)
@@ -65,7 +65,7 @@ class MediaRepository(
     /** Totals and "still to review" for the home screen buttons and the month list. */
     suspend fun loadStats(): GalleryStats {
         val zone = zone()
-        val items = source.loadImages()
+        val items = source.loadMedia()
         val decided = decisions.decidedIds()
         return withContext(computation) { computeGalleryStats(items, decided.toHashSet(), zone) }
     }
@@ -79,6 +79,7 @@ class MediaRepository(
                 dateTakenMillis = item.dateTakenMillis,
                 bucketName = item.bucketName,
                 decidedAt = clock(),
+                mediaType = item.type,
             ),
         )
     }

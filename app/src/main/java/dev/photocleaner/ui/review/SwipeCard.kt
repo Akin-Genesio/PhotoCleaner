@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,13 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import dev.photocleaner.R
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
@@ -47,15 +46,15 @@ private val VelocityThreshold = 800.dp
  * and grows towards full size as the top card leaves, driven by the shared [swipe] state.
  *
  * @param onSwiped called after the exit animation finished, with the direction to record.
+ * @param content the photo or video shown on the card; the card adds the drag and the keep/trash veils.
  */
 @Composable
 fun SwipeCard(
-    model: Any,
-    contentDescription: String?,
     swipe: SwipeCardState,
     isTop: Boolean,
     onSwiped: (SwipeDirection) -> Unit,
     modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val velocityThreshold = with(LocalDensity.current) { VelocityThreshold.toPx() }
@@ -106,12 +105,7 @@ fun SwipeCard(
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        AsyncImage(
-            model = model,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
-        )
+        content()
         if (isTop) {
             DirectionOverlay(
                 color = KeepGreen,

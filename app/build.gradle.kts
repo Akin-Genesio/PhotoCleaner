@@ -40,6 +40,13 @@ android {
         compose = true
     }
 
+    sourceSets {
+        // Room's MigrationTestHelper reads the exported schemas (1.json, 2.json) from the assets, and
+        // Robolectric unit tests see the app's merged assets, not src/test/assets. Debug builds only:
+        // the release APK does not carry them.
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+    }
+
     testOptions {
         unitTests {
             // Robolectric needs merged resources and the manifest to run Room tests on the JVM.
@@ -65,6 +72,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.coil.compose)
+    implementation(libs.coil.video)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
@@ -75,4 +85,5 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
 }

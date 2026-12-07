@@ -40,8 +40,8 @@ data class TrashUiState(
     val selected: Set<Long> = emptySet(),
     /** Total size of everything deleted for good so far. */
     val freedBytes: Long = 0,
-    /** Photos the screen must hand to the system's delete request right now; null when none. */
-    val pendingDelete: List<Long>? = null,
+    /** Items the screen must hand to the system's delete request right now (their type decides their address); null when none. */
+    val pendingDelete: List<TrashItem>? = null,
     /** True once the screen opened the system dialog for [pendingDelete], so a recreated screen does not open a second one. */
     val requestInFlight: Boolean = false,
     /** Position in a multi-request deletion (1-based) and how many requests there are. */
@@ -118,7 +118,7 @@ class TrashViewModel(
 
     /** Restores the selection, or everything when nothing is selected. */
     fun restore() {
-        val ids = targetIds()
+        val ids = targetItems().map { it.mediaId }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             try {
@@ -134,9 +134,9 @@ class TrashViewModel(
 
     /** Starts deleting the selection, or everything when nothing is selected. Does nothing while a deletion is under way. */
     fun delete() {
-        val ids = targetIds()
-        if (ids.isEmpty() || deletion.value.active) return
-        deletion.value = Deletion(batches = ids.chunked(batchSize))
+        val items = targetItems()
+        if (items.isEmpty() || deletion.value.active) return
+        deletion.value = Deletion(batches = items.chunked(batchSize))
     }
 
     /** The screen opened the system dialog for [TrashUiState.pendingDelete]. */
@@ -165,15 +165,14 @@ class TrashViewModel(
                 }
 
                 // Trust the gallery, not the dialog's result code: record only what is really gone.
-                val stillThere = repository.existingIds(batch)
-                val gone = batch.filter { it !in stillThere }
-                val sizes = state.value.items.associate { it.mediaId to it.sizeBytes }
-                repository.markDeleted(gone)
+                val stillThere = repository.existingIds(batch.map { it.mediaId })
+                val gone = batch.filter { it.mediaId !in stillThere }
+                repository.markDeleted(gone.map { it.mediaId })
 
                 val updated = current.copy(
                     deleted = current.deleted + gone.size,
                     remaining = current.remaining + (batch.size - gone.size),
-                    bytes = current.bytes + gone.sumOf { sizes[it] ?: 0L },
+                    bytes = current.bytes + gone.sumOf { it.sizeBytes },
                     index = current.index + 1,
                     inFlight = false,
                 )
@@ -200,16 +199,16 @@ class TrashViewModel(
         message.value = null
     }
 
-    /** The selection in trash order, or every photo in the trash when nothing is selected. */
-    private fun targetIds(): List<Long> {
+    /** The selection in trash order, or every item in the trash when nothing is selected. */
+    private fun targetItems(): List<TrashItem> {
         val items = state.value.items
         val picked = state.value.selected
-        return if (picked.isEmpty()) items.map { it.mediaId } else items.filter { it.mediaId in picked }.map { it.mediaId }
+        return if (picked.isEmpty()) items else items.filter { it.mediaId in picked }
     }
 
     /** Progress of a deletion split into requests; [deleted], [remaining] and [bytes] add up across them. */
     private data class Deletion(
-        val batches: List<List<Long>> = emptyList(),
+        val batches: List<List<TrashItem>> = emptyList(),
         val index: Int = 0,
         val inFlight: Boolean = false,
         val deleted: Int = 0,
@@ -217,6 +216,6 @@ class TrashViewModel(
         val bytes: Long = 0,
     ) {
         val active: Boolean get() = batches.isNotEmpty()
-        val current: List<Long>? get() = batches.getOrNull(index)
+        val current: List<TrashItem>? get() = batches.getOrNull(index)
     }
 }

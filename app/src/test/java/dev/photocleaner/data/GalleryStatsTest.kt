@@ -3,6 +3,7 @@ package dev.photocleaner.data
 import dev.photocleaner.model.Category
 import dev.photocleaner.model.MediaItem
 import dev.photocleaner.testing.photo
+import dev.photocleaner.testing.video
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -85,5 +86,30 @@ class GalleryStatsTest {
         assertEquals(Stat(0, 0), empty.all)
         assertTrue(empty.categories.isEmpty())
         assertTrue(empty.months.isEmpty())
+    }
+
+    @Test
+    fun `videos count in everything, in their folder's category, in Videos and in their month`() {
+        val items = listOf(
+            photo(1, "WhatsApp/Media/WhatsApp Images/", takenMillis = at("2026-12-05T12:00:00Z")),
+            video(2, relativePath = "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/", takenMillis = at("2026-12-06T12:00:00Z")),
+            video(3, relativePath = "Movies/Instagram/", takenMillis = at("2026-11-01T12:00:00Z")),
+        )
+
+        val stats = stats(decided = setOf(2), items = items)
+
+        assertEquals(Stat(total = 3, pending = 2), stats.all)
+        assertEquals(Stat(total = 2, pending = 1), stats.categories[Category.WhatsApp]) // a photo and a video
+        assertEquals(Stat(total = 1, pending = 1), stats.categories[Category.Instagram])
+        assertEquals(Stat(total = 2, pending = 1), stats.categories[Category.Videos])
+        assertEquals(
+            listOf(MonthStat(YearMonth.of(2026, 12), total = 2, pending = 1), MonthStat(YearMonth.of(2026, 11), total = 1, pending = 1)),
+            stats.months,
+        )
+    }
+
+    @Test
+    fun `the videos category is absent when there are no videos`() {
+        assertEquals(null, stats().categories[Category.Videos])
     }
 }

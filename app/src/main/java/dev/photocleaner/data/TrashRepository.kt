@@ -3,12 +3,21 @@ package dev.photocleaner.data
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.media.MediaSource
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/** A photo in the trash. Its picture is loaded from the gallery by id; only the facts needed here are kept. */
-data class TrashItem(val mediaId: Long, val sizeBytes: Long, val decidedAt: Long)
+/**
+ * A photo or video in the trash. Its picture is loaded from the gallery by id; only the facts needed
+ * here are kept. The [type] is needed to address it: photos and videos live in different collections.
+ */
+data class TrashItem(
+    val mediaId: Long,
+    val sizeBytes: Long,
+    val decidedAt: Long,
+    val type: MediaType = MediaType.IMAGE,
+)
 
 /**
  * The photos the user marked for deletion, and what happens to them: restoring them to the review
@@ -24,7 +33,7 @@ class TrashRepository(
 
     /** Photos in the trash, most recently decided first. */
     fun observeTrash(): Flow<List<TrashItem>> = decisions.observe(Decision.TRASH)
-        .map { rows -> rows.map { TrashItem(it.mediaId, it.sizeBytes, it.decidedAt) } }
+        .map { rows -> rows.map { TrashItem(it.mediaId, it.sizeBytes, it.decidedAt, it.mediaType) } }
 
     fun observeTrashCount(): Flow<Int> = decisions.observeCount(Decision.TRASH)
 

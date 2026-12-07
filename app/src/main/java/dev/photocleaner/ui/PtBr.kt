@@ -37,6 +37,15 @@ object PtBr {
         return "${format.format(value)} ${units[unit]}"
     }
 
+    /** Length of a video: 0:07, 1:05, 12:34, 1:02:03. Rounded down to the second. */
+    fun duration(millis: Long): String {
+        val total = (millis / 1000).coerceAtLeast(0)
+        val hours = total / 3600
+        val minutes = total % 3600 / 60
+        val seconds = (total % 60).toString().padStart(2, '0')
+        return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$seconds" else "$minutes:$seconds"
+    }
+
     /** "Dezembro de 2026". */
     fun monthYear(month: YearMonth): String = month.format(monthYearFormat).capitalized()
 

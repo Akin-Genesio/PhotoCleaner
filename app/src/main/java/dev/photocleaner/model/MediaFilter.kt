@@ -14,6 +14,9 @@ enum class Category(val routeId: String) {
     Instagram("instagram"),
     Screenshots("screenshots"),
     Downloads("downloads"),
+
+    /** Every video, whatever its folder. The only category decided by the kind of media, not by the folder. */
+    Videos("videos"),
     ;
 
     fun matches(item: MediaItem): Boolean = this in categoriesOf(item)
@@ -30,6 +33,7 @@ enum class Category(val routeId: String) {
  * - Instagram: any folder or album with "instagram".
  * - Screenshots: a folder named exactly "Screenshots" (`DCIM/Screenshots/`, `Pictures/Screenshots/`).
  * - Downloads: the first folder is `Download` or `Downloads`.
+ * - Videos: the item is a video, in any folder. A WhatsApp video is therefore in WhatsApp and in Videos.
  */
 fun categoriesOf(item: MediaItem): Set<Category> {
     val path = item.relativePath.orEmpty().lowercase()
@@ -49,6 +53,7 @@ fun categoriesOf(item: MediaItem): Set<Category> {
         if (first == "download" || first == "downloads" || (onlyAlbum && (album == "download" || album == "downloads"))) {
             add(Category.Downloads)
         }
+        if (item.type == MediaType.VIDEO) add(Category.Videos)
     }
 }
 

@@ -27,13 +27,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -41,11 +44,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil3.SingletonImageLoader
+import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.R
@@ -160,6 +165,22 @@ private fun ReviewContent(
     var stackWidth by remember { mutableFloatStateOf(0f) }
     val swipe = remember(state.current.id) { SwipeCardState(widthPx = { stackWidth }) }
 
+    // Video playback. The sound choice is kept across videos; a pause applies to one video only.
+    val reviewPlayer = rememberReviewPlayer()
+    var muted by rememberSaveable { mutableStateOf(true) }
+    var paused by remember(state.current.id) { mutableStateOf(false) }
+    var resumed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        resumed = true
+        onPauseOrDispose { resumed = false } // a video must not keep playing behind another app
+    }
+    val current = state.current
+    LaunchedEffect(current.id) {
+        if (current.isVideo) reviewPlayer.show(current.uri) else reviewPlayer.stop()
+    }
+    LaunchedEffect(current.id, paused, resumed) { reviewPlayer.setPlaying(current.isVideo && !paused && resumed) }
+    LaunchedEffect(muted) { reviewPlayer.setMuted(muted) }
+
     val onDecided: (SwipeDirection) -> Unit = { direction ->
         when (direction) {
             SwipeDirection.Right -> onKeep()
@@ -208,21 +229,39 @@ private fun ReviewContent(
             for (item in listOfNotNull(state.upcoming.firstOrNull(), state.current)) {
                 key(item.id) {
                     val isTop = item.id == state.current.id
-                    SwipeCard(
-                        model = remember(item.id, screen) { request(item) },
-                        contentDescription = if (isTop) {
-                            stringResource(
-                                R.string.review_photo_description,
-                                PtBr.number(state.position),
-                                PtBr.number(state.total),
+                    SwipeCard(swipe = swipe, isTop = isTop, onSwiped = onDecided) {
+                        val poster = remember(item.id, screen) { request(item) }
+                        val position = PtBr.number(state.position)
+                        val total = PtBr.number(state.total)
+                        if (item.isVideo) {
+                            VideoCardContent(
+                                item = item,
+                                poster = poster,
+                                description = if (isTop) {
+                                    stringResource(R.string.video_card_description, position, total, PtBr.duration(item.durationMillis))
+                                } else {
+                                    null
+                                },
+                                isTop = isTop,
+                                player = reviewPlayer,
+                                muted = muted,
+                                onToggleMuted = { muted = !muted },
+                                paused = paused,
+                                onTogglePaused = { paused = !paused },
                             )
                         } else {
-                            null
-                        },
-                        swipe = swipe,
-                        isTop = isTop,
-                        onSwiped = onDecided,
-                    )
+                            AsyncImage(
+                                model = poster,
+                                contentDescription = if (isTop) {
+                                    stringResource(R.string.review_photo_description, position, total)
+                                } else {
+                                    null
+                                },
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
                 }
             }
         }

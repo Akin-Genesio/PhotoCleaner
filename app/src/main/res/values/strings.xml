@@ -3,7 +3,7 @@
     <string name="app_name">PhotoCleaner</string>
 
     <string name="permission_title">Acesso às suas fotos</string>
-    <string name="permission_body">O PhotoCleaner precisa ler a sua galeria para mostrar uma foto por vez. Nada sai do seu celular.</string>
+    <string name="permission_body">O PhotoCleaner precisa ler a sua galeria para mostrar uma foto ou vídeo por vez. Nada sai do seu celular.</string>
     <string name="permission_blocked_body">O acesso às fotos foi negado. Abra as configurações do app e permita o acesso a fotos e vídeos.</string>
     <string name="permission_button_allow">Permitir acesso</string>
     <string name="permission_button_settings">Abrir configurações</string>
@@ -15,11 +15,11 @@
 
     <!-- Numbers arrive already formatted in pt-BR (see PtBr), hence %s and not %d. -->
     <string name="review_progress">%1$s de %2$s revisadas</string>
-    <string name="review_photo_description">Foto %1$s de %2$s</string>
+    <string name="review_photo_description">Item %1$s de %2$s</string>
     <string name="review_empty">Nenhuma foto aqui</string>
-    <string name="review_error">Não foi possível carregar as fotos.</string>
+    <string name="review_error">Não foi possível carregar a galeria.</string>
     <string name="review_done_title">Tudo revisado!</string>
-    <string name="review_done_summary">%1$s mantidas, %2$s marcadas para excluir</string>
+    <string name="review_done_summary">%1$s mantidos, %2$s marcados para excluir</string>
 
     <string name="action_keep">Manter</string>
     <string name="action_trash">Excluir</string>
@@ -31,29 +31,29 @@
     <string name="action_retry">Tentar de novo</string>
 
     <string name="home_title">O que você quer revisar?</string>
-    <string name="home_all">Todas as fotos</string>
+    <string name="home_all">Tudo</string>
     <string name="home_months">Meses</string>
     <string name="home_categories">Categorias</string>
-    <string name="stats_error">Não foi possível ler as suas fotos.</string>
-    <string name="stat_pending">%1$s fotos · %2$s por revisar</string>
-    <string name="stat_done">%1$s fotos · tudo revisado</string>
+    <string name="stats_error">Não foi possível ler as suas fotos e vídeos.</string>
+    <string name="stat_pending">%1$s itens · %2$s por revisar</string>
+    <string name="stat_done">%1$s itens · tudo revisado</string>
     <plurals name="months_count">
         <item quantity="one">%d mês</item>
         <item quantity="other">%d meses</item>
     </plurals>
 
     <plurals name="trash_button_description">
-        <item quantity="one">Lixeira, %d foto</item>
-        <item quantity="other">Lixeira, %d fotos</item>
+        <item quantity="one">Lixeira, %d item</item>
+        <item quantity="other">Lixeira, %d itens</item>
     </plurals>
     <string name="trash_title">Lixeira</string>
     <plurals name="trash_summary">
-        <item quantity="one">%1$s foto · %2$s</item>
-        <item quantity="other">%1$s fotos · %2$s</item>
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s itens · %2$s</item>
     </plurals>
     <string name="trash_freed">%s liberados até agora</string>
     <string name="trash_empty">A lixeira está vazia</string>
-    <string name="trash_empty_hint">As fotos que você marcar com ✕ aparecem aqui.</string>
+    <string name="trash_empty_hint">Os itens que você marcar com ✕ aparecem aqui.</string>
     <plurals name="trash_selected">
         <item quantity="one">%d selecionada</item>
         <item quantity="other">%d selecionadas</item>
@@ -65,15 +65,16 @@
     <string name="trash_delete_all">Excluir tudo</string>
     <string name="trash_delete_selected">Excluir %s</string>
     <string name="trash_batch">Lote %1$d de %2$d</string>
-    <string name="trash_photo_description">Foto %1$s de %2$s na lixeira</string>
+    <string name="trash_photo_description">Item %1$s de %2$s na lixeira</string>
+    <string name="trash_video_description">Item %1$s de %2$s na lixeira, vídeo</string>
     <plurals name="trash_msg_deleted">
-        <item quantity="one">%1$s foto excluída · %2$s liberados</item>
-        <item quantity="other">%1$s fotos excluídas · %2$s liberados</item>
+        <item quantity="one">%1$s item excluído · %2$s liberados</item>
+        <item quantity="other">%1$s itens excluídos · %2$s liberados</item>
     </plurals>
-    <string name="trash_msg_partly">%1$s excluídas. %2$s não puderam ser excluídas e continuam na lixeira.</string>
+    <string name="trash_msg_partly">%1$s excluídos. %2$s não puderam ser excluídos e continuam na lixeira.</string>
     <plurals name="trash_msg_restored">
-        <item quantity="one">%1$s foto restaurada. Ela volta para a revisão.</item>
-        <item quantity="other">%1$s fotos restauradas. Elas voltam para a revisão.</item>
+        <item quantity="one">%1$s item restaurado. Ele volta para a revisão.</item>
+        <item quantity="other">%1$s itens restaurados. Eles voltam para a revisão.</item>
     </plurals>
     <string name="trash_msg_not_deleted">Nada foi excluído.</string>
     <string name="trash_msg_error">Não foi possível concluir. Tente de novo.</string>
@@ -83,4 +84,17 @@
     <string name="category_instagram">Instagram</string>
     <string name="category_screenshots">Screenshots</string>
     <string name="category_downloads">Downloads</string>
+    <string name="category_videos">Vídeos</string>
+
+    <string name="videos_title">Acesso a vídeos</string>
+    <string name="videos_body">Para revisar vídeos, permita também o acesso aos vídeos. Você pode continuar só com as fotos.</string>
+    <string name="videos_button_allow">Permitir vídeos</string>
+    <string name="videos_button_continue">Continuar só com fotos</string>
+
+    <string name="video_card_description">Item %1$s de %2$s, vídeo de %3$s</string>
+    <string name="video_duration_description">Duração %s</string>
+    <string name="video_sound_on">Ligar o som</string>
+    <string name="video_sound_off">Desligar o som</string>
+    <string name="video_paused">Vídeo pausado. Toque para continuar.</string>
+    <string name="video_error">Não foi possível reproduzir este vídeo.</string>
 </resources>

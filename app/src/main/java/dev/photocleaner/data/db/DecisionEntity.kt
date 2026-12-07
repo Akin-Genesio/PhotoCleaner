@@ -1,11 +1,13 @@
 package dev.photocleaner.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaType
 
 /**
- * One reviewed photo. [mediaId] is the MediaStore `_ID`, which is specific to this device:
+ * One reviewed photo or video. [mediaId] is the MediaStore `_ID`, which is specific to this device:
  * keep this table out of backups (see `allowBackup` in the manifest).
  *
  * Size, date and album are copied at decision time because the trash screen and the "space freed"
@@ -19,4 +21,6 @@ data class DecisionEntity(
     val dateTakenMillis: Long,
     val bucketName: String?,
     val decidedAt: Long,
+    /** Added in database version 2; every row written before that is a photo, hence the default. */
+    @ColumnInfo(defaultValue = "'IMAGE'") val mediaType: MediaType = MediaType.IMAGE,
 )

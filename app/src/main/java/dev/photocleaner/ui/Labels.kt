@@ -15,6 +15,7 @@ fun Category.label(): String = stringResource(
         Category.Instagram -> R.string.category_instagram
         Category.Screenshots -> R.string.category_screenshots
         Category.Downloads -> R.string.category_downloads
+        Category.Videos -> R.string.category_videos
     },
 )
 

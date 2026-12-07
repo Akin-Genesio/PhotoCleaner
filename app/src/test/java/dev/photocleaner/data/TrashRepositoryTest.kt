@@ -2,6 +2,7 @@ package dev.photocleaner.data
 
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaType
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photos
@@ -106,5 +107,15 @@ class TrashRepositoryTest {
 
         repository.restore(ids) // nothing is in the trash any more, but it must still work in blocks
         assertTrue(dao.largestIdListSeen <= 500)
+    }
+
+    @Test
+    fun `the trash reports whether each item is a photo or a video`() = runBlocking {
+        put(row(1, Decision.TRASH).copy(mediaType = MediaType.VIDEO), row(2, Decision.TRASH))
+
+        val trash = repository.observeTrash().first()
+
+        assertEquals(MediaType.IMAGE, trash.single { it.mediaId == 2L }.type)
+        assertEquals(MediaType.VIDEO, trash.single { it.mediaId == 1L }.type)
     }
 }

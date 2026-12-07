@@ -3,6 +3,7 @@ package dev.photocleaner.data.db
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -175,5 +176,16 @@ class DecisionDaoTest {
             assertEquals("Album 7", it.getString(4))
             assertEquals(5007L, it.getLong(5))
         }
+    }
+
+    @Test
+    fun `the media type survives a round trip, and photos are the default`() = runBlocking {
+        dao.upsert(row(1, Decision.TRASH).copy(mediaType = MediaType.VIDEO))
+        dao.upsert(row(2, Decision.TRASH))
+
+        val trash = dao.observe(Decision.TRASH).first().associateBy { it.mediaId }
+
+        assertEquals(MediaType.VIDEO, trash.getValue(1).mediaType)
+        assertEquals(MediaType.IMAGE, trash.getValue(2).mediaType)
     }
 }

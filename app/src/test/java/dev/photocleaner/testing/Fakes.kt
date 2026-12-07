@@ -5,6 +5,7 @@ import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.data.media.MediaSource
 import dev.photocleaner.model.Decision
 import dev.photocleaner.model.MediaItem
+import dev.photocleaner.model.MediaType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,13 +27,31 @@ fun photo(id: Long, relativePath: String?, album: String? = null, takenMillis: L
     relativePath = relativePath,
 )
 
+/** A video, optionally in a given folder. */
+fun video(
+    id: Long,
+    relativePath: String? = null,
+    album: String? = null,
+    takenMillis: Long = id * 1000,
+    durationMillis: Long = 5_000,
+) = MediaItem(
+    id = id,
+    dateTakenMillis = takenMillis,
+    sizeBytes = id * 100,
+    mimeType = "video/mp4",
+    bucketName = album,
+    relativePath = relativePath,
+    type = MediaType.VIDEO,
+    durationMillis = durationMillis,
+)
+
 class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
     var failWith: Exception? = null
 
     /** When set, [existingIds] throws it, as the real source does when the gallery cannot be read. */
     var existingIdsFailure: Exception? = null
 
-    override suspend fun loadImages(): List<MediaItem> {
+    override suspend fun loadMedia(): List<MediaItem> {
         failWith?.let { throw it }
         return items
     }

@@ -4,10 +4,12 @@ import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.model.Category
 import dev.photocleaner.model.Decision
 import dev.photocleaner.model.MediaFilter
+import dev.photocleaner.model.MediaType
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.photos
+import dev.photocleaner.testing.video
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -102,5 +104,38 @@ class MediaRepositoryTest {
 
         repository.undo(photo)
         assertNull(dao.rows[5])
+    }
+
+    @Test
+    fun `decide records whether the item is a photo or a video`() = runBlocking {
+        val repository = MediaRepository(FakeMediaSource(), dao, clock = { 1L })
+
+        repository.decide(photos(1).single(), Decision.TRASH)
+        repository.decide(video(2), Decision.TRASH)
+
+        assertEquals(MediaType.IMAGE, dao.rows.getValue(1).mediaType)
+        assertEquals(MediaType.VIDEO, dao.rows.getValue(2).mediaType)
+    }
+
+    @Test
+    fun `the queue mixes photos and videos newest first`() = runBlocking {
+        val gallery = listOf(photo(1, "DCIM/Camera/", takenMillis = 1_000), video(2, relativePath = "Movies/", takenMillis = 3_000), photo(3, "DCIM/Camera/", takenMillis = 2_000))
+        val repository = MediaRepository(FakeMediaSource(gallery.sortedByDescending { it.dateTakenMillis }), dao)
+
+        val queue = repository.loadQueue(MediaFilter.All)
+
+        assertEquals(listOf(2L, 3L, 1L), queue.pending.map { it.id })
+        assertEquals(listOf(MediaType.VIDEO, MediaType.IMAGE, MediaType.IMAGE), queue.pending.map { it.type })
+    }
+
+    @Test
+    fun `the videos filter queues only videos`() = runBlocking {
+        val gallery = listOf(photo(1, "DCIM/Camera/"), video(2, relativePath = "Movies/"), video(3, relativePath = "DCIM/Camera/"))
+        val repository = MediaRepository(FakeMediaSource(gallery), dao)
+
+        val queue = repository.loadQueue(MediaFilter.InCategory(dev.photocleaner.model.Category.Videos))
+
+        assertEquals(setOf(2L, 3L), queue.pending.map { it.id }.toSet())
+        assertEquals(2, queue.total)
     }
 }

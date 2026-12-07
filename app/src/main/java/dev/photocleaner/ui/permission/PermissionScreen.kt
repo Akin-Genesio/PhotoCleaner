@@ -63,6 +63,9 @@ fun PermissionScreen(
     }
 
     val partial = access == MediaAccess.PARTIAL
+    val noVideos = access == MediaAccess.NO_VIDEOS
+    // Both let the app work, with less than it could: the user may carry on or grant the rest.
+    val limited = partial || noVideos
 
     Column(
         modifier = Modifier
@@ -73,7 +76,13 @@ fun PermissionScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(if (partial) R.string.partial_title else R.string.permission_title),
+            text = stringResource(
+                when {
+                    partial -> R.string.partial_title
+                    noVideos -> R.string.videos_title
+                    else -> R.string.permission_title
+                },
+            ),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
@@ -82,6 +91,7 @@ fun PermissionScreen(
             text = stringResource(
                 when {
                     partial -> R.string.partial_body
+                    noVideos -> R.string.videos_body
                     blocked -> R.string.permission_blocked_body
                     else -> R.string.permission_body
                 },
@@ -91,7 +101,7 @@ fun PermissionScreen(
         )
         Spacer(Modifier.height(32.dp))
 
-        if (blocked && !partial) {
+        if (blocked && !limited) {
             Button(onClick = { openAppSettings(context) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.permission_button_settings))
             }
@@ -100,14 +110,22 @@ fun PermissionScreen(
                 onClick = { launcher.launch(mediaPermissions()) },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(if (partial) R.string.partial_button_all else R.string.permission_button_allow))
+                Text(
+                    stringResource(
+                        when {
+                            partial -> R.string.partial_button_all
+                            noVideos -> R.string.videos_button_allow
+                            else -> R.string.permission_button_allow
+                        },
+                    ),
+                )
             }
         }
 
-        if (partial) {
+        if (limited) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onContinuePartial, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.partial_button_continue))
+                Text(stringResource(if (noVideos) R.string.videos_button_continue else R.string.partial_button_continue))
             }
             TextButton(onClick = { openAppSettings(context) }) {
                 Text(stringResource(R.string.permission_button_settings))

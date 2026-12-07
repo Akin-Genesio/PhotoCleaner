@@ -1,59 +1,65 @@
 package dev.photocleaner.data.media
 
 import android.content.ContentResolver
+import android.net.Uri
 import android.provider.MediaStore
 import dev.photocleaner.model.MediaItem
+import dev.photocleaner.model.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
 
+    override suspend fun loadMedia(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val photos = query(MediaType.IMAGE)
+        // Without the video permission Android hands back nothing, but be safe: a refusal must not hide the photos.
+        val videos = try {
+            query(MediaType.VIDEO)
+        } catch (e: SecurityException) {
+            emptyList()
+        }
+        // Mixed after the queries on purpose: see newestFirst for why the sort is not done in SQL.
+        (photos + videos).newestFirst()
+    }
+
     override suspend fun existingIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
         val found = HashSet<Long>()
         // SQLite caps the number of `?` in one statement, so ask in blocks.
         for (chunk in ids.chunked(EXISTING_IDS_CHUNK)) {
-            val selection = "${MediaStore.Images.Media._ID} IN (${chunk.joinToString(",") { "?" }})"
-            resolver.query(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                arrayOf(MediaStore.Images.Media._ID),
-                selection,
-                chunk.map { it.toString() }.toTypedArray(),
-                null,
-            )?.use { cursor ->
-                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-                while (cursor.moveToNext()) found.add(cursor.getLong(idCol))
+            val selection = "${MediaStore.MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
+            val args = chunk.map { it.toString() }.toTypedArray()
+            for (type in MediaType.entries) {
+                resolver.query(collection(type), arrayOf(MediaStore.MediaColumns._ID), selection, args, null)?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                    while (cursor.moveToNext()) found.add(cursor.getLong(idCol))
+                }
             }
         }
         found
     }
 
-    override suspend fun loadImages(): List<MediaItem> = withContext(Dispatchers.IO) {
-        val projection = arrayOf(
-            MediaStore.Images.Media._ID,
-            MediaStore.Images.Media.DATE_TAKEN,
-            MediaStore.Images.Media.DATE_ADDED,
-            MediaStore.Images.Media.SIZE,
-            MediaStore.Images.Media.MIME_TYPE,
-            MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
-            MediaStore.Images.Media.RELATIVE_PATH,
-        )
+    /** Metadata only, so this stays cheap with thousands of items. */
+    private fun query(type: MediaType): List<MediaItem> {
+        val projection = buildList {
+            add(MediaStore.MediaColumns._ID)
+            add(MediaStore.MediaColumns.DATE_TAKEN)
+            add(MediaStore.MediaColumns.DATE_ADDED)
+            add(MediaStore.MediaColumns.SIZE)
+            add(MediaStore.MediaColumns.MIME_TYPE)
+            add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            add(MediaStore.MediaColumns.RELATIVE_PATH)
+            if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
+        }.toTypedArray()
 
-        // Metadata only, so this stays cheap with tens of thousands of photos. The query is not sorted by
-        // date: see newestFirst for why that is done afterwards, on the dates computed below.
-        val items = resolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            projection,
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-            val takenCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
-            val addedCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
-            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.SIZE)
-            val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.MIME_TYPE)
-            val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
-            val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.RELATIVE_PATH)
+        return resolver.query(collection(type), projection, null, null, null)?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val takenCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
+            val addedCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+            val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+            val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+            val pathCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+            val durationCol = if (type == MediaType.VIDEO) cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
 
             buildList(cursor.count) {
                 while (cursor.moveToNext()) {
@@ -68,13 +74,18 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                             mimeType = cursor.getString(mimeCol),
                             bucketName = cursor.getString(bucketCol),
                             relativePath = cursor.getString(pathCol),
+                            type = type,
+                            durationMillis = if (durationCol >= 0) cursor.getLong(durationCol) else 0,
                         ),
                     )
                 }
             }
         } ?: emptyList()
+    }
 
-        items.newestFirst()
+    private fun collection(type: MediaType): Uri = when (type) {
+        MediaType.IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        MediaType.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
     }
 }
 

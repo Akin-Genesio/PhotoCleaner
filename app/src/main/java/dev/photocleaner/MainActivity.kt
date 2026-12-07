@@ -39,7 +39,8 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot() {
     val context = LocalContext.current
     var access by remember { mutableStateOf(currentMediaAccess(context)) }
-    var partialAccepted by rememberSaveable { mutableStateOf(false) }
+    // "Carry on anyway" for partial access, or for photos without videos. Not remembered across launches.
+    var limitedAccepted by rememberSaveable { mutableStateOf(false) }
 
     // Re-read on every resume: the user may have changed the permission in system Settings.
     LifecycleResumeEffect(Unit) {
@@ -47,13 +48,14 @@ private fun AppRoot() {
         onPauseOrDispose { }
     }
 
-    if (access == MediaAccess.FULL || (access == MediaAccess.PARTIAL && partialAccepted)) {
+    val limited = access == MediaAccess.PARTIAL || access == MediaAccess.NO_VIDEOS
+    if (access == MediaAccess.FULL || (limited && limitedAccepted)) {
         AppNavHost(access)
     } else {
         PermissionScreen(
             access = access,
             onAccessChanged = { access = currentMediaAccess(context) },
-            onContinuePartial = { partialAccepted = true },
+            onContinuePartial = { limitedAccepted = true },
         )
     }
 }

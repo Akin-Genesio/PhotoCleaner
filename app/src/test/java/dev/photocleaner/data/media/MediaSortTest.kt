@@ -2,6 +2,7 @@ package dev.photocleaner.data.media
 
 import dev.photocleaner.model.MediaItem
 import dev.photocleaner.testing.photo
+import dev.photocleaner.testing.video
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -46,5 +47,16 @@ class MediaSortTest {
     @Test
     fun `sorting an empty gallery is fine`() {
         assertEquals(emptyList<Long>(), ids(emptyList<MediaItem>().newestFirst()))
+    }
+
+    @Test
+    fun `photos and videos are ordered together by date`() {
+        val sorted = listOf(
+            photo(1, null, takenMillis = 1_000),
+            video(2, takenMillis = 3_000),
+            photo(3, null, takenMillis = 2_000),
+        ).newestFirst()
+
+        assertEquals(listOf(2L, 3L, 1L), ids(sorted))
     }
 }

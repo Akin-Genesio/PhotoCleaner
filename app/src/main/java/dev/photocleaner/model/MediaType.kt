@@ -1,0 +1,20 @@
+package dev.photocleaner.model
+
+import android.content.ContentUris
+import android.net.Uri
+import android.provider.MediaStore
+
+enum class MediaType { IMAGE, VIDEO }
+
+/**
+ * Address of a photo or video in the gallery. Images and videos live in separate MediaStore
+ * collections, so the type is needed to build it. Ids come from the same underlying table, so an
+ * image id and a video id never coincide on the phone's main storage.
+ */
+fun mediaUri(type: MediaType, id: Long): Uri = ContentUris.withAppendedId(
+    when (type) {
+        MediaType.IMAGE -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        MediaType.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    },
+    id,
+)

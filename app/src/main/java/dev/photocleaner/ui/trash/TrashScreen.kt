@@ -1,7 +1,6 @@
 package dev.photocleaner.ui.trash
 
 import android.app.Activity
-import android.content.ContentUris
 import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,10 +24,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -64,6 +65,8 @@ import coil3.request.crossfade
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.R
 import dev.photocleaner.data.TrashItem
+import dev.photocleaner.model.MediaType
+import dev.photocleaner.model.mediaUri
 import dev.photocleaner.ui.BackTitleRow
 import dev.photocleaner.ui.LoadingState
 import dev.photocleaner.ui.PtBr
@@ -106,7 +109,7 @@ fun TrashScreen(
     LaunchedEffect(pending) {
         if (pending != null && !viewModel.state.value.requestInFlight) {
             try {
-                val uris = pending.map { ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, it) }
+                val uris = pending.map { mediaUri(it.type, it.mediaId) }
                 val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
                 viewModel.onRequestLaunched()
                 launcher.launch(IntentSenderRequest.Builder(sender).build())
@@ -252,12 +255,16 @@ private fun TrashThumb(
     val context = LocalContext.current
     val request = remember(item.mediaId) {
         ImageRequest.Builder(context)
-            .data(ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, item.mediaId))
+            .data(mediaUri(item.type, item.mediaId))
             .size(300)
             .crossfade(false)
             .build()
     }
-    val description = stringResource(R.string.trash_photo_description, PtBr.number(position), PtBr.number(total))
+    val description = stringResource(
+        if (item.type == MediaType.VIDEO) R.string.trash_video_description else R.string.trash_photo_description,
+        PtBr.number(position),
+        PtBr.number(total),
+    )
 
     Box(
         modifier = Modifier
@@ -274,6 +281,20 @@ private fun TrashThumb(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
+        if (item.type == MediaType.VIDEO) {
+            // A still frame looks like a photo, so videos carry a play mark.
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(6.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f)),
+            )
+        }
         if (selected) {
             Box(
                 Modifier

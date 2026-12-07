@@ -35,4 +35,20 @@ class PtBrTest {
         assertEquals("Março", PtBr.monthName(YearMonth.of(2025, 3)))
         assertEquals("Janeiro", PtBr.monthName(YearMonth.of(2024, 1)))
     }
+
+    @Test
+    fun `durations are shown as minutes and seconds, with hours only when needed`() {
+        assertEquals("0:00", PtBr.duration(0))
+        assertEquals("0:07", PtBr.duration(7_000))
+        assertEquals("1:05", PtBr.duration(65_000))
+        assertEquals("12:34", PtBr.duration(754_000))
+        assertEquals("1:02:03", PtBr.duration(3_723_000))
+    }
+
+    @Test
+    fun `durations round down to the second`() {
+        assertEquals("0:00", PtBr.duration(999))
+        assertEquals("0:07", PtBr.duration(7_999))
+        assertEquals("0:00", PtBr.duration(-5))
+    }
 }

@@ -3,9 +3,11 @@ package dev.photocleaner.ui.trash
 import dev.photocleaner.data.TrashRepository
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.model.Decision
+import dev.photocleaner.model.MediaType
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photos
+import dev.photocleaner.testing.video
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -44,6 +46,16 @@ class TrashViewModelTest {
         }
     }
 
+    /** Puts a video in the trash and in the gallery. */
+    private fun trashVideo(id: Long, decidedAt: Long = id) {
+        source.items = source.items + video(id)
+        runBlocking {
+            dao.upsert(
+                DecisionEntity(id, Decision.TRASH, sizeBytes = id * 100, dateTakenMillis = 0, bucketName = null, decidedAt = decidedAt, mediaType = MediaType.VIDEO),
+            )
+        }
+    }
+
     private fun viewModel(canPrune: Boolean = false, batchSize: Int = MAX_DELETE_BATCH) =
         TrashViewModel(TrashRepository(source, dao), canPrune, batchSize)
 
@@ -53,6 +65,8 @@ class TrashViewModelTest {
     }
 
     private fun TrashViewModel.ids() = state.value.items.map { it.mediaId }
+
+    private fun TrashViewModel.pendingIds() = state.value.pendingDelete?.map { it.mediaId }
 
     private fun decisionOf(id: Long) = dao.rows[id]?.decision
 
@@ -127,7 +141,7 @@ class TrashViewModelTest {
         vm.delete()
 
         val s = vm.state.value
-        assertEquals(listOf(5L, 4L), s.pendingDelete)
+        assertEquals(listOf(5L, 4L), vm.pendingIds())
         assertEquals(1, s.batch)
         assertEquals(3, s.batchCount) // 2 + 2 + 1
         assertFalse(s.requestInFlight)
@@ -144,7 +158,7 @@ class TrashViewModelTest {
 
         vm.delete()
 
-        assertEquals(listOf(2L), vm.state.value.pendingDelete)
+        assertEquals(listOf(2L), vm.pendingIds())
     }
 
     @Test
@@ -193,17 +207,17 @@ class TrashViewModelTest {
         val vm = viewModel(batchSize = 2)
         vm.delete()
 
-        assertEquals(listOf(5L, 4L), vm.state.value.pendingDelete)
+        assertEquals(listOf(5L, 4L), vm.pendingIds())
         systemDeletes(5, 4)
         vm.onDeleteResult(allowed = true)
 
-        assertEquals(listOf(3L, 2L), vm.state.value.pendingDelete) // the next dialog, not a message yet
+        assertEquals(listOf(3L, 2L), vm.pendingIds()) // the next dialog, not a message yet
         assertEquals(2, vm.state.value.batch)
         assertNull(vm.state.value.message)
         systemDeletes(3, 2)
         vm.onDeleteResult(allowed = true)
 
-        assertEquals(listOf(1L), vm.state.value.pendingDelete)
+        assertEquals(listOf(1L), vm.pendingIds())
         systemDeletes(1)
         vm.onDeleteResult(allowed = true)
 
@@ -327,5 +341,59 @@ class TrashViewModelTest {
         val vm = viewModel(canPrune = true)
 
         assertEquals(listOf(2L, 1L), vm.ids())
+    }
+
+    @Test
+    fun `the trash keeps the type of each item, photos and videos side by side`() {
+        trash(1)
+        trashVideo(2)
+
+        val vm = viewModel()
+
+        assertEquals(listOf(MediaType.VIDEO, MediaType.IMAGE), vm.state.value.items.map { it.type })
+    }
+
+    @Test
+    fun `a mixed selection goes to the system in one request, each item with its type`() {
+        trash(1, 3)
+        trashVideo(2)
+        val vm = viewModel()
+
+        vm.delete()
+
+        val pending = vm.state.value.pendingDelete!!
+        assertEquals(listOf(3L, 2L, 1L), pending.map { it.mediaId })
+        assertEquals(listOf(MediaType.IMAGE, MediaType.VIDEO, MediaType.IMAGE), pending.map { it.type })
+        assertEquals(1, vm.state.value.batchCount)
+    }
+
+    @Test
+    fun `deleted videos are recorded as deleted too, and their size counts as freed`() {
+        trashVideo(1)
+        trashVideo(2)
+        val vm = viewModel()
+        vm.delete()
+
+        systemDeletes(1, 2)
+        vm.onDeleteResult(allowed = true)
+
+        assertEquals(Decision.DELETED, decisionOf(1))
+        assertEquals(MediaType.VIDEO, dao.rows.getValue(1).mediaType) // the type stays on the row
+        assertEquals(300L, vm.state.value.freedBytes)
+        assertEquals(TrashMessage.Deleted(count = 2, bytes = 300), vm.state.value.message)
+    }
+
+    @Test
+    fun `a video that outlives the request stays in the trash`() {
+        trash(1)
+        trashVideo(2)
+        val vm = viewModel()
+        vm.delete()
+
+        systemDeletes(1) // the video is still there
+        vm.onDeleteResult(allowed = true)
+
+        assertEquals(Decision.TRASH, decisionOf(2))
+        assertEquals(TrashMessage.PartlyDeleted(deleted = 1, remaining = 1, bytes = 100), vm.state.value.message)
     }
 }

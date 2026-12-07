@@ -1,6 +1,7 @@
 package dev.photocleaner.model
 
 import dev.photocleaner.testing.photo
+import dev.photocleaner.testing.video
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -126,5 +127,42 @@ class MediaFilterTest {
         listOf(null, "", "garbage", "cat-unknown", "month-xyz", "month-2024-13").forEach {
             assertEquals("for $it", MediaFilter.All, MediaFilter.fromRouteArg(it))
         }
+    }
+
+    @Test
+    fun `videos are recognised by their type, in any folder`() {
+        assertTrue(Category.Videos in categoriesOf(video(1, relativePath = "Movies/Instagram/")))
+        assertTrue(Category.Videos in categoriesOf(video(2, relativePath = null)))
+        assertTrue(Category.Videos in categoriesOf(video(3, relativePath = "Pictures/Cobli Cam/")))
+        assertFalse(Category.Videos in categoriesOf(photo(4, "Movies/Instagram/")))
+    }
+
+    @Test
+    fun `a video also belongs to the category of its folder`() {
+        val whatsappVideo = video(1, relativePath = "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/")
+
+        assertEquals(setOf(Category.WhatsApp, Category.Videos), categoriesOf(whatsappVideo))
+        assertEquals(setOf(Category.Instagram, Category.Videos), categoriesOf(video(2, relativePath = "Movies/Instagram/")))
+    }
+
+    @Test
+    fun `everything accepts both photos and videos`() {
+        assertTrue(MediaFilter.All.matches(photo(1, "DCIM/Camera/"), ZoneOffset.UTC))
+        assertTrue(MediaFilter.All.matches(video(2, relativePath = "DCIM/Camera/"), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun `a month filter counts videos too`() {
+        val taken = Instant.parse("2024-03-10T12:00:00Z").toEpochMilli()
+
+        assertTrue(MediaFilter.Month(YearMonth.of(2024, 3)).matches(video(1, takenMillis = taken), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun `the videos category round trips through the route`() {
+        val videos = MediaFilter.InCategory(Category.Videos)
+
+        assertEquals("cat-videos", videos.toRouteArg())
+        assertEquals(videos, MediaFilter.fromRouteArg("cat-videos"))
     }
 }
