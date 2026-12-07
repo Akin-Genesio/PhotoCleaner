@@ -102,7 +102,7 @@ Funciona só no build de debug. Evite `adb shell pm clear dev.photocleaner`: apa
 
 ## Estrutura do código
 
-Kotlin e Jetpack Compose, em camadas que apontam para o domínio (detalhes em [`ARCHITECTURE.md`](ARCHITECTURE.md)):
+Kotlin e Jetpack Compose, em camadas que apontam para o domínio (detalhes em [`ARCHITECTURE.md`](app/ARCHITECTURE.md)):
 
 ```
 app/src/main/java/dev/photocleaner/
