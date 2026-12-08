@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.feature.gallery.ViewerScreen
 import dev.photocleaner.feature.home.HomeScreen
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
@@ -24,8 +25,12 @@ private const val MONTHS = "months"
 private const val TRASH = "trash"
 private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
+private const val VIEWER_ID_ARG = "id"
+private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
 
 private fun reviewRoute(filter: MediaFilter) = "review/${filter.toRouteArg()}"
+
+private fun viewerRoute(filter: MediaFilter, id: Long) = "viewer/${filter.toRouteArg()}/$id"
 
 /**
  * Screens after the permission check: home (pick what to review), the month list, and the review.
@@ -79,6 +84,22 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 filter = filter,
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
+                galleryViewModel = viewModel(factory = remember(filter) { galleryViewModelFactory(filter) }),
+                onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
+            )
+        }
+        composable(
+            route = VIEWER,
+            arguments = listOf(
+                navArgument(REVIEW_ARG) { type = NavType.StringType },
+                navArgument(VIEWER_ID_ARG) { type = NavType.LongType },
+            ),
+        ) { entry ->
+            val filter = mediaFilterFromRoute(entry.arguments?.getString(REVIEW_ARG))
+            val startId = entry.arguments?.getLong(VIEWER_ID_ARG) ?: -1L
+            ViewerScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(filter, startId) }),
             )
         }
     }

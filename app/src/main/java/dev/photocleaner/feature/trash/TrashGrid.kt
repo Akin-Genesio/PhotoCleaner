@@ -43,7 +43,7 @@ internal fun TrashGrid(
                 description = description,
                 selected = item.mediaId in selected,
                 enabled = enabled,
-                onToggle = { onToggle(item.mediaId) },
+                onClick = { onToggle(item.mediaId) },
             )
         }
     }

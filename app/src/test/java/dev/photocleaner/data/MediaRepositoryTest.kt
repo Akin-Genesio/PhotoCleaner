@@ -10,9 +10,11 @@ import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.photos
 import dev.photocleaner.testing.video
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.YearMonth
@@ -138,5 +140,75 @@ class MediaRepositoryTest {
 
         assertEquals(setOf(2L, 3L), queue.pending.map { it.id }.toSet())
         assertEquals(2, queue.total)
+    }
+
+    @Test
+    fun `loadAll returns every item of the filter, decided or not, newest first`() = runBlocking {
+        val gallery = listOf(
+            photo(4, "DCIM/Camera/"),
+            photo(3, "WhatsApp/Media/WhatsApp Images/"),
+            photo(2, "DCIM/Camera/"),
+            photo(1, "DCIM/Camera/"),
+        )
+        dao.upsert(decision(2, Decision.KEEP))
+        dao.upsert(decision(3, Decision.TRASH))
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao)
+
+        assertEquals(listOf(4L, 3L, 2L, 1L), repository.loadAll(MediaFilter.All).map { it.id })
+        assertEquals(listOf(4L, 2L, 1L), repository.loadAll(MediaFilter.InCategory(Category.Camera)).map { it.id })
+    }
+
+    @Test
+    fun `observeDecisions maps every decided item to its decision and follows the database`() = runBlocking {
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao)
+        assertEquals(emptyMap<Long, Decision>(), repository.observeDecisions().first())
+
+        dao.upsert(decision(1, Decision.KEEP))
+        dao.upsert(decision(2, Decision.TRASH))
+
+        assertEquals(mapOf(1L to Decision.KEEP, 2L to Decision.TRASH), repository.observeDecisions().first())
+    }
+
+    @Test
+    fun `deciding many at once records each with its details and reports what each had before`() = runBlocking {
+        dao.upsert(decision(2, Decision.KEEP))
+        dao.upsert(decision(3, Decision.TRASH))
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao, clock = { 99L })
+        val items = photos(1, 2, 3)
+
+        val previous = repository.decideAll(items, Decision.TRASH)
+
+        assertEquals(listOf(null, Decision.KEEP, Decision.TRASH), previous.map { it.decision })
+        assertEquals(items, previous.map { it.item })
+        assertEquals(setOf(1L, 2L, 3L), dao.rows.keys)
+        assertEquals(DecisionEntity(2, Decision.TRASH, 200, 2000, "Camera", 99), dao.rows[2])
+    }
+
+    @Test
+    fun `restoring puts each item back to what it had, including no decision at all`() = runBlocking {
+        dao.upsert(decision(2, Decision.KEEP))
+        dao.upsert(decision(3, Decision.TRASH))
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao)
+        val previous = repository.decideAll(photos(1, 2, 3), Decision.TRASH)
+
+        repository.restoreDecisions(previous)
+
+        assertNull(dao.rows[1]) // had none, so it has none again
+        assertEquals(Decision.KEEP, dao.rows.getValue(2).decision)
+        assertEquals(Decision.TRASH, dao.rows.getValue(3).decision)
+    }
+
+    @Test
+    fun `big selections are sent to the database in blocks of at most 500 ids`() = runBlocking {
+        val repository = MediaRepositoryImpl(FakeMediaSource(), dao)
+        val items = photos(*(1L..1200L).toList().toLongArray())
+
+        val previous = repository.decideAll(items, Decision.KEEP)
+        assertEquals(1200, dao.rows.size)
+        assertTrue("largest block was ${dao.largestIdListSeen}", dao.largestIdListSeen <= 500)
+
+        repository.restoreDecisions(previous)
+        assertTrue(dao.rows.isEmpty())
+        assertTrue(dao.largestIdListSeen <= 500)
     }
 }

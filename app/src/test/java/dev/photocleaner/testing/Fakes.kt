@@ -2,6 +2,7 @@ package dev.photocleaner.testing
 
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
+import dev.photocleaner.data.db.DecisionRef
 import dev.photocleaner.domain.repository.MediaSource
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaItem
@@ -91,6 +92,28 @@ class FakeDecisionDao : DecisionDao {
         failIfRequested()
         rows.remove(mediaId)
         changed()
+    }
+
+    override suspend fun upsertAll(entities: List<DecisionEntity>) {
+        upsertGate?.await()
+        failIfRequested()
+        entities.forEach { rows[it.mediaId] = it }
+        changed()
+    }
+
+    override suspend fun deleteAll(ids: List<Long>) {
+        failIfRequested()
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        ids.forEach { rows.remove(it) }
+        changed()
+    }
+
+    override fun observeDecisions(): Flow<List<DecisionRef>> =
+        changes.map { rows.values.map { DecisionRef(it.mediaId, it.decision) } }
+
+    override suspend fun decisionsOf(ids: List<Long>): List<DecisionRef> {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        return ids.mapNotNull { rows[it]?.let { row -> DecisionRef(row.mediaId, row.decision) } }
     }
 
     override suspend fun decidedIds(): List<Long> = rows.keys.toList()

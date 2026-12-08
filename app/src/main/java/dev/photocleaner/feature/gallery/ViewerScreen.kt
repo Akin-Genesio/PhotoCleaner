@@ -1,0 +1,177 @@
+package dev.photocleaner.feature.gallery
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import dev.photocleaner.R
+import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.feature.review.VideoCardContent
+import dev.photocleaner.feature.review.VideoPlayback
+import dev.photocleaner.feature.review.rememberVideoPlayback
+import dev.photocleaner.platform.uri
+import dev.photocleaner.ui.common.ActionSlot
+import dev.photocleaner.ui.common.ActionSlotBar
+import dev.photocleaner.ui.common.BackTitleRow
+import dev.photocleaner.ui.common.ErrorState
+import dev.photocleaner.ui.common.LoadingState
+import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.theme.KeepGreen
+import dev.photocleaner.ui.theme.TrashRed
+
+/**
+ * Full-screen viewer behind the grid. It opens at the tapped item, swipes through the items of the same
+ * choice (videos play as in the review), and has ✕ and ✓ for the item on screen.
+ */
+@Composable
+fun ViewerScreen(
+    onBack: () -> Unit,
+    viewModel: ViewerViewModel,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding(),
+    ) {
+        when {
+            state.loading -> {
+                BackTitleRow(title = "", onBack = onBack)
+                LoadingState()
+            }
+            state.error -> {
+                BackTitleRow(title = "", onBack = onBack)
+                ErrorState(stringResource(R.string.gallery_error), onRetry = viewModel::load)
+            }
+            state.items.isEmpty() -> {
+                BackTitleRow(title = "", onBack = onBack)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.gallery_empty), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            else -> ViewerPager(state, onBack, viewModel::trash, viewModel::keep)
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ViewerPager(
+    state: ViewerUiState,
+    onBack: () -> Unit,
+    onTrash: (MediaItem) -> Unit,
+    onKeep: (MediaItem) -> Unit,
+) {
+    val items = state.items
+    val pager = rememberPagerState(initialPage = state.startIndex.coerceIn(0, items.lastIndex)) { items.size }
+    val current = items[pager.currentPage.coerceIn(0, items.lastIndex)]
+    val playback = rememberVideoPlayback(current)
+    val decision = state.decisions[current.id]
+
+    BackTitleRow(
+        title = stringResource(R.string.viewer_title, PtBr.number(pager.currentPage + 1), PtBr.number(items.size)),
+        onBack = onBack,
+    ) {
+        if (decision == Decision.KEEP) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = stringResource(R.string.gallery_reviewed),
+                tint = KeepGreen,
+                modifier = Modifier.padding(end = 16.dp).size(22.dp),
+            )
+        }
+    }
+    if (state.saveFailed) {
+        Text(
+            text = stringResource(R.string.gallery_msg_error),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+
+    HorizontalPager(
+        state = pager,
+        modifier = Modifier.weight(1f),
+        key = { items[it].id },
+        beyondViewportPageCount = 1,
+    ) { page ->
+        ViewerPage(
+            item = items[page],
+            position = page + 1,
+            total = items.size,
+            isCurrent = page == pager.currentPage,
+            playback = playback,
+        )
+    }
+
+    ActionSlotBar(
+        listOf(
+            ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), { onTrash(current) }, color = TrashRed),
+            ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), { onKeep(current) }, color = KeepGreen),
+        ),
+    )
+}
+
+@Composable
+private fun ViewerPage(
+    item: MediaItem,
+    position: Int,
+    total: Int,
+    isCurrent: Boolean,
+    playback: VideoPlayback,
+) {
+    val context = LocalContext.current
+    val screen = LocalWindowInfo.current.containerSize
+    val request = remember(item.id, screen) {
+        ImageRequest.Builder(context).data(item.uri).size(screen.width, screen.height).build()
+    }
+    val description = if (item.isVideo) {
+        stringResource(R.string.gallery_video_description, PtBr.number(position), PtBr.number(total), PtBr.duration(item.durationMillis))
+    } else {
+        stringResource(R.string.gallery_item_description, PtBr.number(position), PtBr.number(total))
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (item.isVideo) {
+            VideoCardContent(
+                item = item,
+                poster = request,
+                description = if (isCurrent) description else null,
+                isTop = isCurrent,
+                playback = playback,
+            )
+        } else {
+            AsyncImage(
+                model = request,
+                contentDescription = description,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}

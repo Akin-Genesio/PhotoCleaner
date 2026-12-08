@@ -14,8 +14,23 @@ interface DecisionDao {
     @Upsert
     suspend fun upsert(entity: DecisionEntity)
 
+    /** Inserts or replaces many rows in one transaction. */
+    @Upsert
+    suspend fun upsertAll(entities: List<DecisionEntity>)
+
     @Query("DELETE FROM media_decision WHERE mediaId = :mediaId")
     suspend fun delete(mediaId: Long)
+
+    @Query("DELETE FROM media_decision WHERE mediaId IN (:ids)")
+    suspend fun deleteAll(ids: List<Long>)
+
+    /** Id and decision of every row, re-emitted whenever the table changes. */
+    @Query("SELECT mediaId, decision FROM media_decision")
+    fun observeDecisions(): Flow<List<DecisionRef>>
+
+    /** Id and decision of the listed rows. Call it in blocks: SQLite limits the number of bound ids. */
+    @Query("SELECT mediaId, decision FROM media_decision WHERE mediaId IN (:ids)")
+    suspend fun decisionsOf(ids: List<Long>): List<DecisionRef>
 
     @Query("SELECT mediaId FROM media_decision")
     suspend fun decidedIds(): List<Long>

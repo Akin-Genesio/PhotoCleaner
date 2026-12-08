@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.photocleaner.AppContainer
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.feature.gallery.GalleryViewModel
+import dev.photocleaner.feature.gallery.ViewerViewModel
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.review.ReviewViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
@@ -37,4 +39,18 @@ internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Fact
 
 internal fun trashViewModelFactory(canPrune: Boolean): ViewModelProvider.Factory = viewModelFactory {
     initializer { TrashViewModel(container().trashRepository, canPrune) }
+}
+
+internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        GalleryViewModel(container.mediaRepository, filter, container.applicationScope)
+    }
+}
+
+internal fun viewerViewModelFactory(filter: MediaFilter, startId: Long): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        ViewerViewModel(container.mediaRepository, filter, startId, container.applicationScope)
+    }
 }

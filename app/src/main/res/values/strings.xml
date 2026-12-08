@@ -97,4 +97,34 @@
     <string name="video_sound_off">Desligar o som</string>
     <string name="video_paused">Vídeo pausado. Toque para continuar.</string>
     <string name="video_error">Não foi possível reproduzir este vídeo.</string>
+
+    <string name="mode_selection">Seleção</string>
+    <string name="mode_gallery">Galeria</string>
+
+    <plurals name="gallery_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s itens</item>
+    </plurals>
+    <plurals name="gallery_selected">
+        <item quantity="one">%1$s selecionado</item>
+        <item quantity="other">%1$s selecionados</item>
+    </plurals>
+    <string name="gallery_select_all">Selecionar tudo</string>
+    <string name="gallery_action_trash">Enviar para a lixeira</string>
+    <string name="gallery_action_keep">Manter</string>
+    <plurals name="gallery_msg_trashed">
+        <item quantity="one">%1$s item enviado para a lixeira</item>
+        <item quantity="other">%1$s itens enviados para a lixeira</item>
+    </plurals>
+    <plurals name="gallery_msg_kept">
+        <item quantity="one">%1$s item mantido</item>
+        <item quantity="other">%1$s itens mantidos</item>
+    </plurals>
+    <string name="gallery_msg_error">Não foi possível salvar. Tente de novo.</string>
+    <string name="gallery_empty">Nada por aqui</string>
+    <string name="gallery_error">Não foi possível ler a galeria.</string>
+    <string name="gallery_item_description">Item %1$s de %2$s</string>
+    <string name="gallery_video_description">Item %1$s de %2$s, vídeo de %3$s</string>
+    <string name="gallery_reviewed">Já revisado e mantido</string>
+    <string name="viewer_title">%1$s de %2$s</string>
 </resources>

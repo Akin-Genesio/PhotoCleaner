@@ -8,6 +8,9 @@ import dev.photocleaner.domain.repository.MediaSource
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.PreviousDecision
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,20 +65,47 @@ class MediaRepositoryImpl(
     }
 
     override suspend fun decide(item: MediaItem, decision: Decision) {
-        decisions.upsert(
-            DecisionEntity(
-                mediaId = item.id,
-                decision = decision,
-                sizeBytes = item.sizeBytes,
-                dateTakenMillis = item.dateTakenMillis,
-                bucketName = item.bucketName,
-                decidedAt = clock(),
-                mediaType = item.type,
-            ),
-        )
+        decisions.upsert(entityOf(item, decision))
     }
+
+    private fun entityOf(item: MediaItem, decision: Decision) = DecisionEntity(
+        mediaId = item.id,
+        decision = decision,
+        sizeBytes = item.sizeBytes,
+        dateTakenMillis = item.dateTakenMillis,
+        bucketName = item.bucketName,
+        decidedAt = clock(),
+        mediaType = item.type,
+    )
 
     override suspend fun undo(item: MediaItem) {
         decisions.delete(item.id)
     }
+
+    override suspend fun loadAll(filter: MediaFilter): List<MediaItem> {
+        val zone = zone()
+        val items = source.loadMedia()
+        return withContext(computation) { items.filter { filter.matches(it, zone) } }
+    }
+
+    override fun observeDecisions(): Flow<Map<Long, Decision>> =
+        decisions.observeDecisions().map { rows -> rows.associate { it.mediaId to it.decision } }
+
+    override suspend fun decideAll(items: List<MediaItem>, decision: Decision): List<PreviousDecision> {
+        val before = HashMap<Long, Decision>()
+        for (chunk in items.chunked(IDS_PER_QUERY)) {
+            decisions.decisionsOf(chunk.map { it.id }).forEach { before[it.mediaId] = it.decision }
+        }
+        decisions.upsertAll(items.map { entityOf(it, decision) })
+        return items.map { PreviousDecision(it, before[it.id]) }
+    }
+
+    override suspend fun restoreDecisions(previous: List<PreviousDecision>) {
+        val (undecided, decided) = previous.partition { it.decision == null }
+        for (chunk in undecided.chunked(IDS_PER_QUERY)) decisions.deleteAll(chunk.map { it.item.id })
+        decisions.upsertAll(decided.map { entityOf(it.item, it.decision!!) })
+    }
 }
+
+// Room expands `IN (:ids)` into one bound variable per id, and SQLite limits how many one statement may have.
+private const val IDS_PER_QUERY = 500

@@ -1,6 +1,16 @@
 package dev.photocleaner.feature.review
 
 import androidx.compose.foundation.layout.Arrangement
+import dev.photocleaner.feature.gallery.GalleryViewModel
+import dev.photocleaner.feature.gallery.GalleryContent
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,8 +68,13 @@ import dev.photocleaner.ui.common.title
 import kotlinx.coroutines.launch
 
 /**
- * @param filter what was chosen on the home screen; sets the title, the queue and "X of Y reviewed".
+ * What was chosen on the home screen (all, a category, a month), in one of two modes picked under the
+ * title: [ReviewMode.Selection], the swipe review (the default), or [ReviewMode.Gallery], a grid of
+ * the same choice.
+ *
+ * @param filter sets the title, the queue and "X of Y reviewed".
  * @param access reloads the gallery when it changes, e.g. the user upgrades from partial to full access.
+ * @param onOpenViewer a grid cell was tapped.
  */
 @Composable
 fun ReviewScreen(
@@ -67,57 +82,131 @@ fun ReviewScreen(
     filter: MediaFilter,
     onBack: () -> Unit,
     viewModel: ReviewViewModel,
+    galleryViewModel: GalleryViewModel,
+    onOpenViewer: (MediaItem) -> Unit,
 ) {
-    LaunchedEffect(access) { viewModel.load() }
+    // Every opening starts in Selection; the mode is only remembered through rotation.
+    var mode by rememberSaveable { mutableStateOf(ReviewMode.Selection) }
+    // Reload whichever mode is shown, so coming back from the grid reflects what was decided there.
+    LaunchedEffect(access, mode) {
+        when (mode) {
+            ReviewMode.Selection -> viewModel.load()
+            ReviewMode.Gallery -> galleryViewModel.load()
+        }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
+    val gallery by galleryViewModel.state.collectAsStateWithLifecycle()
+    val selecting = mode == ReviewMode.Gallery && gallery.selecting
+
+    // Back first clears the grid selection, then leaves.
+    BackHandler(enabled = selecting) { galleryViewModel.clearSelection() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding(),
     ) {
-        BackTitleRow(title = filter.title(), onBack = onBack) {
-            when (val s = state) {
-                is ReviewUiState.Reviewing -> CounterPair(s.kept, s.trashed)
-                is ReviewUiState.Done -> CounterPair(s.kept, s.trashed)
-                else -> Unit
+        BackTitleRow(
+            title = if (selecting) {
+                pluralStringResource(R.plurals.gallery_selected, gallery.selected.size, PtBr.number(gallery.selected.size))
+            } else {
+                filter.title()
+            },
+            onBack = onBack,
+        ) {
+            when {
+                selecting -> TextButton(onClick = galleryViewModel::clearSelection) {
+                    Text(stringResource(R.string.trash_clear_selection))
+                }
+                mode == ReviewMode.Gallery -> if (!gallery.loading && !gallery.error) CounterPair(gallery.kept, gallery.trashed)
+                else -> when (val s = state) {
+                    is ReviewUiState.Reviewing -> CounterPair(s.kept, s.trashed)
+                    is ReviewUiState.Done -> CounterPair(s.kept, s.trashed)
+                    else -> Unit
+                }
             }
         }
+        ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (val s = state) {
-                ReviewUiState.Loading -> LoadingState()
-                ReviewUiState.Empty -> Message(
-                    title = stringResource(R.string.review_empty),
-                    actionLabel = stringResource(R.string.action_back),
-                    onAction = onBack,
-                )
-                ReviewUiState.Error -> Message(
-                    title = stringResource(R.string.review_error),
-                    actionLabel = stringResource(R.string.action_back),
-                    onAction = onBack,
-                )
-                is ReviewUiState.Done -> Message(
-                    title = stringResource(R.string.review_done_title),
-                    body = stringResource(
-                        R.string.review_done_summary,
-                        PtBr.number(s.kept),
-                        PtBr.number(s.trashed),
-                    ),
-                    actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
-                    onAction = viewModel::undo,
-                    secondaryLabel = stringResource(R.string.action_back),
-                    onSecondary = onBack,
-                )
-                is ReviewUiState.Reviewing -> ReviewContent(
-                    state = s,
-                    saveFailed = saveFailed,
-                    onKeep = viewModel::keep,
-                    onTrash = viewModel::trash,
-                    onUndo = viewModel::undo,
+            when (mode) {
+                ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, onBack)
+                ReviewMode.Gallery -> GalleryContent(
+                    state = gallery,
+                    onOpen = onOpenViewer,
+                    onToggle = galleryViewModel::toggle,
+                    onSelectAll = galleryViewModel::selectAll,
+                    onTrashSelected = galleryViewModel::trashSelected,
+                    onKeepSelected = galleryViewModel::keepSelected,
+                    onUndo = galleryViewModel::undoLast,
+                    onMessageShown = galleryViewModel::messageShown,
+                    onRetry = galleryViewModel::load,
                 )
             }
         }
+    }
+}
+
+/** The two modes as a centred two-button switch; the current one is marked. */
+@Composable
+private fun ModeToggle(mode: ReviewMode, onChange: (ReviewMode) -> Unit, modifier: Modifier = Modifier) {
+    val modes = ReviewMode.entries
+    Box(modifier, contentAlignment = Alignment.Center) {
+        SingleChoiceSegmentedButtonRow {
+            modes.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = mode == option,
+                    onClick = { onChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                ) {
+                    Text(
+                        stringResource(
+                            when (option) {
+                                ReviewMode.Selection -> R.string.mode_selection
+                                ReviewMode.Gallery -> R.string.mode_gallery
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The swipe review: loading, empty, error, done and the card stack. */
+@Composable
+private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: ReviewViewModel, onBack: () -> Unit) {
+    when (val s = state) {
+        ReviewUiState.Loading -> LoadingState()
+        ReviewUiState.Empty -> Message(
+            title = stringResource(R.string.review_empty),
+            actionLabel = stringResource(R.string.action_back),
+            onAction = onBack,
+        )
+        ReviewUiState.Error -> Message(
+            title = stringResource(R.string.review_error),
+            actionLabel = stringResource(R.string.action_back),
+            onAction = onBack,
+        )
+        is ReviewUiState.Done -> Message(
+            title = stringResource(R.string.review_done_title),
+            body = stringResource(
+                R.string.review_done_summary,
+                PtBr.number(s.kept),
+                PtBr.number(s.trashed),
+            ),
+            actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
+            onAction = viewModel::undo,
+            secondaryLabel = stringResource(R.string.action_back),
+            onSecondary = onBack,
+        )
+        is ReviewUiState.Reviewing -> ReviewContent(
+            state = s,
+            saveFailed = saveFailed,
+            onKeep = viewModel::keep,
+            onTrash = viewModel::trash,
+            onUndo = viewModel::undo,
+        )
     }
 }
 

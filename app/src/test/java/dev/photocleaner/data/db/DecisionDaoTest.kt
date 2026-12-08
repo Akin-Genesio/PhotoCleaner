@@ -188,4 +188,41 @@ class DecisionDaoTest {
         assertEquals(MediaType.VIDEO, trash.getValue(1).mediaType)
         assertEquals(MediaType.IMAGE, trash.getValue(2).mediaType)
     }
+
+    @Test
+    fun `observeDecisions lists id and decision of every row and follows changes`() = runBlocking {
+        assertTrue(dao.observeDecisions().first().isEmpty())
+
+        dao.upsert(row(1, Decision.KEEP))
+        dao.upsert(row(2, Decision.TRASH))
+
+        assertEquals(
+            setOf(DecisionRef(1, Decision.KEEP), DecisionRef(2, Decision.TRASH)),
+            dao.observeDecisions().first().toSet(),
+        )
+    }
+
+    @Test
+    fun `decisionsOf returns only the asked rows`() = runBlocking {
+        dao.upsert(row(1, Decision.KEEP))
+        dao.upsert(row(2, Decision.TRASH))
+        dao.upsert(row(3, Decision.KEEP))
+
+        assertEquals(
+            setOf(DecisionRef(1, Decision.KEEP), DecisionRef(3, Decision.KEEP)),
+            dao.decisionsOf(listOf(1, 3, 99)).toSet(),
+        )
+    }
+
+    @Test
+    fun `upsertAll inserts and replaces in one go, deleteAll removes only the listed rows`() = runBlocking {
+        dao.upsert(row(1, Decision.KEEP))
+
+        dao.upsertAll(listOf(row(1, Decision.TRASH), row(2, Decision.KEEP), row(3, Decision.KEEP)))
+        assertEquals(1, dao.count(Decision.TRASH))
+        assertEquals(setOf(1L, 2L, 3L), dao.decidedIds().toSet())
+
+        dao.deleteAll(listOf(1, 3))
+        assertEquals(listOf(2L), dao.decidedIds())
+    }
 }
