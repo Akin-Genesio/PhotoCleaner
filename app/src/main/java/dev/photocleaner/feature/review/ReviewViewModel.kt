@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.repository.MediaRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -123,14 +124,14 @@ class ReviewViewModel(
         if (decisions.isEmpty()) return
         decisions.removeAt(decisions.lastIndex)
         val item = queue[index]
-        writes.trySend { repository.undo(item) }
+        writes.trySend { repository.restoreDecisions(listOf(PreviousDecision(item, null))) }
         publish()
     }
 
     private fun decide(decision: Decision) {
         val item = queue.getOrNull(index) ?: return
         decisions.add(decision)
-        writes.trySend { repository.decide(item, decision) }
+        writes.trySend { repository.decideAll(listOf(item), decision) }
         publish()
     }
 

@@ -1,5 +1,15 @@
 package dev.photocleaner.feature.gallery
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import dev.photocleaner.domain.repository.MAX_GRID_COLUMNS
 import dev.photocleaner.domain.repository.MIN_GRID_COLUMNS
 
@@ -34,5 +44,30 @@ class PinchSteps(var columns: Int) {
         if (columns == MIN_GRID_COLUMNS && accumulated > 1f) accumulated = 1f
         if (columns == MAX_GRID_COLUMNS && accumulated < 1f) accumulated = 1f
         return columns
+    }
+}
+
+/**
+ * Two fingers change the grid's columns through [onColumns] (opening them makes thumbnails bigger,
+ * closing makes them smaller); one finger is left alone, so scrolling and tapping work as usual.
+ */
+@Composable
+fun Modifier.pinchToZoom(columns: Int, onColumns: (Int) -> Unit): Modifier {
+    // The gesture below lives as long as the modifier, so it reads the latest values through these.
+    val latestColumns by rememberUpdatedState(columns)
+    val latestOnColumns by rememberUpdatedState(onColumns)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val steps = PinchSteps(latestColumns)
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.size >= 2) {
+                    val next = steps.onScale(event.calculateZoom())
+                    if (next != latestColumns) latestOnColumns(next)
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
+        }
     }
 }

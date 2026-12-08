@@ -64,10 +64,6 @@ class MediaRepositoryImpl(
         return withContext(computation) { computeGalleryStats(items, decided.toHashSet(), zone) }
     }
 
-    override suspend fun decide(item: MediaItem, decision: Decision) {
-        decisions.upsert(entityOf(item, decision))
-    }
-
     private fun entityOf(item: MediaItem, decision: Decision) = DecisionEntity(
         mediaId = item.id,
         decision = decision,
@@ -77,10 +73,6 @@ class MediaRepositoryImpl(
         decidedAt = clock(),
         mediaType = item.type,
     )
-
-    override suspend fun undo(item: MediaItem) {
-        decisions.delete(item.id)
-    }
 
     override suspend fun loadAll(filter: MediaFilter): List<MediaItem> {
         val zone = zone()

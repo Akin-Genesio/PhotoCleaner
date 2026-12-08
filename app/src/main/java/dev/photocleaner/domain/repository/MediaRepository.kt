@@ -29,10 +29,6 @@ interface MediaRepository {
     /** Totals and "still to review" for the home screen buttons and the month list. */
     suspend fun loadStats(): GalleryStats
 
-    suspend fun decide(item: MediaItem, decision: Decision)
-
-    suspend fun undo(item: MediaItem)
-
     /** Every item the filter matches, decided or not, newest first: what the gallery grid shows. */
     suspend fun loadAll(filter: MediaFilter): List<MediaItem>
 

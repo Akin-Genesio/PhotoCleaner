@@ -16,6 +16,7 @@ import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.domain.model.TrashItem
 import dev.photocleaner.ui.common.PtBr
 import dev.photocleaner.ui.common.SelectableThumbnail
+import dev.photocleaner.ui.common.ThumbnailAction
 
 @Composable
 internal fun TrashGrid(
@@ -41,9 +42,8 @@ internal fun TrashGrid(
                 type = item.type,
                 id = item.mediaId,
                 description = description,
-                selected = item.mediaId in selected,
+                action = ThumbnailAction.Tick(selected = item.mediaId in selected) { onToggle(item.mediaId) },
                 enabled = enabled,
-                onClick = { onToggle(item.mediaId) },
             )
         }
     }

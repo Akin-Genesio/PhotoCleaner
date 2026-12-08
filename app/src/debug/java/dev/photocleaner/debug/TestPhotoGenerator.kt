@@ -48,14 +48,16 @@ object TestPhotoGenerator {
             resolver.openOutputStream(uri)!!.use { it.write(jpeg) }
             resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
 
-            repository.decide(
-                MediaItem(
-                    id = ContentUris.parseId(uri),
-                    dateTakenMillis = taken,
-                    sizeBytes = jpeg.size.toLong(),
-                    mimeType = "image/jpeg",
-                    bucketName = TEST_ALBUM,
-                    relativePath = "$TEST_FOLDER/",
+            repository.decideAll(
+                listOf(
+                    MediaItem(
+                        id = ContentUris.parseId(uri),
+                        dateTakenMillis = taken,
+                        sizeBytes = jpeg.size.toLong(),
+                        mimeType = "image/jpeg",
+                        bucketName = TEST_ALBUM,
+                        relativePath = "$TEST_FOLDER/",
+                    ),
                 ),
                 Decision.TRASH,
             )

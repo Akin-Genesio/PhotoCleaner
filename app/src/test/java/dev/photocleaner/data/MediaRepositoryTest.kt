@@ -98,23 +98,22 @@ class MediaRepositoryTest {
     }
 
     @Test
-    fun `decide stores the photo's details and undo removes them`() = runBlocking {
+    fun `deciding stores the photo's details and restoring the nothing it had removes them`() = runBlocking {
         val repository = MediaRepositoryImpl(FakeMediaSource(), dao, clock = { 777L })
         val photo = photos(5).single()
 
-        repository.decide(photo, Decision.TRASH)
+        val previous = repository.decideAll(listOf(photo), Decision.TRASH)
         assertEquals(DecisionEntity(5, Decision.TRASH, 500, 5000, "Camera", 777), dao.rows[5])
 
-        repository.undo(photo)
+        repository.restoreDecisions(previous)
         assertNull(dao.rows[5])
     }
 
     @Test
-    fun `decide records whether the item is a photo or a video`() = runBlocking {
+    fun `deciding records whether the item is a photo or a video`() = runBlocking {
         val repository = MediaRepositoryImpl(FakeMediaSource(), dao, clock = { 1L })
 
-        repository.decide(photos(1).single(), Decision.TRASH)
-        repository.decide(video(2), Decision.TRASH)
+        repository.decideAll(listOf(photos(1).single(), video(2)), Decision.TRASH)
 
         assertEquals(MediaType.IMAGE, dao.rows.getValue(1).mediaType)
         assertEquals(MediaType.VIDEO, dao.rows.getValue(2).mediaType)

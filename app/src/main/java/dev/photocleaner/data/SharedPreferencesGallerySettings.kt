@@ -5,6 +5,7 @@ import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MAX_GRID_COLUMNS
 import dev.photocleaner.domain.repository.MIN_GRID_COLUMNS
+import dev.photocleaner.domain.repository.clampGridColumns
 
 /** [GallerySettings] kept in the app's private preferences (not backed up, like the rest of the app's data). */
 class SharedPreferencesGallerySettings(context: Context) : GallerySettings {
@@ -15,7 +16,7 @@ class SharedPreferencesGallerySettings(context: Context) : GallerySettings {
         get() = prefs.getInt(KEY_COLUMNS, DEFAULT_GRID_COLUMNS).takeIf { it in MIN_GRID_COLUMNS..MAX_GRID_COLUMNS }
             ?: DEFAULT_GRID_COLUMNS
         set(value) {
-            prefs.edit().putInt(KEY_COLUMNS, value.coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)).apply()
+            prefs.edit().putInt(KEY_COLUMNS, clampGridColumns(value)).apply()
         }
 
     private companion object {

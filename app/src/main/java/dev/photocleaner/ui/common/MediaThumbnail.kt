@@ -36,12 +36,19 @@ import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.platform.mediaUri
 import dev.photocleaner.ui.theme.KeepGreen
 
+/** What touching a thumbnail does. Each case carries only what it uses. */
+sealed interface ThumbnailAction {
+    /** The cell is a tick box, announced as a checkbox: a tap ticks or unticks it. */
+    data class Tick(val selected: Boolean, val onToggle: () -> Unit) : ThumbnailAction
+
+    /** A tap opens the item; a long press starts a selection. */
+    data class Open(val onOpen: () -> Unit, val onLongPress: () -> Unit) : ThumbnailAction
+}
+
 /**
  * A square thumbnail shared by every grid (trash, gallery, albums). Videos carry a play mark and,
- * when [durationMillis] is known, their length. [description] is the screen-reader label of the cell.
- *
- * - While [selecting], a tap ticks or unticks the cell and it is announced as a checkbox.
- * - Otherwise a tap runs [onClick] (opening the item) and a long press runs [onLongClick] (starting a selection).
+ * when [durationMillis] is known, their length. [description] is the screen-reader label of the cell,
+ * and [action] says what touching it does.
  *
  * @param sizePx the side to decode the picture at; grids with bigger cells ask for more.
  * @param decision what the user already decided about the item; kept items carry a green ✓ so they read as reviewed.
@@ -52,11 +59,8 @@ fun SelectableThumbnail(
     type: MediaType,
     id: Long,
     description: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    selecting: Boolean = true,
-    onLongClick: (() -> Unit)? = null,
+    action: ThumbnailAction,
+    enabled: Boolean = true,
     decision: Decision? = null,
     durationMillis: Long = 0,
     sizePx: Int = 300,
@@ -75,12 +79,13 @@ fun SelectableThumbnail(
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .then(
-                if (selecting) {
+                when (action) {
                     // toggleable merges its children's semantics into one node, so the label lives on the image:
                     // a screen reader then says "Foto 3 de 59 na lixeira, checkbox, not checked" as a single item.
-                    Modifier.toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = { onClick() })
-                } else {
-                    Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick)
+                    is ThumbnailAction.Tick ->
+                        Modifier.toggleable(value = action.selected, enabled = enabled, role = Role.Checkbox, onValueChange = { action.onToggle() })
+                    is ThumbnailAction.Open ->
+                        Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = action.onOpen, onLongClick = action.onLongPress)
                 },
             ),
     ) {
@@ -131,7 +136,7 @@ fun SelectableThumbnail(
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             )
         }
-        if (selected) {
+        if (action is ThumbnailAction.Tick && action.selected) {
             Box(
                 Modifier
                     .fillMaxSize()

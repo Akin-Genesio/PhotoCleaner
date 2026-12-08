@@ -2,6 +2,7 @@ package dev.photocleaner.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import dev.photocleaner.domain.repository.clampGridColumns
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,5 +43,14 @@ class SharedPreferencesGallerySettingsTest {
         context.getSharedPreferences("gallery_prefs", Context.MODE_PRIVATE).edit().putInt("columns", 99).commit()
 
         assertEquals(3, settings().columns)
+    }
+
+    @Test
+    fun `clampGridColumns brings any value inside the range`() {
+        assertEquals(2, clampGridColumns(-5))
+        assertEquals(2, clampGridColumns(2))
+        assertEquals(4, clampGridColumns(4))
+        assertEquals(7, clampGridColumns(7))
+        assertEquals(7, clampGridColumns(8))
     }
 }

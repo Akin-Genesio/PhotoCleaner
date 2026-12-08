@@ -91,13 +91,8 @@ fun ReviewScreen(
 ) {
     // Every opening starts in Selection; the mode is only remembered through rotation.
     var mode by rememberSaveable { mutableStateOf(ReviewMode.Selection) }
-    // Reload whichever mode is shown, so coming back from the grid reflects what was decided there.
-    LaunchedEffect(access, mode) {
-        when (mode) {
-            ReviewMode.Selection -> viewModel.load()
-            ReviewMode.Gallery -> galleryViewModel.load()
-        }
-    }
+    // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
+    LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     val gallery by galleryViewModel.state.collectAsStateWithLifecycle()
@@ -138,18 +133,7 @@ fun ReviewScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
                 ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, onBack)
-                ReviewMode.Gallery -> GalleryContent(
-                    state = gallery,
-                    onOpen = onOpenViewer,
-                    onToggle = galleryViewModel::toggle,
-                    onSelectAll = galleryViewModel::selectAll,
-                    onTrashSelected = galleryViewModel::trashSelected,
-                    onKeepSelected = galleryViewModel::keepSelected,
-                    onUndo = galleryViewModel::undoLast,
-                    onMessageShown = galleryViewModel::messageShown,
-                    onRetry = galleryViewModel::load,
-                    onColumns = galleryViewModel::setColumns,
-                )
+                ReviewMode.Gallery -> GalleryContent(galleryViewModel, access, onOpenViewer)
             }
         }
     }

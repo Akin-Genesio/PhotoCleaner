@@ -1,15 +1,11 @@
 package dev.photocleaner.feature.gallery
 
 import androidx.compose.foundation.layout.Arrangement
+import dev.photocleaner.ui.common.ThumbnailAction
+import dev.photocleaner.feature.permission.MediaAccess
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,21 +51,17 @@ import dev.photocleaner.ui.theme.TrashRed
 /**
  * The grid mode of a review: every item of the choice, grouped by month. A tap opens the viewer; a long
  * press starts a selection, and then a tap ticks. The title bar above (with the selection count) belongs
- * to the screen that hosts this.
+ * to the screen that hosts this. It loads itself when it enters the screen.
  */
 @Composable
 internal fun GalleryContent(
-    state: GalleryUiState,
+    viewModel: GalleryViewModel,
+    access: MediaAccess,
     onOpen: (MediaItem) -> Unit,
-    onToggle: (Long) -> Unit,
-    onSelectAll: () -> Unit,
-    onTrashSelected: () -> Unit,
-    onKeepSelected: () -> Unit,
-    onUndo: () -> Unit,
-    onMessageShown: () -> Unit,
-    onRetry: () -> Unit,
-    onColumns: (Int) -> Unit,
 ) {
+    // Composed only while the grid is shown, so entering the mode (or a change of access) refreshes it.
+    LaunchedEffect(viewModel, access) { viewModel.load() }
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
     val message = state.message
@@ -79,7 +71,7 @@ internal fun GalleryContent(
         if (message == null || text == null) return@LaunchedEffect
         val canUndo = message is GalleryMessage.Trashed || message is GalleryMessage.Kept
         val result = snackbar.showSnackbar(text, actionLabel = if (canUndo) undoLabel else null, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed) onUndo() else onMessageShown()
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.messageShown()
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -87,20 +79,20 @@ internal fun GalleryContent(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.loading -> LoadingState()
-                    state.error -> ErrorState(stringResource(R.string.gallery_error), onRetry = onRetry)
+                    state.error -> ErrorState(stringResource(R.string.gallery_error), onRetry = viewModel::load)
                     state.items.isEmpty() -> Text(
                         text = stringResource(R.string.gallery_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.align(Alignment.Center),
                     )
-                    else -> GalleryGrid(state, onOpen, onToggle, onSelectAll, onColumns)
+                    else -> GalleryGrid(state, onOpen, viewModel::toggle, viewModel::selectAll, viewModel::setColumns)
                 }
             }
             if (state.selecting) {
                 ActionSlotBar(
                     listOf(
-                        ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), onTrashSelected, color = TrashRed),
-                        ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), onKeepSelected, color = KeepGreen),
+                        ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), viewModel::trashSelected, color = TrashRed),
+                        ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), viewModel::keepSelected, color = KeepGreen),
                     ),
                 )
             }
@@ -123,9 +115,6 @@ private fun GalleryGrid(
     onColumns: (Int) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
-    // The gesture below lives as long as the grid, so it reads the latest values through these.
-    val latestColumns by rememberUpdatedState(state.columns)
-    val latestOnColumns by rememberUpdatedState(onColumns)
     // Bigger cells need a bigger picture, smaller ones do not need to decode more than they show.
     val thumbnailPx = (LocalWindowInfo.current.containerSize.width / state.columns).coerceIn(200, 600)
     val total = state.items.size
@@ -135,23 +124,7 @@ private fun GalleryGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(state.columns),
         state = gridState,
-        modifier = Modifier
-            .fillMaxSize()
-            // Two fingers zoom the grid (opening makes thumbnails bigger); one finger scrolls and taps as usual.
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val steps = PinchSteps(latestColumns)
-                    do {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.size >= 2) {
-                            val columns = steps.onScale(event.calculateZoom())
-                            if (columns != latestColumns) latestOnColumns(columns)
-                            event.changes.forEach { if (it.positionChanged()) it.consume() }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
+        modifier = Modifier.fillMaxSize().pinchToZoom(state.columns, onColumns),
         contentPadding = PaddingValues(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -189,12 +162,12 @@ private fun GalleryGrid(
                     type = item.type,
                     id = item.id,
                     description = description,
-                    selected = item.id in state.selected,
-                    enabled = true,
-                    // While selecting a tap ticks; otherwise it opens the viewer.
-                    onClick = { if (state.selecting) onToggle(item.id) else onOpen(item) },
-                    selecting = state.selecting,
-                    onLongClick = { onToggle(item.id) },
+                    // While selecting a tap ticks; otherwise it opens the viewer and a long press starts a selection.
+                    action = if (state.selecting) {
+                        ThumbnailAction.Tick(selected = item.id in state.selected) { onToggle(item.id) }
+                    } else {
+                        ThumbnailAction.Open(onOpen = { onOpen(item) }, onLongPress = { onToggle(item.id) })
+                    },
                     decision = state.decisions[item.id],
                     durationMillis = item.durationMillis,
                     sizePx = thumbnailPx,

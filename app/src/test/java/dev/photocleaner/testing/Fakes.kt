@@ -5,6 +5,7 @@ import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.data.db.DecisionRef
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.GallerySettings
+import dev.photocleaner.domain.repository.clampGridColumns
 import dev.photocleaner.domain.repository.MediaSource
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaItem
@@ -155,5 +156,10 @@ class FakeDecisionDao : DecisionDao {
     }
 }
 
-/** In-memory settings; [columns] starts at the default like a first run. */
-class FakeGallerySettings(override var columns: Int = DEFAULT_GRID_COLUMNS) : GallerySettings
+/** In-memory settings that keep the promise of the interface: a value outside the range is brought inside it. */
+class FakeGallerySettings(columns: Int = DEFAULT_GRID_COLUMNS) : GallerySettings {
+    override var columns: Int = clampGridColumns(columns)
+        set(value) {
+            field = clampGridColumns(value)
+        }
+}

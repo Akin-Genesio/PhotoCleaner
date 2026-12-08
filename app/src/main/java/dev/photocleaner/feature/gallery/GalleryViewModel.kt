@@ -8,13 +8,12 @@ import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MonthSection
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.sectionsByMonth
+import dev.photocleaner.domain.model.shownInGallery
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.GallerySettings
-import dev.photocleaner.domain.repository.MAX_GRID_COLUMNS
-import dev.photocleaner.domain.repository.MIN_GRID_COLUMNS
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.util.launchCatching
 import dev.photocleaner.domain.write.SelectionState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +22,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
@@ -104,21 +102,16 @@ class GalleryViewModel(
     ) { load, decisions, picked, msg, cols ->
         val kept = decisions.values.count { it == Decision.KEEP }
         val trashed = decisions.values.count { it == Decision.TRASH }
-        // What is in the trash does not show in the grid: sending an item there makes it leave, and undoing brings it back.
-        val inTrash = decisions.filterValues { it == Decision.TRASH }.keys
         when (load) {
             Loaded.Loading -> GalleryUiState(loading = true, decisions = decisions, kept = kept, trashed = trashed, columns = cols, message = msg)
             Loaded.Failed -> GalleryUiState(loading = false, error = true, decisions = decisions, kept = kept, trashed = trashed, columns = cols, message = msg)
             is Loaded.Ready -> GalleryUiState(
                 loading = false,
-                items = if (inTrash.isEmpty()) load.items else load.items.filter { it.id !in inTrash },
-                sections = if (inTrash.isEmpty()) load.sections else load.sections.mapNotNull { section ->
-                    val shown = section.items.filter { it.id !in inTrash }
-                    if (shown.isEmpty()) null else MonthSection(section.month, shown)
-                },
+                items = load.items.shownInGallery(decisions),
+                sections = load.sections.shownInGallery(decisions),
                 decisions = decisions,
                 // An item that left the gallery, or went to the trash, cannot stay selected.
-                selected = SelectionState.within(picked, load.ids).filterTo(HashSet()) { it !in inTrash },
+                selected = SelectionState.within(picked, load.ids).filterTo(HashSet()) { decisions[it] != Decision.TRASH },
                 kept = kept,
                 trashed = trashed,
                 columns = cols,
@@ -128,18 +121,12 @@ class GalleryViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GalleryUiState())
 
     fun load() {
-        viewModelScope.launch {
-            // Keep showing the grid while it reloads, except after an error, where a spinner is clearer.
-            if (loaded.value is Loaded.Failed) loaded.value = Loaded.Loading
-            try {
-                val items = repository.loadAll(filter)
-                val sections = withContext(computation) { sectionsByMonth(items, zone()) }
-                loaded.value = Loaded.Ready(items, sections)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                loaded.value = Loaded.Failed
-            }
+        // Keep showing the grid while it reloads, except after an error, where a spinner is clearer.
+        if (loaded.value is Loaded.Failed) loaded.value = Loaded.Loading
+        viewModelScope.launchCatching(onError = { loaded.value = Loaded.Failed }) {
+            val items = repository.loadAll(filter)
+            val sections = withContext(computation) { sectionsByMonth(items, zone()) }
+            loaded.value = Loaded.Ready(items, sections)
         }
     }
 
@@ -147,9 +134,8 @@ class GalleryViewModel(
 
     /** Zooms the grid to [count] columns (kept within the allowed range) and remembers it. */
     fun setColumns(count: Int) {
-        val clamped = count.coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
-        settings.columns = clamped
-        columns.value = clamped
+        settings.columns = count // the setting brings it inside the allowed range
+        columns.value = settings.columns
     }
 
     /** Ticks everything the grid shows (not what is in the trash). */
@@ -169,14 +155,8 @@ class GalleryViewModel(
         if (batch.isEmpty()) return
         lastBatch = emptyList()
         message.value = null
-        writeScope.launch {
-            try {
-                repository.restoreDecisions(batch)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message.value = GalleryMessage.Error
-            }
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
+            repository.restoreDecisions(batch)
         }
     }
 
@@ -190,15 +170,9 @@ class GalleryViewModel(
         val items = ready.items.filter { it.id in picked }
         if (items.isEmpty()) return
         selection.clear()
-        writeScope.launch {
-            try {
-                lastBatch = repository.decideAll(items, decision)
-                message.value = if (decision == Decision.TRASH) GalleryMessage.Trashed(items.size) else GalleryMessage.Kept(items.size)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message.value = GalleryMessage.Error
-            }
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
+            lastBatch = repository.decideAll(items, decision)
+            message.value = if (decision == Decision.TRASH) GalleryMessage.Trashed(items.size) else GalleryMessage.Kept(items.size)
         }
     }
 }
