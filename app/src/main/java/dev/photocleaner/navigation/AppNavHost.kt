@@ -22,6 +22,7 @@ import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
+import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
 
@@ -33,6 +34,7 @@ private const val REVIEW = "review/{$REVIEW_ARG}"
 private const val VIEWER_ID_ARG = "id"
 private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
 private const val SIMILAR = "similar"
+private const val REVIEWED = "reviewed"
 private const val GROUP_IDS_ARG = "ids"
 private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
 
@@ -67,6 +69,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
                 onOpenSimilar = { navController.navigate(SIMILAR) },
+                onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
@@ -116,6 +119,12 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             ViewerScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
+            )
+        }
+        composable(REVIEWED) {
+            ReviewedScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = reviewedViewModelFactory),
             )
         }
         composable(SIMILAR) {

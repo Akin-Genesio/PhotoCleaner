@@ -51,6 +51,7 @@ fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenSimilar: () -> Unit,
+    onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
@@ -66,7 +67,7 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenTrash)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash)
     }
 }
 
@@ -77,6 +78,7 @@ private fun HomeContent(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenSimilar: () -> Unit,
+    onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
 ) {
     LazyColumn(
@@ -131,6 +133,15 @@ private fun HomeContent(
                         PtBr.number(stats.similar.photos),
                     ),
                     onClick = onOpenSimilar,
+                )
+            }
+        }
+        if (stats.kept > 0) {
+            item {
+                HomeButton(
+                    title = stringResource(R.string.home_reviewed),
+                    subtitle = pluralStringResource(R.plurals.gallery_count, stats.kept, PtBr.number(stats.kept)),
+                    onClick = onOpenReviewed,
                 )
             }
         }

@@ -229,4 +229,15 @@ class MediaRepositoryTest {
 
         assertEquals(SimilarStat(groups = 2, photos = 4), similar) // 1+2 (3 is in the trash) and 4+5
     }
+
+    @Test
+    fun `the stats count the kept items still in the gallery`() = runBlocking {
+        dao.upsert(decision(1, Decision.KEEP))
+        dao.upsert(decision(2, Decision.KEEP))
+        dao.upsert(decision(3, Decision.TRASH))
+        dao.upsert(decision(99, Decision.KEEP)) // no longer in the gallery
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2, 3, 4)), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+
+        assertEquals(2, repository.loadStats().kept)
+    }
 }

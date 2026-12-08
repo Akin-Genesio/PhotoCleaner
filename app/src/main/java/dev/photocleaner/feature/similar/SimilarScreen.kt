@@ -2,6 +2,8 @@ package dev.photocleaner.feature.similar
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.foundation.shape.CircleShape
@@ -263,19 +265,15 @@ private fun GroupRow(
 @Composable
 private fun GroupSelector(on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
     val alpha = if (enabled) 1f else 0.4f
-    Row(
+    val label = stringResource(R.string.similar_select)
+    Box(
         modifier = Modifier
-            .padding(start = 8.dp)
+            .padding(start = 4.dp)
+            .size(44.dp)
             .toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(R.string.similar_select),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-        )
-        Spacer(Modifier.width(8.dp))
         if (on) {
             Icon(
                 Icons.Default.CheckCircle,

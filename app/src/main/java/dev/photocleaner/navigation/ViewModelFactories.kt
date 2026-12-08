@@ -13,6 +13,7 @@ import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.review.ReviewViewModel
+import dev.photocleaner.feature.reviewed.ReviewedViewModel
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
@@ -62,4 +63,8 @@ internal val similarViewModelFactory: ViewModelProvider.Factory = viewModelFacto
         val container = container()
         SimilarViewModel(container.mediaRepository, container.sharpnessRepository, container.applicationScope)
     }
+}
+
+internal val reviewedViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer { ReviewedViewModel(container().mediaRepository, container().applicationScope) }
 }

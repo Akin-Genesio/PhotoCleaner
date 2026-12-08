@@ -65,7 +65,10 @@ class MediaRepositoryImpl(
         val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
         return withContext(computation) {
             computeGalleryStats(items, decided.keys, zone)
-                .copy(similar = findSimilarGroups(items, decided).stat())
+                .copy(
+                    similar = findSimilarGroups(items, decided).stat(),
+                    kept = items.count { decided[it.id] == Decision.KEEP },
+                )
         }
     }
 

@@ -136,7 +136,7 @@
     <string name="similar_title">Fotos parecidas</string>
     <string name="similar_group_header">%1$s fotos · %2$s</string>
     <string name="similar_best">Melhor</string>
-    <string name="similar_select">Selecionar</string>
+    <string name="similar_select">Selecionar todas, menos a melhor</string>
     <string name="similar_tick">Marcar para excluir</string>
     <string name="similar_analyzing">Analisando %1$s de %2$s</string>
     <string name="similar_analysis_failed">Não foi possível analisar a nitidez. Escolha à mão.</string>
@@ -155,4 +155,24 @@
     <string name="similar_empty">Nenhuma foto parecida</string>
     <string name="similar_error">Não foi possível ler as fotos parecidas.</string>
     <string name="similar_photo_description">Foto %1$s de %2$s do grupo</string>
+
+    <string name="home_reviewed">Itens revisados</string>
+    <string name="reviewed_title">Itens revisados</string>
+    <plurals name="reviewed_summary">
+        <item quantity="one">%1$s item mantido · %2$s</item>
+        <item quantity="other">%1$s itens mantidos · %2$s</item>
+    </plurals>
+    <string name="reviewed_empty">Nenhum item revisado</string>
+    <string name="reviewed_empty_hint">Os itens que você marcar com ✓ aparecem aqui.</string>
+    <string name="reviewed_error">Não foi possível ler os itens revisados.</string>
+    <string name="reviewed_item_description">Item %1$s de %2$s revisados</string>
+    <string name="reviewed_video_description">Item %1$s de %2$s revisados, vídeo</string>
+    <plurals name="reviewed_msg_restored">
+        <item quantity="one">%1$s item voltou para revisão</item>
+        <item quantity="other">%1$s itens voltaram para revisão</item>
+    </plurals>
+    <plurals name="reviewed_msg_trashed">
+        <item quantity="one">%1$s item enviado para a lixeira</item>
+        <item quantity="other">%1$s itens enviados para a lixeira</item>
+    </plurals>
 </resources>

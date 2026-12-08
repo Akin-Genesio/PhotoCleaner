@@ -25,6 +25,8 @@ data class GalleryStats(
     val months: List<MonthStat>,
     /** Bursts of near-identical photos, for the "similar photos" button. */
     val similar: SimilarStat = SimilarStat(0, 0),
+    /** Items the user marked as kept and that are still in the gallery, for the "reviewed items" button. */
+    val kept: Int = 0,
 )
 
 fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId): GalleryStats {
