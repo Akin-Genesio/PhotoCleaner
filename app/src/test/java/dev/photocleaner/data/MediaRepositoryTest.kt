@@ -5,12 +5,15 @@ import dev.photocleaner.domain.model.Category
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaType
+import dev.photocleaner.domain.model.SimilarStat
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
+import dev.photocleaner.testing.burstPhoto
 import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.photos
 import dev.photocleaner.testing.video
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -209,5 +212,21 @@ class MediaRepositoryTest {
         repository.restoreDecisions(previous)
         assertTrue(dao.rows.isEmpty())
         assertTrue(dao.largestIdListSeen <= 500)
+    }
+
+    @Test
+    fun `the stats count the bursts, leaving out the trash and keeping the kept`() = runBlocking {
+        val t0 = 1_000_000_000L
+        val gallery = listOf(
+            burstPhoto(1, t0), burstPhoto(2, t0 + 3_000), burstPhoto(3, t0 + 6_000), // a burst of three
+            burstPhoto(4, t0 + 600_000), burstPhoto(5, t0 + 603_000), // a pair
+        )
+        dao.upsert(decision(3, Decision.TRASH))
+        dao.upsert(decision(1, Decision.KEEP))
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+
+        val similar = repository.loadStats().similar
+
+        assertEquals(SimilarStat(groups = 2, photos = 4), similar) // 1+2 (3 is in the trash) and 4+5
     }
 }

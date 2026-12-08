@@ -17,6 +17,8 @@ import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.domain.model.computeGalleryStats
+import dev.photocleaner.domain.model.findSimilarGroups
+import dev.photocleaner.domain.model.stat
 
 
 /**
@@ -60,8 +62,11 @@ class MediaRepositoryImpl(
     override suspend fun loadStats(): GalleryStats {
         val zone = zone()
         val items = source.loadMedia()
-        val decided = decisions.decidedIds()
-        return withContext(computation) { computeGalleryStats(items, decided.toHashSet(), zone) }
+        val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
+        return withContext(computation) {
+            computeGalleryStats(items, decided.keys, zone)
+                .copy(similar = findSimilarGroups(items, decided).stat())
+        }
     }
 
     private fun entityOf(item: MediaItem, decision: Decision) = DecisionEntity(

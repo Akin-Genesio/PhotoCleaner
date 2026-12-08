@@ -1,6 +1,7 @@
 package dev.photocleaner.ui.common
 
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -13,6 +14,7 @@ import java.util.Locale
 object PtBr {
     private val locale: Locale = Locale.forLanguageTag("pt-BR")
     private val monthYearFormat = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
+    private val dayFormat = DateTimeFormatter.ofPattern("d 'de' MMMM · EEEE", locale)
     private val monthFormat = DateTimeFormatter.ofPattern("MMMM", locale)
 
     /** 11451 -> "11.451". */
@@ -51,6 +53,9 @@ object PtBr {
 
     /** "Dezembro", for lists already grouped under their year. */
     fun monthName(month: YearMonth): String = month.format(monthFormat).capitalized()
+
+    /** "8 de dezembro · segunda-feira". */
+    fun day(date: LocalDate): String = date.format(dayFormat)
 
     private fun String.capitalized() = replaceFirstChar { it.titlecase(locale) }
 }

@@ -9,9 +9,11 @@ import dev.photocleaner.AppContainer
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.feature.gallery.GalleryViewModel
+import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.review.ReviewViewModel
+import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
 
@@ -48,9 +50,16 @@ internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Fac
     }
 }
 
-internal fun viewerViewModelFactory(filter: MediaFilter, startId: Long): ViewModelProvider.Factory = viewModelFactory {
+internal fun viewerViewModelFactory(source: ViewerSource, startId: Long): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ViewerViewModel(container.mediaRepository, filter, startId, container.applicationScope)
+        ViewerViewModel(container.mediaRepository, source, startId, container.applicationScope)
+    }
+}
+
+internal val similarViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        SimilarViewModel(container.mediaRepository, container.sharpnessRepository, container.applicationScope)
     }
 }

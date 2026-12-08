@@ -15,6 +15,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
+/** Which items the viewer swipes through. */
+sealed interface ViewerSource {
+    /** Everything of a choice (all, a category, a month), as in the grid. */
+    data class Filter(val filter: MediaFilter) : ViewerSource
+
+    /** A fixed list of photos, in this order: the shots of one burst. */
+    data class Ids(val ids: List<Long>) : ViewerSource
+}
+
 data class ViewerUiState(
     val loading: Boolean = true,
     val error: Boolean = false,
@@ -28,15 +37,15 @@ data class ViewerUiState(
 )
 
 /**
- * Full-screen viewer behind the grid: opens at the item that was tapped, swipes through the items of
- * the same filter, and lets the user send the current one to the trash or keep it.
+ * Full-screen viewer behind the grid or a burst: opens at the item that was tapped, swipes through the
+ * items of the same [source], and lets the user send the current one to the trash or keep it.
  *
  * @param startId the item to open at; an id that is no longer there opens the first item.
  * @param writeScope where decisions are saved; it should outlive this ViewModel.
  */
 class ViewerViewModel(
     private val repository: MediaRepository,
-    private val filter: MediaFilter,
+    private val source: ViewerSource,
     private val startId: Long,
     writeScope: CoroutineScope? = null,
 ) : ViewModel() {
@@ -74,7 +83,15 @@ class ViewerViewModel(
     fun load() {
         failed.value = false
         viewModelScope.launchCatching(onError = { failed.value = true }) {
-            loaded.value = Loaded(repository.loadAll(filter))
+            loaded.value = Loaded(
+                when (source) {
+                    is ViewerSource.Filter -> repository.loadAll(source.filter)
+                    is ViewerSource.Ids -> {
+                        val byId = repository.loadAll(MediaFilter.All).associateBy { it.id }
+                        source.ids.mapNotNull { byId[it] }
+                    }
+                },
+            )
         }
     }
 

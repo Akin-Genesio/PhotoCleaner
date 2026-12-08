@@ -16,11 +16,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.feature.gallery.ViewerScreen
+import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.home.HomeScreen
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
+import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
 
 private const val HOME = "home"
@@ -30,10 +32,16 @@ private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
 private const val VIEWER_ID_ARG = "id"
 private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
+private const val SIMILAR = "similar"
+private const val GROUP_IDS_ARG = "ids"
+private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
 
 private fun reviewRoute(filter: MediaFilter) = "review/${filter.toRouteArg()}"
 
 private fun viewerRoute(filter: MediaFilter, id: Long) = "viewer/${filter.toRouteArg()}/$id"
+
+/** The ids of a burst (at most 30) travel in the route, so the viewer survives the process being killed. */
+private fun groupViewerRoute(ids: List<Long>, startId: Long) = "group-viewer/${ids.joinToString(",")}/$startId"
 
 /**
  * Screens after the permission check: home (pick what to review), the month list, and the review.
@@ -58,6 +66,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             HomeScreen(
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
+                onOpenSimilar = { navController.navigate(SIMILAR) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
@@ -106,7 +115,28 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             val startId = entry.arguments?.getLong(VIEWER_ID_ARG) ?: -1L
             ViewerScreen(
                 onBack = { navController.popBackStack() },
-                viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(filter, startId) }),
+                viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
+            )
+        }
+        composable(SIMILAR) {
+            SimilarScreen(
+                onBack = { navController.popBackStack() },
+                onOpenGroup = { ids, startId -> navController.navigate(groupViewerRoute(ids, startId)) },
+                viewModel = viewModel(factory = similarViewModelFactory),
+            )
+        }
+        composable(
+            route = GROUP_VIEWER,
+            arguments = listOf(
+                navArgument(GROUP_IDS_ARG) { type = NavType.StringType },
+                navArgument(VIEWER_ID_ARG) { type = NavType.LongType },
+            ),
+        ) { entry ->
+            val ids = entry.arguments?.getString(GROUP_IDS_ARG).orEmpty().split(",").mapNotNull { it.toLongOrNull() }
+            val startId = entry.arguments?.getLong(VIEWER_ID_ARG) ?: -1L
+            ViewerScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = remember(ids, startId) { viewerViewModelFactory(ViewerSource.Ids(ids), startId) }),
             )
         }
     }

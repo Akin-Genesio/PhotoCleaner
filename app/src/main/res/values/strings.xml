@@ -127,4 +127,32 @@
     <string name="gallery_video_description">Item %1$s de %2$s, vídeo de %3$s</string>
     <string name="gallery_reviewed">Já revisado e mantido</string>
     <string name="viewer_title">%1$s de %2$s</string>
+
+    <string name="home_similar">Fotos parecidas</string>
+    <plurals name="similar_count">
+        <item quantity="one">%1$s grupo · %2$s fotos</item>
+        <item quantity="other">%1$s grupos · %2$s fotos</item>
+    </plurals>
+    <string name="similar_title">Fotos parecidas</string>
+    <string name="similar_group_header">%1$s fotos · %2$s</string>
+    <string name="similar_best">Melhor</string>
+    <string name="similar_select">Selecionar</string>
+    <string name="similar_tick">Marcar para excluir</string>
+    <string name="similar_analyzing">Analisando %1$s de %2$s</string>
+    <string name="similar_analysis_failed">Não foi possível analisar a nitidez. Escolha à mão.</string>
+    <plurals name="similar_exclude_group">
+        <item quantity="one">Excluir %1$s</item>
+        <item quantity="other">Excluir %1$s</item>
+    </plurals>
+    <plurals name="similar_exclude_all">
+        <item quantity="one">Excluir %1$s foto</item>
+        <item quantity="other">Excluir %1$s fotos</item>
+    </plurals>
+    <plurals name="similar_msg_trashed">
+        <item quantity="one">%1$s foto enviada para a lixeira</item>
+        <item quantity="other">%1$s fotos enviadas para a lixeira</item>
+    </plurals>
+    <string name="similar_empty">Nenhuma foto parecida</string>
+    <string name="similar_error">Não foi possível ler as fotos parecidas.</string>
+    <string name="similar_photo_description">Foto %1$s de %2$s do grupo</string>
 </resources>

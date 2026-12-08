@@ -23,6 +23,8 @@ data class GalleryStats(
     val all: Stat,
     val categories: Map<Category, Stat>,
     val months: List<MonthStat>,
+    /** Bursts of near-identical photos, for the "similar photos" button. */
+    val similar: SimilarStat = SimilarStat(0, 0),
 )
 
 fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId): GalleryStats {

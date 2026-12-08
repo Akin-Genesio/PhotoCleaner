@@ -28,6 +28,10 @@ interface DecisionDao {
     @Query("SELECT mediaId, decision FROM media_decision")
     fun observeDecisions(): Flow<List<DecisionRef>>
 
+    /** Id and decision of every row, once. */
+    @Query("SELECT mediaId, decision FROM media_decision")
+    suspend fun allDecisions(): List<DecisionRef>
+
     /** Id and decision of the listed rows. Call it in blocks: SQLite limits the number of bound ids. */
     @Query("SELECT mediaId, decision FROM media_decision WHERE mediaId IN (:ids)")
     suspend fun decisionsOf(ids: List<Long>): List<DecisionRef>

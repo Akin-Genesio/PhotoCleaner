@@ -12,6 +12,15 @@ data class MediaItem(
     val type: MediaType = MediaType.IMAGE,
     /** Length of a video; 0 for photos. */
     val durationMillis: Long = 0,
+    /** Pixels; 0 when the phone never recorded them. */
+    val width: Int = 0,
+    val height: Int = 0,
+    /**
+     * False when [dateTakenMillis] had to be taken from the date the file was added (WhatsApp images
+     * and the like carry no capture date). Only a real capture date says when a shot was taken.
+     */
+    val hasRealDateTaken: Boolean = false,
 ) {
+    val pixels: Long get() = width.toLong() * height
     val isVideo: Boolean get() = type == MediaType.VIDEO
 }

@@ -2,6 +2,8 @@ package dev.photocleaner.ui.common
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -26,6 +28,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.photocleaner.R
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -35,6 +41,7 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.platform.mediaUri
 import dev.photocleaner.ui.theme.KeepGreen
+import dev.photocleaner.ui.theme.TrashRed
 
 /** What touching a thumbnail does. Each case carries only what it uses. */
 sealed interface ThumbnailAction {
@@ -43,6 +50,9 @@ sealed interface ThumbnailAction {
 
     /** A tap opens the item; a long press starts a selection. */
     data class Open(val onOpen: () -> Unit, val onLongPress: () -> Unit) : ThumbnailAction
+
+    /** A tap on the picture opens it; the box in its corner, a target of its own, ticks it. */
+    data class OpenOrTick(val selected: Boolean, val onOpen: () -> Unit, val onToggle: () -> Unit) : ThumbnailAction
 }
 
 /**
@@ -86,6 +96,8 @@ fun SelectableThumbnail(
                         Modifier.toggleable(value = action.selected, enabled = enabled, role = Role.Checkbox, onValueChange = { action.onToggle() })
                     is ThumbnailAction.Open ->
                         Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = action.onOpen, onLongClick = action.onLongPress)
+                    is ThumbnailAction.OpenOrTick ->
+                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = action.onOpen)
                 },
             ),
     ) {
@@ -135,6 +147,27 @@ fun SelectableThumbnail(
                     .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             )
+        }
+        if (action is ThumbnailAction.OpenOrTick) {
+            if (action.selected) {
+                // A frame instead of a tint, so the picture can still be judged for sharpness.
+                Box(Modifier.fillMaxSize().border(3.dp, TrashRed, RoundedCornerShape(8.dp)))
+            }
+            val tickLabel = stringResource(R.string.similar_tick)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(44.dp)
+                    .toggleable(value = action.selected, enabled = enabled, role = Role.Checkbox, onValueChange = { action.onToggle() })
+                    .semantics { contentDescription = tickLabel },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (action.selected) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TrashRed, modifier = Modifier.size(24.dp).background(Color.White, CircleShape))
+                } else {
+                    Box(Modifier.size(22.dp).background(Color.Black.copy(alpha = 0.25f), CircleShape).border(2.dp, Color.White, CircleShape))
+                }
+            }
         }
         if (action is ThumbnailAction.Tick && action.selected) {
             Box(

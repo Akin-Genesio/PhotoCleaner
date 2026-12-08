@@ -5,14 +5,15 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 
 // Never enable destructive migration here: it would silently erase the user's review progress.
-// Version 2 adds media_decision.mediaType (default 'IMAGE'); Room derives the migration from the
-// exported schemas in app/schemas, so keep those files in git.
+// Version 2 adds media_decision.mediaType (default 'IMAGE'); version 3 adds the photo_score table.
+// Room derives the migrations from the exported schemas in app/schemas, so keep those files in git.
 @Database(
-    entities = [DecisionEntity::class],
-    version = 2,
+    entities = [DecisionEntity::class, PhotoScoreEntity::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun decisionDao(): DecisionDao
+    abstract fun photoScoreDao(): PhotoScoreDao
 }

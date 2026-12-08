@@ -51,6 +51,24 @@ fun DebugTools(modifier: Modifier = Modifier) {
         ) {
             Text("Gerar 20 fotos de teste")
         }
+        OutlinedButton(
+            enabled = !busy,
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = {
+                scope.launch {
+                    busy = true
+                    status = try {
+                        val created = TestPhotoGenerator.generateBursts(context)
+                        "$created fotos de teste criadas em Pictures/PhotoCleanerTest: 3 em rajada e 2 a 30 s."
+                    } catch (e: Exception) {
+                        "Falhou: ${e.message}"
+                    }
+                    busy = false
+                }
+            },
+        ) {
+            Text("Gerar rajadas de teste")
+        }
         status?.let {
             Text(text = it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         }

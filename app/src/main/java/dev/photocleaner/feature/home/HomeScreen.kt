@@ -37,6 +37,7 @@ import dev.photocleaner.debug.DebugTools
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
+import dev.photocleaner.ui.common.PtBr
 import dev.photocleaner.ui.common.label
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
@@ -49,6 +50,7 @@ import dev.photocleaner.ui.common.title
 fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
+    onOpenSimilar: () -> Unit,
     onOpenTrash: () -> Unit,
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
@@ -64,7 +66,7 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenTrash)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenTrash)
     }
 }
 
@@ -74,6 +76,7 @@ private fun HomeContent(
     trashCount: Int,
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
+    onOpenSimilar: () -> Unit,
     onOpenTrash: () -> Unit,
 ) {
     LazyColumn(
@@ -116,6 +119,20 @@ private fun HomeContent(
                 subtitle = pluralStringResource(R.plurals.months_count, months, months),
                 onClick = onOpenMonths,
             )
+        }
+        if (stats.similar.groups > 0) {
+            item {
+                HomeButton(
+                    title = stringResource(R.string.home_similar),
+                    subtitle = pluralStringResource(
+                        R.plurals.similar_count,
+                        stats.similar.groups,
+                        PtBr.number(stats.similar.groups),
+                        PtBr.number(stats.similar.photos),
+                    ),
+                    onClick = onOpenSimilar,
+                )
+            }
         }
         if (stats.categories.isNotEmpty()) {
             item {

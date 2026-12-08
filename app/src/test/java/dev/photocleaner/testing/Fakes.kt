@@ -3,6 +3,8 @@ package dev.photocleaner.testing
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.data.db.DecisionRef
+import dev.photocleaner.data.db.PhotoScoreDao
+import dev.photocleaner.data.db.PhotoScoreEntity
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.clampGridColumns
@@ -121,6 +123,8 @@ class FakeDecisionDao : DecisionDao {
 
     override suspend fun decidedIds(): List<Long> = rows.keys.toList()
 
+    override suspend fun allDecisions(): List<DecisionRef> = rows.values.map { DecisionRef(it.mediaId, it.decision) }
+
     override suspend fun count(decision: Decision): Int = rows.values.count { it.decision == decision }
 
     override fun observe(decision: Decision): Flow<List<DecisionEntity>> = changes.map {
@@ -163,3 +167,32 @@ class FakeGallerySettings(columns: Int = DEFAULT_GRID_COLUMNS) : GallerySettings
             field = clampGridColumns(value)
         }
 }
+
+/** In-memory stand-in for the score table. */
+class FakePhotoScoreDao : PhotoScoreDao {
+    val rows = LinkedHashMap<Long, PhotoScoreEntity>()
+    var largestIdListSeen = 0
+        private set
+
+    override suspend fun scoresOf(ids: List<Long>): List<PhotoScoreEntity> {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        return ids.mapNotNull { rows[it] }
+    }
+
+    override suspend fun upsertAll(rows: List<PhotoScoreEntity>) {
+        rows.forEach { this.rows[it.mediaId] = it }
+    }
+}
+
+/** A photo taken at a real capture date, with the pixels and size that decide which shot of a burst is best. */
+fun burstPhoto(id: Long, takenMillis: Long, width: Int = 1200, height: Int = 900, sizeBytes: Long = id * 100) = MediaItem(
+    id = id,
+    dateTakenMillis = takenMillis,
+    sizeBytes = sizeBytes,
+    mimeType = "image/jpeg",
+    bucketName = "Camera",
+    relativePath = "DCIM/Camera/",
+    width = width,
+    height = height,
+    hasRealDateTaken = true,
+)

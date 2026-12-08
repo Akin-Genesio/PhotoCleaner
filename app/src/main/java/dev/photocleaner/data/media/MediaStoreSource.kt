@@ -49,6 +49,8 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             add(MediaStore.MediaColumns.MIME_TYPE)
             add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
             add(MediaStore.MediaColumns.RELATIVE_PATH)
+            add(MediaStore.MediaColumns.WIDTH)
+            add(MediaStore.MediaColumns.HEIGHT)
             if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
         }.toTypedArray()
 
@@ -60,6 +62,8 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
             val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
             val pathCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+            val widthCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+            val heightCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
             val durationCol = if (type == MediaType.VIDEO) cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
 
             buildList(cursor.count) {
@@ -77,6 +81,9 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                             relativePath = cursor.getString(pathCol),
                             type = type,
                             durationMillis = if (durationCol >= 0) cursor.getLong(durationCol) else 0,
+                            width = cursor.getInt(widthCol),
+                            height = cursor.getInt(heightCol),
+                            hasRealDateTaken = taken > 0,
                         ),
                     )
                 }

@@ -40,7 +40,7 @@ class ViewerViewModelTest {
 
     private fun viewModel(startId: Long) = ViewerViewModel(
         repository = MediaRepositoryImpl(source, dao, clock = { 7L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
-        filter = MediaFilter.All,
+        source = ViewerSource.Filter(MediaFilter.All),
         startId = startId,
     )
 
@@ -125,5 +125,28 @@ class ViewerViewModelTest {
 
         assertEquals(listOf(4L, 2L, 1L), vm.state.value.items.map { it.id })
         assertEquals(Decision.KEEP, vm.state.value.decisions[4L])
+    }
+
+    @Test
+    fun `a list of ids opens exactly those photos, in the order given`() {
+        val vm = ViewerViewModel(
+            repository = MediaRepositoryImpl(source, dao, clock = { 7L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
+            source = ViewerSource.Ids(listOf(2, 4, 1)),
+            startId = 4,
+        )
+
+        assertEquals(listOf(2L, 4L, 1L), vm.state.value.items.map { it.id })
+        assertEquals(1, vm.state.value.startIndex)
+    }
+
+    @Test
+    fun `an id that is no longer in the gallery is skipped`() {
+        val vm = ViewerViewModel(
+            repository = MediaRepositoryImpl(source, dao, computation = Dispatchers.Unconfined),
+            source = ViewerSource.Ids(listOf(3, 99, 1)),
+            startId = 1,
+        )
+
+        assertEquals(listOf(3L, 1L), vm.state.value.items.map { it.id })
     }
 }

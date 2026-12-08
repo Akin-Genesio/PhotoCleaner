@@ -166,12 +166,7 @@ private fun ViewerPage(
                 playback = playback,
             )
         } else {
-            AsyncImage(
-                model = request,
-                contentDescription = description,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize(),
-            )
+            ZoomableImage(model = request, contentDescription = description)
         }
     }
 }
