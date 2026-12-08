@@ -64,6 +64,7 @@ import dev.photocleaner.platform.uri
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.LoadingState
 import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.TrashShortcut
 import dev.photocleaner.ui.common.title
 import kotlinx.coroutines.launch
 
@@ -75,6 +76,7 @@ import kotlinx.coroutines.launch
  * @param filter sets the title, the queue and "X of Y reviewed".
  * @param access reloads the gallery when it changes, e.g. the user upgrades from partial to full access.
  * @param onOpenViewer a grid cell was tapped.
+ * @param trashCount items in the trash, shown on the shortcut that opens it (hidden while grid items are ticked).
  */
 @Composable
 fun ReviewScreen(
@@ -84,6 +86,8 @@ fun ReviewScreen(
     viewModel: ReviewViewModel,
     galleryViewModel: GalleryViewModel,
     onOpenViewer: (MediaItem) -> Unit,
+    trashCount: Int,
+    onOpenTrash: () -> Unit,
 ) {
     // Every opening starts in Selection; the mode is only remembered through rotation.
     var mode by rememberSaveable { mutableStateOf(ReviewMode.Selection) }
@@ -127,7 +131,10 @@ fun ReviewScreen(
                 }
             }
         }
-        ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp))
+        Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.align(Alignment.Center))
+            if (!selecting) TrashShortcut(trashCount, onOpenTrash, Modifier.align(Alignment.CenterEnd))
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
                 ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, onBack)
@@ -141,33 +148,32 @@ fun ReviewScreen(
                     onUndo = galleryViewModel::undoLast,
                     onMessageShown = galleryViewModel::messageShown,
                     onRetry = galleryViewModel::load,
+                    onColumns = galleryViewModel::setColumns,
                 )
             }
         }
     }
 }
 
-/** The two modes as a centred two-button switch; the current one is marked. */
+/** The two modes as a two-button switch; the current one is marked. */
 @Composable
 private fun ModeToggle(mode: ReviewMode, onChange: (ReviewMode) -> Unit, modifier: Modifier = Modifier) {
     val modes = ReviewMode.entries
-    Box(modifier, contentAlignment = Alignment.Center) {
-        SingleChoiceSegmentedButtonRow {
-            modes.forEachIndexed { index, option ->
-                SegmentedButton(
-                    selected = mode == option,
-                    onClick = { onChange(option) },
-                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                ) {
-                    Text(
-                        stringResource(
-                            when (option) {
-                                ReviewMode.Selection -> R.string.mode_selection
-                                ReviewMode.Gallery -> R.string.mode_gallery
-                            },
-                        ),
-                    )
-                }
+    SingleChoiceSegmentedButtonRow(modifier) {
+        modes.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = mode == option,
+                onClick = { onChange(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+            ) {
+                Text(
+                    stringResource(
+                        when (option) {
+                            ReviewMode.Selection -> R.string.mode_selection
+                            ReviewMode.Gallery -> R.string.mode_gallery
+                        },
+                    ),
+                )
             }
         }
     }

@@ -8,6 +8,10 @@ import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MonthSection
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.sectionsByMonth
+import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
+import dev.photocleaner.domain.repository.GallerySettings
+import dev.photocleaner.domain.repository.MAX_GRID_COLUMNS
+import dev.photocleaner.domain.repository.MIN_GRID_COLUMNS
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.write.SelectionState
 import kotlinx.coroutines.CancellationException
@@ -46,6 +50,8 @@ data class GalleryUiState(
     /** Kept and trashed over all sessions and filters, like the counters of the swipe mode. */
     val kept: Int = 0,
     val trashed: Int = 0,
+    /** Columns of the grid; the user changes it by pinching, and it is remembered. */
+    val columns: Int = DEFAULT_GRID_COLUMNS,
     val message: GalleryMessage? = null,
 ) {
     val selecting: Boolean get() = selected.isNotEmpty()
@@ -57,6 +63,7 @@ data class GalleryUiState(
  *
  * Call [load] whenever the grid is shown, so it reflects what changed in the swipe mode.
  *
+ * @param settings where the zoom level of the grid is remembered between openings.
  * @param writeScope where decisions are saved. It should outlive this ViewModel, which is discarded as
  *   soon as the user leaves the screen; defaults to the ViewModel's own scope for tests.
  * @param computation where grouping thousands of items by month runs.
@@ -64,6 +71,7 @@ data class GalleryUiState(
 class GalleryViewModel(
     private val repository: MediaRepository,
     private val filter: MediaFilter,
+    private val settings: GallerySettings,
     writeScope: CoroutineScope? = null,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
@@ -82,6 +90,7 @@ class GalleryViewModel(
     private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
     private val selection = SelectionState()
     private val message = MutableStateFlow<GalleryMessage?>(null)
+    private val columns = MutableStateFlow(settings.columns)
 
     /** What the latest bulk decision replaced, for [undoLast]. */
     private var lastBatch: List<PreviousDecision> = emptyList()
@@ -91,14 +100,15 @@ class GalleryViewModel(
         repository.observeDecisions(),
         selection.selected,
         message,
-    ) { load, decisions, picked, msg ->
+        columns,
+    ) { load, decisions, picked, msg, cols ->
         val kept = decisions.values.count { it == Decision.KEEP }
         val trashed = decisions.values.count { it == Decision.TRASH }
         // What is in the trash does not show in the grid: sending an item there makes it leave, and undoing brings it back.
         val inTrash = decisions.filterValues { it == Decision.TRASH }.keys
         when (load) {
-            Loaded.Loading -> GalleryUiState(loading = true, decisions = decisions, kept = kept, trashed = trashed, message = msg)
-            Loaded.Failed -> GalleryUiState(loading = false, error = true, decisions = decisions, kept = kept, trashed = trashed, message = msg)
+            Loaded.Loading -> GalleryUiState(loading = true, decisions = decisions, kept = kept, trashed = trashed, columns = cols, message = msg)
+            Loaded.Failed -> GalleryUiState(loading = false, error = true, decisions = decisions, kept = kept, trashed = trashed, columns = cols, message = msg)
             is Loaded.Ready -> GalleryUiState(
                 loading = false,
                 items = if (inTrash.isEmpty()) load.items else load.items.filter { it.id !in inTrash },
@@ -111,6 +121,7 @@ class GalleryViewModel(
                 selected = SelectionState.within(picked, load.ids).filterTo(HashSet()) { it !in inTrash },
                 kept = kept,
                 trashed = trashed,
+                columns = cols,
                 message = msg,
             )
         }
@@ -133,6 +144,13 @@ class GalleryViewModel(
     }
 
     fun toggle(id: Long) = selection.toggle(id)
+
+    /** Zooms the grid to [count] columns (kept within the allowed range) and remembers it. */
+    fun setColumns(count: Int) {
+        val clamped = count.coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
+        settings.columns = clamped
+        columns.value = clamped
+    }
 
     /** Ticks everything the grid shows (not what is in the trash). */
     fun selectAll() {

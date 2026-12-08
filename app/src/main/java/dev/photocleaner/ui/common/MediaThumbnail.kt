@@ -43,6 +43,7 @@ import dev.photocleaner.ui.theme.KeepGreen
  * - While [selecting], a tap ticks or unticks the cell and it is announced as a checkbox.
  * - Otherwise a tap runs [onClick] (opening the item) and a long press runs [onLongClick] (starting a selection).
  *
+ * @param sizePx the side to decode the picture at; grids with bigger cells ask for more.
  * @param decision what the user already decided about the item; kept items carry a green ✓ so they read as reviewed.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -58,12 +59,13 @@ fun SelectableThumbnail(
     onLongClick: (() -> Unit)? = null,
     decision: Decision? = null,
     durationMillis: Long = 0,
+    sizePx: Int = 300,
 ) {
     val context = LocalContext.current
-    val request = remember(type, id) {
+    val request = remember(type, id, sizePx) {
         ImageRequest.Builder(context)
             .data(mediaUri(type, id))
-            .size(300)
+            .size(sizePx)
             .crossfade(false)
             .build()
     }

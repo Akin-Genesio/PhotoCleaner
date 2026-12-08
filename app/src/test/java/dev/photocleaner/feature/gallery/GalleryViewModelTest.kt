@@ -6,6 +6,7 @@ import dev.photocleaner.domain.model.Category
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.testing.FakeDecisionDao
+import dev.photocleaner.testing.FakeGallerySettings
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.video
@@ -48,9 +49,12 @@ class GalleryViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val settings = FakeGallerySettings()
+
     private fun viewModel(filter: MediaFilter = MediaFilter.All) = GalleryViewModel(
         repository = MediaRepositoryImpl(source, dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
         filter = filter,
+        settings = settings,
         zone = { ZoneOffset.UTC },
         computation = Dispatchers.Unconfined,
     )
@@ -329,5 +333,46 @@ class GalleryViewModelTest {
         vm.load()
 
         assertEquals(4, vm.state.value.sections.single().items.size)
+    }
+
+    @Test
+    fun `the grid opens with the saved number of columns`() {
+        settings.columns = 5
+
+        assertEquals(5, viewModel().state.value.columns)
+    }
+
+    @Test
+    fun `zooming changes the columns and remembers them`() {
+        val vm = viewModel()
+
+        vm.setColumns(2)
+
+        assertEquals(2, vm.state.value.columns)
+        assertEquals(2, settings.columns)
+    }
+
+    @Test
+    fun `columns stay within the allowed range`() {
+        val vm = viewModel()
+
+        vm.setColumns(1)
+        assertEquals(2, vm.state.value.columns)
+
+        vm.setColumns(99)
+        assertEquals(7, vm.state.value.columns)
+        assertEquals(7, settings.columns)
+    }
+
+    @Test
+    fun `zooming does not disturb the loaded items or the selection`() {
+        val vm = viewModel()
+        vm.load()
+        vm.toggle(2)
+
+        vm.setColumns(6)
+
+        assertEquals(5, vm.state.value.items.size)
+        assertEquals(setOf(2L), vm.state.value.selected)
     }
 }

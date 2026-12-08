@@ -4,8 +4,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -15,6 +17,7 @@ import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.feature.gallery.ViewerScreen
 import dev.photocleaner.feature.home.HomeScreen
+import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
@@ -79,6 +82,8 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             arguments = listOf(navArgument(REVIEW_ARG) { type = NavType.StringType }),
         ) { entry ->
             val filter = mediaFilterFromRoute(entry.arguments?.getString(REVIEW_ARG))
+            val trashBadge: TrashBadgeViewModel = viewModel(factory = trashBadgeViewModelFactory)
+            val trashCount by trashBadge.count.collectAsStateWithLifecycle()
             ReviewScreen(
                 access = access,
                 filter = filter,
@@ -86,6 +91,8 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
                 galleryViewModel = viewModel(factory = remember(filter) { galleryViewModelFactory(filter) }),
                 onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
+                trashCount = trashCount,
+                onOpenTrash = { navController.navigate(TRASH) },
             )
         }
         composable(

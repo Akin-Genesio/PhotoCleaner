@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import dev.photocleaner.data.MediaRepositoryImpl
+import dev.photocleaner.data.SharedPreferencesGallerySettings
 import dev.photocleaner.data.TrashRepositoryImpl
+import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
@@ -40,4 +42,6 @@ class AppContainer(context: Context) {
     val mediaRepository: MediaRepository = MediaRepositoryImpl(source = mediaSource, decisions = decisions)
 
     val trashRepository: TrashRepository = TrashRepositoryImpl(source = mediaSource, decisions = decisions)
+
+    val gallerySettings: GallerySettings = SharedPreferencesGallerySettings(context)
 }

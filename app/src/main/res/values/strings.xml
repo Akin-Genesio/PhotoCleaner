@@ -110,7 +110,7 @@
         <item quantity="other">%1$s selecionados</item>
     </plurals>
     <string name="gallery_select_all">Selecionar tudo</string>
-    <string name="gallery_action_trash">Enviar para a lixeira</string>
+    <string name="gallery_action_trash">Excluir</string>
     <string name="gallery_action_keep">Manter</string>
     <plurals name="gallery_msg_trashed">
         <item quantity="one">%1$s item enviado para a lixeira</item>

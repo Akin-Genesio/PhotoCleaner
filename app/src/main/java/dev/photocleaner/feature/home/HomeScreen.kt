@@ -15,13 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +41,7 @@ import dev.photocleaner.ui.common.label
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.stats.StatsUiState
+import dev.photocleaner.ui.common.TrashShortcut
 import dev.photocleaner.ui.common.title
 
 /** First screen: the user picks what to review, or opens the trash. */
@@ -100,7 +97,7 @@ private fun HomeContent(
                         style = MaterialTheme.typography.headlineMedium,
                     )
                 }
-                TrashButton(count = trashCount, onClick = onOpenTrash)
+                TrashShortcut(count = trashCount, onClick = onOpenTrash)
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -139,23 +136,6 @@ private fun HomeContent(
         }
         // Empty in release builds.
         item { DebugTools(Modifier.padding(top = 16.dp)) }
-    }
-}
-
-/** Opens the trash; the badge shows how many photos are in it. */
-@Composable
-private fun TrashButton(count: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        BadgedBox(
-            badge = {
-                if (count > 0) Badge { Text(if (count > 999) "999+" else count.toString()) }
-            },
-        ) {
-            Icon(
-                imageVector = Icons.Default.Delete,
-                contentDescription = pluralStringResource(R.plurals.trash_button_description, count, count),
-            )
-        }
     }
 }
 

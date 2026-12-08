@@ -44,7 +44,7 @@ internal fun trashViewModelFactory(canPrune: Boolean): ViewModelProvider.Factory
 internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        GalleryViewModel(container.mediaRepository, filter, container.applicationScope)
+        GalleryViewModel(container.mediaRepository, filter, container.gallerySettings, container.applicationScope)
     }
 }
 
