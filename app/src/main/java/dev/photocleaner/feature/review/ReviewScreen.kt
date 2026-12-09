@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import dev.photocleaner.feature.albums.text
 import dev.photocleaner.feature.albums.AlbumsViewModel
 import dev.photocleaner.feature.albums.rememberAddToAlbum
+import dev.photocleaner.platform.rememberShare
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.DropdownMenuItem
@@ -339,6 +340,7 @@ private fun ReviewContent(
         }
 
         // Adding to an album also keeps the item and moves on, with the same flight as the keep button.
+        val share = rememberShare()
         val openAlbumSheet = rememberAddToAlbum(albumsViewModel, items = { listOf(state.current) }) { commit(SwipeDirection.Right) }
         ReviewActions(
             canUndo = state.canUndo,
@@ -346,6 +348,7 @@ private fun ReviewContent(
             favorite = favorite,
             // Adding a favourite also keeps the item and moves on, with the same flight as the keep button.
             onAlbum = openAlbumSheet,
+            onShare = { share(listOf(state.current)) },
             onFavorite = {
                 onToggleFavorite()
                 if (!favorite) commit(SwipeDirection.Right)

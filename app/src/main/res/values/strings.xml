@@ -222,6 +222,10 @@
     <string name="album_action_remove">Tirar do álbum</string>
     <string name="album_action_cover">Capa do álbum</string>
     <string name="action_more">Mais ações</string>
+    <string name="share_action">Compartilhar</string>
+    <string name="share_chooser_title">Compartilhar com</string>
+    <string name="share_no_app">Nenhum app pode receber isso</string>
+    <string name="share_limit">Compartilhe até %1$s por vez: os primeiros foram enviados</string>
     <string name="album_review_add">Adicionar a álbum</string>
     <string name="album_sheet_title">Adicionar a álbum</string>
     <string name="album_new">Novo álbum</string>

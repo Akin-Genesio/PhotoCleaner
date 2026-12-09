@@ -7,6 +7,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ internal fun ReviewActions(
     favorite: Boolean,
     onFavorite: () -> Unit,
     onAlbum: () -> Unit,
+    onShare: () -> Unit,
     onTrash: () -> Unit,
     onUndo: () -> Unit,
     onKeep: () -> Unit,
@@ -45,6 +47,13 @@ internal fun ReviewActions(
         // The small buttons above the three decisions: favourite, and add to an album.
         Row {
             FavoriteButton(favorite = favorite, enabled = !busy, onClick = onFavorite)
+            IconButton(onClick = onShare, enabled = !busy) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = stringResource(R.string.share_action),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             IconButton(onClick = onAlbum, enabled = !busy) {
                 Icon(
                     imageVector = Icons.Default.Add,

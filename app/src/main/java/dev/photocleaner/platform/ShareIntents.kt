@@ -1,0 +1,48 @@
+package dev.photocleaner.platform
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import dev.photocleaner.R
+import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.shareMimeType
+import dev.photocleaner.domain.model.shareable
+
+/**
+ * The intent that offers [items] (at most the shareable number) to other apps. The files stay where they are: the
+ * receiving app is granted read access to each gallery address, so nothing is copied and no permission is needed.
+ */
+fun shareIntent(items: List<MediaItem>): Intent {
+    val chosen = shareable(items)
+    val uris = ArrayList(chosen.map { it.uri })
+    val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
+        type = shareMimeType(chosen)
+        if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris.single()) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        clipData = ClipData.newRawUri(null, uris.first()).also { clip -> uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) } }
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    return send
+}
+
+/** Opens the system share sheet for [items]; nothing happens for an empty list, a toast says when no app can take them. */
+fun Context.share(items: List<MediaItem>) {
+    if (items.isEmpty()) return
+    val chooser = Intent.createChooser(shareIntent(items), getString(R.string.share_chooser_title))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        startActivity(chooser)
+    } catch (e: android.content.ActivityNotFoundException) {
+        Toast.makeText(this, R.string.share_no_app, Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** The share action for a screen: call it with the items to share. */
+@Composable
+fun rememberShare(): (List<MediaItem>) -> Unit {
+    val context = LocalContext.current
+    return remember(context) { { items -> context.share(items) } }
+}
