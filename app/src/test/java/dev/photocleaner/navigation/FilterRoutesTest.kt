@@ -42,4 +42,10 @@ class FilterRoutesTest {
             Category.entries.map { it.name.lowercase() },
         )
     }
+
+    @Test
+    fun `the favourites round trip through the route`() {
+        assertEquals("favorites", MediaFilter.Favorites.toRouteArg())
+        assertEquals(MediaFilter.Favorites, mediaFilterFromRoute("favorites"))
+    }
 }

@@ -89,8 +89,8 @@ fun ReviewScreen(
     trashCount: Int,
     onOpenTrash: () -> Unit,
 ) {
-    // Every opening starts in Selection; the mode is only remembered through rotation.
-    var mode by rememberSaveable { mutableStateOf(ReviewMode.Selection) }
+    // Every opening starts in the choice's default mode; the mode is only remembered through rotation.
+    var mode by rememberSaveable { mutableStateOf(defaultReviewMode(filter)) }
     // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
     LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -166,6 +166,7 @@ private fun ModeToggle(mode: ReviewMode, onChange: (ReviewMode) -> Unit, modifie
 /** The swipe review: loading, empty, error, done and the card stack. */
 @Composable
 private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: ReviewViewModel, onBack: () -> Unit) {
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     when (val s = state) {
         ReviewUiState.Loading -> LoadingState()
         ReviewUiState.Empty -> Message(
@@ -193,6 +194,8 @@ private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: Re
         is ReviewUiState.Reviewing -> ReviewContent(
             state = s,
             saveFailed = saveFailed,
+            favorite = s.current.id in favorites,
+            onToggleFavorite = viewModel::toggleFavorite,
             onKeep = viewModel::keep,
             onTrash = viewModel::trash,
             onUndo = viewModel::undo,
@@ -204,6 +207,8 @@ private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: Re
 private fun ReviewContent(
     state: ReviewUiState.Reviewing,
     saveFailed: Boolean,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
     onKeep: () -> Unit,
     onTrash: () -> Unit,
     onUndo: () -> Unit,
@@ -292,6 +297,12 @@ private fun ReviewContent(
         ReviewActions(
             canUndo = state.canUndo,
             busy = swipe.isBusy,
+            favorite = favorite,
+            // Adding a favourite also keeps the item and moves on, with the same flight as the keep button.
+            onFavorite = {
+                onToggleFavorite()
+                if (!favorite) commit(SwipeDirection.Right)
+            },
             onTrash = { commit(SwipeDirection.Left) },
             onUndo = onUndo,
             onKeep = { commit(SwipeDirection.Right) },

@@ -8,15 +8,19 @@ import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MonthSection
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.sectionsByMonth
+import dev.photocleaner.domain.model.onlyFavorites
 import dev.photocleaner.domain.model.shownInGallery
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.util.launchCatching
 import dev.photocleaner.domain.write.SelectionState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,9 +77,13 @@ class GalleryViewModel(
     writeScope: CoroutineScope? = null,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
+    private val favoriteRepository: FavoriteRepository = NoFavorites,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
+
+    /** The ids marked as favourites, for the hearts on the cells. */
+    val favorites: StateFlow<Set<Long>> get() = favoriteRepository.favorites
 
     private sealed interface Loaded {
         data object Loading : Loaded
@@ -93,7 +101,7 @@ class GalleryViewModel(
     /** What the latest bulk decision replaced, for [undoLast]. */
     private var lastBatch: List<PreviousDecision> = emptyList()
 
-    val state: StateFlow<GalleryUiState> = combine(
+    private val shown: Flow<GalleryUiState> = combine(
         loaded,
         repository.observeDecisions(),
         selection.selected,
@@ -117,6 +125,19 @@ class GalleryViewModel(
                 columns = cols,
                 message = msg,
             )
+        }
+    }
+
+    val state: StateFlow<GalleryUiState> = combine(shown, favoriteRepository.favorites) { s, marked ->
+        // The Favoritas grid follows the favourites live: an item taken out of them leaves, like one sent to the trash.
+        if (filter == MediaFilter.Favorites) {
+            s.copy(
+                items = s.items.onlyFavorites(marked),
+                sections = s.sections.onlyFavorites(marked),
+                selected = s.selected.filterTo(HashSet()) { it in marked },
+            )
+        } else {
+            s
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GalleryUiState())
 
@@ -146,6 +167,17 @@ class GalleryViewModel(
     fun clearSelection() = selection.clear()
 
     fun trashSelected() = decideSelected(Decision.TRASH)
+
+    /** The heart of the selection: takes them all out of the favourites when they all are one, otherwise adds them. */
+    fun favoriteSelected() {
+        val ready = loaded.value as? Loaded.Ready ?: return
+        val picked = selection.selected.value
+        val items = ready.items.filter { it.id in picked }
+        if (items.isEmpty()) return
+        val marked = favoriteRepository.favorites.value
+        favoriteRepository.set(items, favorite = !items.all { it.id in marked })
+        selection.clear()
+    }
 
     fun keepSelected() = decideSelected(Decision.KEEP)
 

@@ -67,9 +67,14 @@ sealed interface MediaFilter {
     data class InCategory(val category: Category) : MediaFilter
     data class Month(val month: YearMonth) : MediaFilter
 
-    fun matches(item: MediaItem, zone: ZoneId): Boolean = when (this) {
+    /** Everything the system marks as a favourite, wherever the file is: it gathers, it does not hold anything. */
+    data object Favorites : MediaFilter
+
+    /** @param favorites the ids marked as favourites, which only [Favorites] looks at. */
+    fun matches(item: MediaItem, zone: ZoneId, favorites: Set<Long> = emptySet()): Boolean = when (this) {
         All -> true
         is InCategory -> category.matches(item)
         is Month -> item.yearMonth(zone) == month
+        Favorites -> item.id in favorites
     }
 }

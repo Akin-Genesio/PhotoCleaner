@@ -6,7 +6,9 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.shownInGallery
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.util.launchCatching
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,9 +50,13 @@ class ViewerViewModel(
     private val source: ViewerSource,
     private val startId: Long,
     writeScope: CoroutineScope? = null,
+    private val favoriteRepository: FavoriteRepository = NoFavorites,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
+
+    /** The ids marked as favourites, for the heart of the page on screen. */
+    val favorites: StateFlow<Set<Long>> get() = favoriteRepository.favorites
 
     private class Loaded(val items: List<MediaItem>)
 
@@ -98,6 +104,11 @@ class ViewerViewModel(
     fun trash(item: MediaItem) = decide(item, Decision.TRASH)
 
     fun keep(item: MediaItem) = decide(item, Decision.KEEP)
+
+    /** The heart: adds [item] to the favourites, or takes it out when it already is one. It decides nothing. */
+    fun toggleFavorite(item: MediaItem) {
+        favoriteRepository.set(listOf(item), favorite = item.id !in favoriteRepository.favorites.value)
+    }
 
     private fun decide(item: MediaItem, decision: Decision) {
         writeScope.launchCatching(onError = { saveFailed.value = true }) {

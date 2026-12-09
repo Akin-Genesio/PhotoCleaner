@@ -29,6 +29,8 @@ data class GalleryStats(
     val similarGeneral: GeneralSimilarStat = GeneralSimilarStat(0, 0, SimilarStat(0, 0)),
     /** Items the user marked as kept and that are still in the gallery, for the "reviewed items" button. */
     val kept: Int = 0,
+    /** The favourites still in the gallery, for the "Favoritas" button. */
+    val favorites: Stat = Stat(0, 0),
 )
 
 /**
@@ -39,9 +41,11 @@ data class GeneralSimilarStat(val candidates: Int, val analyzed: Int, val groups
     val complete: Boolean get() = candidates > 0 && analyzed >= candidates
 }
 
-fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId): GalleryStats {
+fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId, favorites: Set<Long> = emptySet()): GalleryStats {
     var total = 0
     var pending = 0
+    var favoriteTotal = 0
+    var favoritePending = 0
     val byCategory = EnumMap<Category, IntArray>(Category::class.java)
     val byMonth = HashMap<YearMonth, IntArray>()
 
@@ -49,12 +53,17 @@ fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: Zon
         val isPending = item.id !in decidedIds
         total++
         if (isPending) pending++
+        if (item.id in favorites) {
+            favoriteTotal++
+            if (isPending) favoritePending++
+        }
         for (category in categoriesOf(item)) byCategory.getOrPut(category) { IntArray(2) }.count(isPending)
         byMonth.getOrPut(item.yearMonth(zone)) { IntArray(2) }.count(isPending)
     }
 
     return GalleryStats(
         all = Stat(total, pending),
+        favorites = Stat(favoriteTotal, favoritePending),
         categories = byCategory.entries.associate { (category, counts) -> category to Stat(counts[0], counts[1]) },
         months = byMonth.map { (month, counts) -> MonthStat(month, counts[0], counts[1]) }
             .sortedByDescending { it.month },

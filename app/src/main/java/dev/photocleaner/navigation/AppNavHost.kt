@@ -16,6 +16,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.SimilarKind
+import dev.photocleaner.feature.favorites.FavoriteWritesViewModel
 import dev.photocleaner.feature.gallery.ViewerScreen
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.home.HomeScreen
@@ -23,9 +24,12 @@ import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
+import dev.photocleaner.feature.settings.AccessViewModel
+import dev.photocleaner.feature.settings.SettingsScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
+import dev.photocleaner.platform.WriteRequestEffect
 
 private const val HOME = "home"
 private const val MONTHS = "months"
@@ -37,6 +41,7 @@ private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
 private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val REVIEWED = "reviewed"
+private const val SETTINGS = "settings"
 private const val GROUP_IDS_ARG = "ids"
 private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
 
@@ -54,6 +59,9 @@ private fun groupViewerRoute(ids: List<Long>, startId: Long) = "group-viewer/${i
 @Composable
 fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
+    // The one place that shows the system's confirmation for a favourite marked on any screen.
+    val favoriteWrites: FavoriteWritesViewModel = viewModel(factory = favoriteWritesViewModelFactory)
+    WriteRequestEffect(favoriteWrites.writes, onFailed = favoriteWrites::onFailed, onResult = favoriteWrites::onResult)
     // The default cross-fade is slow enough to feel like lag; keep it short.
     val fastFade = tween<Float>(durationMillis = 180)
 
@@ -72,14 +80,19 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onOpenMonths = { navController.navigate(MONTHS) },
                 onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
                 onOpenReviewed = { navController.navigate(REVIEWED) },
+                onOpenSettings = { navController.navigate(SETTINGS) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
+                access = viewModel(factory = accessViewModelFactory),
             )
         }
         composable(TRASH) {
+            val accessSettings: AccessViewModel = viewModel(factory = accessViewModelFactory)
             TrashScreen(
                 access = access,
+                // With the media-management access the system no longer asks before a deletion, so the app does.
+                needsDeleteConfirmation = accessSettings::grantedNow,
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) }),
             )
@@ -121,6 +134,12 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             ViewerScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
+            )
+        }
+        composable(SETTINGS) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = accessViewModelFactory),
             )
         }
         composable(REVIEWED) {

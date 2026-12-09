@@ -290,4 +290,37 @@ class MediaRepositoryTest {
 
         assertEquals(SimilarStat(groups = 1, photos = 2), repository.loadStats().similarCamera)
     }
+
+    @Test
+    fun `the favourites filter lists the favourites wherever they are, and the stats count them`() = runBlocking {
+        val gallery = listOf(photo(1, "DCIM/Camera/"), photo(2, "Pictures/PhotoCleaner/Viagem/"), photo(3, "DCIM/Camera/"), photo(4, "Download/"))
+        val source = FakeMediaSource(gallery).apply { favorites = setOf(1L, 2L, 99L) } // 99 is no longer in the gallery
+        dao.upsert(decision(1, Decision.KEEP))
+        val repository = MediaRepositoryImpl(
+            source, dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined, favorites = FavoriteRepositoryImpl(source),
+        )
+
+        assertEquals(listOf(1L, 2L), repository.loadAll(MediaFilter.Favorites).map { it.id })
+        assertEquals(listOf(2L), repository.loadQueue(MediaFilter.Favorites).pending.map { it.id })
+        assertEquals(Stat(total = 2, pending = 1), repository.loadStats().favorites)
+    }
+
+    @Test
+    fun `a favourite in the trash is not counted among the pending ones, but is still a favourite of the gallery`() = runBlocking {
+        val source = FakeMediaSource(listOf(photo(1, "DCIM/Camera/"), photo(2, "DCIM/Camera/"))).apply { favorites = setOf(1L, 2L) }
+        dao.upsert(decision(2, Decision.TRASH))
+        val repository = MediaRepositoryImpl(
+            source, dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined, favorites = FavoriteRepositoryImpl(source),
+        )
+
+        assertEquals(1, repository.loadQueue(MediaFilter.Favorites).pending.size)
+    }
+
+    @Test
+    fun `without a favourite repository there are no favourites`() = runBlocking {
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2)), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+
+        assertEquals(Stat(0, 0), repository.loadStats().favorites)
+        assertEquals(emptyList<Long>(), repository.loadAll(MediaFilter.Favorites).map { it.id })
+    }
 }

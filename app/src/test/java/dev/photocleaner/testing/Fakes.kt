@@ -1,6 +1,9 @@
 package dev.photocleaner.testing
 
 import dev.photocleaner.data.db.DecisionDao
+import kotlinx.coroutines.runBlocking
+import dev.photocleaner.domain.repository.MediaAccessSettings
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.data.db.DecisionRef
 import dev.photocleaner.data.db.PhotoHashDao
@@ -63,6 +66,11 @@ class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
         failWith?.let { throw it }
         return items
     }
+
+    /** The ids the fake system marks as favourites; only the ones in [items] are reported. */
+    var favorites: Set<Long> = emptySet()
+
+    override suspend fun favoriteIds(): Set<Long> = items.mapNotNullTo(HashSet()) { it.id.takeIf { id -> id in favorites } }
 
     override suspend fun existingIds(ids: Collection<Long>): Set<Long> {
         existingIdsFailure?.let { throw it }
@@ -200,6 +208,14 @@ class FakePhotoHashDao : PhotoHashDao {
         rows.forEach { this.rows[it.mediaId] = it }
     }
 }
+
+/** Plays the system's answer to a favourite request: it now marks (or no longer marks) [ids], and the dialog is allowed. */
+fun FavoriteRepository.confirm(source: FakeMediaSource, vararg ids: Long, favorite: Boolean = true) = runBlocking {
+    source.favorites = if (favorite) source.favorites + ids.toSet() else source.favorites - ids.toSet()
+    onWriteResult(allowed = true)
+}
+
+class FakeMediaAccessSettings(override var promptAnswered: Boolean = false) : MediaAccessSettings
 
 /** A photo taken at a real capture date, with the pixels and size that decide which shot of a burst is best. */
 fun burstPhoto(id: Long, takenMillis: Long, width: Int = 1200, height: Int = 900, sizeBytes: Long = id * 100) = MediaItem(

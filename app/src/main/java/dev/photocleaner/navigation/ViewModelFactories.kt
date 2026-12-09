@@ -9,11 +9,15 @@ import dev.photocleaner.AppContainer
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.SimilarKind
+import dev.photocleaner.feature.favorites.FavoriteWritesViewModel
 import dev.photocleaner.feature.gallery.GalleryViewModel
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.review.ReviewViewModel
+import dev.photocleaner.feature.settings.AccessViewModel
+import dev.photocleaner.platform.canManageMedia
+import dev.photocleaner.platform.manageMediaAvailable
 import dev.photocleaner.feature.reviewed.ReviewedViewModel
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
@@ -37,7 +41,7 @@ internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFa
 internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ReviewViewModel(container.mediaRepository, filter, container.applicationScope)
+        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository)
     }
 }
 
@@ -48,24 +52,35 @@ internal fun trashViewModelFactory(canPrune: Boolean): ViewModelProvider.Factory
 internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        GalleryViewModel(container.mediaRepository, filter, container.gallerySettings, container.applicationScope)
+        GalleryViewModel(container.mediaRepository, filter, container.gallerySettings, container.applicationScope, favoriteRepository = container.favoriteRepository)
     }
 }
 
 internal fun viewerViewModelFactory(source: ViewerSource, startId: Long): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ViewerViewModel(container.mediaRepository, source, startId, container.applicationScope)
+        ViewerViewModel(container.mediaRepository, source, startId, container.applicationScope, container.favoriteRepository)
     }
 }
 
 internal fun similarViewModelFactory(kind: SimilarKind): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        SimilarViewModel(container.mediaRepository, container.photoAnalysisRepository, kind, container.applicationScope)
+        SimilarViewModel(container.mediaRepository, container.photoAnalysisRepository, kind, container.applicationScope, favoriteRepository = container.favoriteRepository)
     }
 }
 
 internal val reviewedViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { ReviewedViewModel(container().mediaRepository, container().applicationScope) }
+}
+
+internal val favoriteWritesViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer { FavoriteWritesViewModel(container().favoriteRepository) }
+}
+
+internal val accessViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val app = this[APPLICATION_KEY] as PhotoCleanerApp
+        AccessViewModel(app.container.mediaAccessSettings, available = manageMediaAvailable, isGranted = { canManageMedia(app) })
+    }
 }

@@ -2,6 +2,8 @@ package dev.photocleaner.data
 
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
+import dev.photocleaner.domain.repository.FavoriteRepository
+import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.repository.MediaQueue
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.repository.MediaSource
@@ -44,16 +46,25 @@ class MediaRepositoryImpl(
     private val computation: CoroutineDispatcher = Dispatchers.Default,
     /** The hashes already worked out for these photos (see [PhotoAnalysisRepository.cachedHashesOf]); none by default. */
     private val cachedHashes: suspend (List<MediaItem>) -> Map<Long, PerceptualHash> = { emptyMap() },
+    private val favorites: FavoriteRepository = NoFavorites,
 ) : MediaRepository {
+
+    /** The favourites as the system has them right now; read on every load, since other apps can change them. */
+    private suspend fun currentFavorites(): Set<Long> {
+        favorites.refresh()
+        return favorites.favorites.value
+    }
+
 
     override suspend fun loadQueue(filter: MediaFilter): MediaQueue {
         val zone = zone()
         val items = source.loadMedia()
+        val marked = currentFavorites()
         val decided = decisions.decidedIds()
         val kept = decisions.count(Decision.KEEP)
         val trashed = decisions.count(Decision.TRASH)
         return withContext(computation) {
-            val inFilter = items.filter { filter.matches(it, zone) }
+            val inFilter = items.filter { filter.matches(it, zone, marked) }
             val decidedSet = decided.toHashSet()
             MediaQueue(
                 pending = inFilter.filter { it.id !in decidedSet },
@@ -69,10 +80,11 @@ class MediaRepositoryImpl(
         val zone = zone()
         val items = source.loadMedia()
         val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
+        val marked = currentFavorites()
         // Only what was analysed before is read: the home must never start the long analysis.
         val hashes = cachedHashes(generalCandidates(items, decided))
         return withContext(computation) {
-            computeGalleryStats(items, decided.keys, zone).copy(
+            computeGalleryStats(items, decided.keys, zone, marked).copy(
                 similarCamera = findSimilarGroups(items, decided).stat(),
                 similarGeneral = generalSimilarStat(items, decided, hashes),
                 kept = items.count { decided[it.id] == Decision.KEEP },
@@ -93,7 +105,8 @@ class MediaRepositoryImpl(
     override suspend fun loadAll(filter: MediaFilter): List<MediaItem> {
         val zone = zone()
         val items = source.loadMedia()
-        return withContext(computation) { items.filter { filter.matches(it, zone) } }
+        val marked = currentFavorites()
+        return withContext(computation) { items.filter { filter.matches(it, zone, marked) } }
     }
 
     override fun observeDecisions(): Flow<Map<Long, Decision>> =

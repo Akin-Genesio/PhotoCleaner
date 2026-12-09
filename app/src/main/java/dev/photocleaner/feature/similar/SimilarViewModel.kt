@@ -16,7 +16,9 @@ import dev.photocleaner.domain.model.bestOf
 import dev.photocleaner.domain.model.findSimilarGroups
 import dev.photocleaner.domain.model.groupsByDay
 import dev.photocleaner.domain.model.markableInGroup
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.repository.PhotoAnalysisRepository
 import dev.photocleaner.domain.util.launchCatching
 import kotlinx.coroutines.CoroutineDispatcher
@@ -106,9 +108,13 @@ class SimilarViewModel(
     writeScope: CoroutineScope? = null,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
+    private val favoriteRepository: FavoriteRepository = NoFavorites,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
+
+    /** The ids marked as favourites, for the heart on each photo. */
+    val favorites: StateFlow<Set<Long>> get() = favoriteRepository.favorites
 
     /** The phase, with the groups found once it is [SimilarPhase.Ready]. */
     private class Source(val phase: SimilarPhase, val groups: List<SimilarGroup> = emptyList())
@@ -204,6 +210,12 @@ class SimilarViewModel(
         val groups = withContext(computation) { findSimilarByHash(work.items, hashes, work.decisions) }
         // Nothing more to analyse: the best of a general group goes by resolution and size, see [ready].
         source.value = Source(SimilarPhase.Ready, groups)
+    }
+
+    /** The heart of one photo: adds it to the favourites, or takes it out when it already is one. */
+    fun toggleFavorite(id: Long) {
+        val item = state.value.groups.flatMap { it.items }.firstOrNull { it.id == id } ?: return
+        favoriteRepository.set(listOf(item), favorite = id !in favoriteRepository.favorites.value)
     }
 
     fun toggle(id: Long) = ticked.update { if (id in it) it - id else it + id }

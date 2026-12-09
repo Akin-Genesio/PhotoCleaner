@@ -2,6 +2,11 @@ package dev.photocleaner.feature.review
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +33,34 @@ import dev.photocleaner.ui.theme.UndoBlue
 internal fun ReviewActions(
     canUndo: Boolean,
     busy: Boolean,
+    favorite: Boolean,
+    onFavorite: () -> Unit,
+    onTrash: () -> Unit,
+    onUndo: () -> Unit,
+    onKeep: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        FavoriteButton(favorite = favorite, enabled = !busy, onClick = onFavorite)
+        DecisionRow(canUndo, busy, onTrash, onUndo, onKeep)
+    }
+}
+
+/** The heart: filled when the item is in Favoritas, an outline when it is not. A tap switches it. */
+@Composable
+private fun FavoriteButton(favorite: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+            contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+            tint = if (favorite) TrashRed else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DecisionRow(
+    canUndo: Boolean,
+    busy: Boolean,
     onTrash: () -> Unit,
     onUndo: () -> Unit,
     onKeep: () -> Unit,
@@ -35,7 +68,7 @@ internal fun ReviewActions(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 24.dp),
+            .padding(top = 8.dp, bottom = 24.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -191,4 +191,28 @@
         <item quantity="one">%1$s item enviado para a lixeira</item>
         <item quantity="other">%1$s itens enviados para a lixeira</item>
     </plurals>
+
+    <string name="home_favorites">Favoritas</string>
+    <string name="favorite_add">Favoritar</string>
+    <string name="favorite_remove">Tirar das favoritas</string>
+    <string name="favorite_cell_description">Favorita</string>
+    <string name="gallery_action_favorite">Favoritar</string>
+    <string name="gallery_action_unfavorite">Desfavoritar</string>
+    <string name="home_settings">Ajustes</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="access_title">Confirmações do Android</string>
+    <string name="access_body">Com o acesso de gerenciamento de mídia, o app favorita e organiza suas fotos sem pedir a confirmação do Android a cada vez. Excluir de vez continua pedindo a sua confirmação.</string>
+    <string name="access_on">Ligado: o app não pede confirmação ao favoritar.</string>
+    <string name="access_off">Desligado: o Android pede a confirmação a cada ação.</string>
+    <string name="access_allow">Permitir</string>
+    <string name="access_open_settings">Abrir ajustes do Android</string>
+    <string name="access_not_now">Agora não</string>
+    <string name="access_prompt_title">Permitir gerenciar mídia?</string>
+    <string name="delete_forever_title">Excluir para sempre?</string>
+    <plurals name="delete_forever_body">
+        <item quantity="one">%1$s item será excluído de vez. O Android não vai perguntar de novo.</item>
+        <item quantity="other">%1$s itens serão excluídos de vez. O Android não vai perguntar de novo.</item>
+    </plurals>
+    <string name="delete_forever_confirm">Excluir</string>
+    <string name="delete_forever_cancel">Cancelar</string>
 </resources>

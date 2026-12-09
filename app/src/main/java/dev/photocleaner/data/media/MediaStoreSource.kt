@@ -23,6 +23,27 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
         (photos + videos).newestFirst()
     }
 
+    override suspend fun favoriteIds(): Set<Long> = withContext(Dispatchers.IO) {
+        val found = HashSet<Long>()
+        for (type in MediaType.entries) {
+            try {
+                resolver.query(
+                    collection(type),
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.IS_FAVORITE} = 1",
+                    null,
+                    null,
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                    while (cursor.moveToNext()) found.add(cursor.getLong(idCol))
+                }
+            } catch (e: SecurityException) {
+                // Without the video permission there are no videos to list; photos are still answered.
+            }
+        }
+        found
+    }
+
     override suspend fun existingIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
         val found = HashSet<Long>()
         // SQLite caps the number of `?` in one statement, so ask in blocks.

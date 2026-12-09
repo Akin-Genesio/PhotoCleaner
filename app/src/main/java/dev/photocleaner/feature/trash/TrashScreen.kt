@@ -42,6 +42,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +63,6 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.photocleaner.R
-import dev.photocleaner.domain.write.MediaWrite
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.platform.WriteRequestEffect
 import dev.photocleaner.ui.common.BackTitleRow
@@ -72,12 +74,15 @@ import dev.photocleaner.ui.common.title
  * Photos marked with ✕. From here they can be restored to the review, or deleted for good after the
  * system confirms it.
  *
+ * @param needsDeleteConfirmation whether the app must ask before deleting, because the system will not (it does
+ *   not when the app has the media-management access).
  * @param access with partial access the app cannot tell "deleted elsewhere" from "not shared with me",
  *   so it must not clean up the trash on its own.
  */
 @Composable
 fun TrashScreen(
     access: MediaAccess,
+    needsDeleteConfirmation: () -> Boolean,
     onBack: () -> Unit,
     viewModel: TrashViewModel,
 ) {
@@ -85,7 +90,6 @@ fun TrashScreen(
     val snackbar = remember { SnackbarHostState() }
 
     WriteRequestEffect(
-        write = MediaWrite.Delete,
         coordinator = viewModel.writeCoordinator,
         onFailed = viewModel::onDeleteRequestFailed,
         onResult = viewModel::onDeleteResult,
@@ -104,6 +108,22 @@ fun TrashScreen(
 
     val selectedCount = state.selected.size
     val hasItems = state.items.isNotEmpty()
+    var confirmingDelete by remember { mutableStateOf(false) }
+    if (confirmingDelete) {
+        val count = if (selectedCount > 0) selectedCount else state.items.size
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(stringResource(R.string.delete_forever_title)) },
+            text = { Text(pluralStringResource(R.plurals.delete_forever_body, count, PtBr.number(count))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingDelete = false
+                    viewModel.delete()
+                }) { Text(stringResource(R.string.delete_forever_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.delete_forever_cancel)) } },
+        )
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -148,7 +168,7 @@ fun TrashScreen(
                     selectedCount = selectedCount,
                     enabled = !state.deleting,
                     onRestore = viewModel::restore,
-                    onDelete = viewModel::delete,
+                    onDelete = { if (needsDeleteConfirmation()) confirmingDelete = true else viewModel.delete() },
                 )
             }
         }

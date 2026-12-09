@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **337 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **373 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -123,7 +123,9 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 - **Fotos parecidas câmera:** rajadas da pasta Câmera, agrupadas pela data de captura (até 10 segundos entre uma foto e a anterior), com a mais nítida sugerida.
 - **Fotos parecidas gerais:** as demais fotos (WhatsApp, Instagram, capturas de tela...), que não guardam a data de captura. Aqui a semelhança vem de uma impressão digital da imagem (hash perceptual de 256 bits), calculada uma vez (cerca de 1,5 minuto para 10 mil fotos) e guardada no banco; a sugerida é a de maior resolução e tamanho. É uma estimativa e pode conter erros, por isso a tela avisa e nada vem marcado para exclusão: um botão em cada grupo (e um geral, no topo) marca todas menos a sugerida.
 
-Próximos passos: álbuns e favoritas; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+- **Favoritas:** o coração (na revisão, no visualizador, na seleção da grade e nas fotos parecidas) marca a foto como favorita no sistema, sem mover o arquivo; "Favoritas" na tela inicial reúne todas, e uma favorita continua em Tudo, na sua categoria e no seu álbum. Em **Ajustes** o app pede o acesso de gerenciamento de mídia, que dispensa a confirmação do Android a cada ação (e, com ele, o app pede a sua própria confirmação antes de excluir de vez).
+
+Próximos passos: álbuns; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
 
 ## Licença
 

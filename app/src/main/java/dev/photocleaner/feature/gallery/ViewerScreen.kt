@@ -12,6 +12,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +56,7 @@ fun ViewerScreen(
     viewModel: ViewerViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -75,7 +78,7 @@ fun ViewerScreen(
                     Text(stringResource(R.string.gallery_empty), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            else -> ViewerPager(state, onBack, viewModel::trash, viewModel::keep)
+            else -> ViewerPager(state, favorites, onBack, viewModel::trash, viewModel::keep, viewModel::toggleFavorite)
         }
     }
 }
@@ -83,9 +86,11 @@ fun ViewerScreen(
 @Composable
 private fun ColumnScope.ViewerPager(
     state: ViewerUiState,
+    favorites: Set<Long>,
     onBack: () -> Unit,
     onTrash: (MediaItem) -> Unit,
     onKeep: (MediaItem) -> Unit,
+    onFavorite: (MediaItem) -> Unit,
 ) {
     val items = state.items
     val pager = rememberPagerState(initialPage = state.startIndex.coerceIn(0, items.lastIndex)) { items.size }
@@ -130,9 +135,17 @@ private fun ColumnScope.ViewerPager(
         )
     }
 
+    // Icons only: three labelled buttons do not fit under a picture and their words were cut off.
     ActionSlotBar(
-        listOf(
+        showLabels = false,
+        slots = listOf(
             ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), { onTrash(current) }, color = TrashRed),
+            // Filled when the page is in Favoritas, an outline when it is not; a tap switches it.
+            if (current.id in favorites) {
+                ActionSlot(Icons.Default.Favorite, stringResource(R.string.gallery_action_unfavorite), { onFavorite(current) })
+            } else {
+                ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), { onFavorite(current) })
+            },
             ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), { onKeep(current) }, color = KeepGreen),
         ),
     )

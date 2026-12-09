@@ -19,7 +19,7 @@ class WriteCoordinatorTest {
 
     private fun coordinator(batchSize: Int = 1000) = WriteCoordinator(
         batchSize = batchSize,
-        settle = { batch ->
+        settle = { _, batch ->
             val changed = batch.filter { it.id !in untouched }
             applied += changed.map { it.id }
             changed
@@ -31,14 +31,14 @@ class WriteCoordinatorTest {
     @Test
     fun `nothing to write starts nothing`() {
         val c = coordinator()
-        c.start(emptyList())
+        c.start(MediaWrite.Delete, emptyList())
         assertFalse(c.active)
     }
 
     @Test
     fun `a large set is split into requests of at most the batch size`() {
         val c = coordinator(batchSize = 2)
-        c.start(items(1, 2, 3, 4, 5))
+        c.start(MediaWrite.Delete, items(1, 2, 3, 4, 5))
 
         assertEquals(3, c.progress.value.batches.size)
         assertEquals(listOf(1L, 2L), ids(c))
@@ -47,8 +47,8 @@ class WriteCoordinatorTest {
     @Test
     fun `a second start is ignored while a write is under way`() {
         val c = coordinator()
-        c.start(items(1))
-        c.start(items(2, 3))
+        c.start(MediaWrite.Delete, items(1))
+        c.start(MediaWrite.Delete, items(2, 3))
 
         assertEquals(listOf(1L), ids(c))
     }
@@ -56,7 +56,7 @@ class WriteCoordinatorTest {
     @Test
     fun `taking a request marks it in flight, and it is handed out only once`() {
         val c = coordinator()
-        c.start(items(1, 2))
+        c.start(MediaWrite.Delete, items(1, 2))
         assertFalse(c.progress.value.inFlight)
 
         assertEquals(listOf(1L, 2L), c.takeRequest()?.map { it.id })
@@ -74,7 +74,7 @@ class WriteCoordinatorTest {
     @Test
     fun `the next request is handed out after the previous one was answered`() = runBlocking {
         val c = coordinator(batchSize = 1)
-        c.start(items(1, 2))
+        c.start(MediaWrite.Delete, items(1, 2))
         c.takeRequest()
         c.onResult(true)
 
@@ -84,7 +84,7 @@ class WriteCoordinatorTest {
     @Test
     fun `allowed requests go through one by one and add up`() = runBlocking {
         val c = coordinator(batchSize = 2)
-        c.start(items(1, 2, 3))
+        c.start(MediaWrite.Delete, items(1, 2, 3))
 
         assertNull(c.onResult(true))
         assertEquals(listOf(3L), ids(c))
@@ -100,7 +100,7 @@ class WriteCoordinatorTest {
     fun `only what the gallery confirms is applied, the rest is reported as remaining`() = runBlocking {
         untouched = setOf(2L)
         val c = coordinator()
-        c.start(items(1, 2, 3))
+        c.start(MediaWrite.Delete, items(1, 2, 3))
 
         val outcome = c.onResult(true)
 
@@ -111,7 +111,7 @@ class WriteCoordinatorTest {
     @Test
     fun `declining stops the sequence and keeps what earlier requests already did`() = runBlocking {
         val c = coordinator(batchSize = 1)
-        c.start(items(1, 2, 3))
+        c.start(MediaWrite.Delete, items(1, 2, 3))
         c.onResult(true)
 
         val outcome = c.onResult(false)
@@ -124,7 +124,7 @@ class WriteCoordinatorTest {
     @Test
     fun `declining the first request changes nothing`() = runBlocking {
         val c = coordinator()
-        c.start(items(1, 2))
+        c.start(MediaWrite.Delete, items(1, 2))
 
         assertEquals(WriteOutcome.Declined(applied = 0, bytes = 0), c.onResult(false))
         assertTrue(applied.isEmpty())
@@ -133,5 +133,31 @@ class WriteCoordinatorTest {
     @Test
     fun `an answer with no request pending is ignored`() = runBlocking {
         assertNull(coordinator().onResult(true))
+    }
+
+    @Test
+    fun `the write travels with the progress and reaches settle`() = runBlocking {
+        val seen = mutableListOf<MediaWrite>()
+        val c = WriteCoordinator(settle = { write, batch -> seen += write; batch })
+
+        c.start(MediaWrite.Favorite(true), items(1, 2))
+
+        assertEquals(MediaWrite.Favorite(true), c.progress.value.write)
+        c.takeRequest()
+        c.onResult(allowed = true)
+        assertEquals(listOf<MediaWrite>(MediaWrite.Favorite(true)), seen)
+        assertEquals(null, c.progress.value.write) // finished: nothing is being written
+    }
+
+    @Test
+    fun `a favourite write is split in blocks and declined like any other`() = runBlocking {
+        val c = WriteCoordinator(batchSize = 2, settle = { _, batch -> batch })
+
+        c.start(MediaWrite.Favorite(false), items(1, 2, 3))
+        c.takeRequest()
+        c.onResult(allowed = true)
+        c.takeRequest()
+
+        assertEquals(WriteOutcome.Declined(applied = 2, bytes = 30), c.onResult(allowed = false))
     }
 }

@@ -138,4 +138,29 @@ class MediaFilterTest {
 
         assertTrue(MediaFilter.Month(YearMonth.of(2024, 3)).matches(video(1, takenMillis = taken), ZoneOffset.UTC))
     }
+
+    @Test
+    fun `favourites gathers every favourite wherever it is`() {
+        val camera = photo(1, "DCIM/Camera/")
+        val album = photo(2, "Pictures/PhotoCleaner/Viagem/")
+        val other = photo(3, "DCIM/Camera/")
+        val favorites = setOf(1L, 2L)
+
+        assertEquals(listOf(1L, 2L), listOf(camera, album, other).filter { MediaFilter.Favorites.matches(it, ZoneOffset.UTC, favorites) }.map { it.id })
+    }
+
+    @Test
+    fun `a favourite stays in its category, its folder and everything`() {
+        val camera = photo(1, "DCIM/Camera/")
+        val favorites = setOf(1L)
+
+        assertTrue(MediaFilter.All.matches(camera, ZoneOffset.UTC, favorites))
+        assertTrue(MediaFilter.InCategory(Category.Camera).matches(camera, ZoneOffset.UTC, favorites))
+        assertTrue(MediaFilter.Favorites.matches(camera, ZoneOffset.UTC, favorites))
+    }
+
+    @Test
+    fun `without any favourite the favourites filter matches nothing`() {
+        assertEquals(false, MediaFilter.Favorites.matches(photo(1, "DCIM/Camera/"), ZoneOffset.UTC))
+    }
 }

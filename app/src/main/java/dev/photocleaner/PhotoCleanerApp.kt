@@ -3,13 +3,17 @@ package dev.photocleaner
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import dev.photocleaner.data.FavoriteRepositoryImpl
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
+import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
 import dev.photocleaner.data.PhotoAnalysisRepositoryImpl
 import dev.photocleaner.data.analyzeThumbnail
 import dev.photocleaner.data.TrashRepositoryImpl
 import dev.photocleaner.domain.repository.GallerySettings
+import dev.photocleaner.domain.repository.MediaAccessSettings
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.PhotoAnalysisRepository
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
@@ -43,15 +47,20 @@ class AppContainer(context: Context) {
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 
+    val favoriteRepository: FavoriteRepository = FavoriteRepositoryImpl(mediaSource)
+
     val mediaRepository: MediaRepository = MediaRepositoryImpl(
         source = mediaSource,
         decisions = decisions,
+        favorites = favoriteRepository,
         cachedHashes = { items -> photoAnalysisRepository.cachedHashesOf(items) },
     )
 
     val trashRepository: TrashRepository = TrashRepositoryImpl(source = mediaSource, decisions = decisions)
 
     val gallerySettings: GallerySettings = SharedPreferencesGallerySettings(context)
+
+    val mediaAccessSettings: MediaAccessSettings = SharedPreferencesMediaAccessSettings(context)
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
         scores = database.photoScoreDao(),

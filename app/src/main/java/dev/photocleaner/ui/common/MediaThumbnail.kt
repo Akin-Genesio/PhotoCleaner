@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +65,9 @@ sealed interface ThumbnailAction {
  *
  * @param sizePx the side to decode the picture at; grids with bigger cells ask for more.
  * @param decision what the user already decided about the item; kept items carry a green ✓ so they read as reviewed.
+ * @param favorite whether the item is in Favoritas; it carries a small red heart.
+ * @param onFavorite when set, the heart is shown on every item (an outline when it is not a favourite) and a tap on it
+ *   switches the favourite, for screens where the cells are not just looked at.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,6 +80,8 @@ fun SelectableThumbnail(
     decision: Decision? = null,
     durationMillis: Long = 0,
     sizePx: Int = 300,
+    favorite: Boolean = false,
+    onFavorite: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val request = remember(type, id, sizePx) {
@@ -147,6 +155,27 @@ fun SelectableThumbnail(
                     .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 4.dp, vertical = 1.dp),
             )
+        }
+        if (favorite || onFavorite != null) {
+            // Above the length of a video, which sits in the same corner.
+            val lift = if (type == MediaType.VIDEO && durationMillis > 0) 26.dp else 0.dp
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = lift)
+                    .size(if (onFavorite != null) 44.dp else 30.dp)
+                    .then(if (onFavorite != null) Modifier.clickable(role = Role.Button, onClick = onFavorite) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                    contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                    tint = if (favorite) TrashRed else Color.White,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .shadow(2.dp, CircleShape, clip = false),
+                )
+            }
         }
         if (action is ThumbnailAction.OpenOrTick) {
             if (action.selected) {

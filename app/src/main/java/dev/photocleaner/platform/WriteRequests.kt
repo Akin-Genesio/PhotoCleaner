@@ -23,7 +23,6 @@ import dev.photocleaner.domain.write.WriteCoordinator
  */
 @Composable
 fun WriteRequestEffect(
-    write: MediaWrite,
     coordinator: WriteCoordinator,
     onFailed: () -> Unit,
     onResult: (allowed: Boolean) -> Unit,
@@ -38,8 +37,9 @@ fun WriteRequestEffect(
         val batch = coordinator.takeRequest() ?: return@LaunchedEffect
         try {
             val uris = batch.map { mediaUri(it.type, it.id) }
-            val sender = when (write) {
+            val sender = when (val write = coordinator.progress.value.write ?: return@LaunchedEffect) {
                 MediaWrite.Delete -> MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+                is MediaWrite.Favorite -> MediaStore.createFavoriteRequest(context.contentResolver, uris, write.value).intentSender
             }
             launcher.launch(IntentSenderRequest.Builder(sender).build())
         } catch (e: Exception) {

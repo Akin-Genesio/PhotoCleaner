@@ -16,6 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
+import dev.photocleaner.feature.settings.openAccessSettings
+import dev.photocleaner.feature.settings.AccessViewModel
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +61,10 @@ fun HomeScreen(
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
+    access: AccessViewModel,
 ) {
     // Fires on first show and every time the user comes back from a review.
     LifecycleResumeEffect(viewModel) {
@@ -64,11 +73,12 @@ fun HomeScreen(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trashCount by trashBadge.count.collectAsStateWithLifecycle()
+    AccessPrompt(access)
 
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash, onOpenSettings)
     }
 }
 
@@ -81,6 +91,7 @@ private fun HomeContent(
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -102,6 +113,9 @@ private fun HomeContent(
                         text = stringResource(R.string.home_title),
                         style = MaterialTheme.typography.headlineMedium,
                     )
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.home_settings))
                 }
                 TrashShortcut(count = trashCount, onClick = onOpenTrash)
             }
@@ -165,6 +179,15 @@ private fun HomeContent(
                 )
             }
         }
+        if (stats.favorites.total > 0) {
+            item {
+                HomeButton(
+                    title = stringResource(R.string.home_favorites),
+                    subtitle = statLine(stats.favorites),
+                    onClick = { onOpen(MediaFilter.Favorites) },
+                )
+            }
+        }
         if (stats.categories.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(8.dp))
@@ -207,4 +230,31 @@ private fun HomeButton(
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
+}
+
+/**
+ * The app's own explanation of the media-management access, shown once. "Permitir" opens the system's screen for
+ * it; either answer is remembered, so the dialog does not come back (the settings screen stays available).
+ */
+@Composable
+private fun AccessPrompt(access: AccessViewModel) {
+    LifecycleResumeEffect(access) {
+        access.refresh() // the user may have just granted it in the system's settings
+        onPauseOrDispose { }
+    }
+    val state by access.state.collectAsStateWithLifecycle()
+    if (!state.showPrompt) return
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = access::promptAnswered,
+        title = { Text(stringResource(R.string.access_prompt_title)) },
+        text = { Text(stringResource(R.string.access_body)) },
+        confirmButton = {
+            TextButton(onClick = {
+                access.promptAnswered()
+                openAccessSettings(context)
+            }) { Text(stringResource(R.string.access_allow)) }
+        },
+        dismissButton = { TextButton(onClick = access::promptAnswered) { Text(stringResource(R.string.access_not_now)) } },
+    )
 }

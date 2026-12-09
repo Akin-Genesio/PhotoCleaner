@@ -81,6 +81,7 @@ fun SimilarScreen(
     viewModel: SimilarViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
     val message = state.message
@@ -124,7 +125,7 @@ fun SimilarScreen(
                     if (kind == SimilarKind.General) GeneralNote()
                     AnalysisLine(state)
                     SelectAllRow(state, viewModel::toggleAll)
-                    GroupList(state, viewModel, onOpenGroup, Modifier.weight(1f))
+                    GroupList(state, favorites, viewModel, onOpenGroup, Modifier.weight(1f))
                     if (state.selected.isNotEmpty()) {
                         val count = state.selected.size
                         ActionSlotBar(
@@ -230,6 +231,7 @@ private fun AnalysisLine(state: SimilarUiState) {
 @Composable
 private fun GroupList(
     state: SimilarUiState,
+    favorites: Set<Long>,
     viewModel: SimilarViewModel,
     onOpenGroup: (List<Long>, Long) -> Unit,
     modifier: Modifier,
@@ -264,7 +266,7 @@ private fun GroupList(
                     }
                     for (group in day.groups) {
                         item(key = "g-${group.key}") {
-                            GroupRow(group, state, viewModel, onOpenGroup, zone)
+                            GroupRow(group, state, favorites, viewModel, onOpenGroup, zone)
                         }
                     }
                 }
@@ -277,6 +279,7 @@ private fun GroupList(
 private fun GroupRow(
     group: SimilarGroup,
     state: SimilarUiState,
+    favorites: Set<Long>,
     viewModel: SimilarViewModel,
     onOpenGroup: (List<Long>, Long) -> Unit,
     zone: ZoneId,
@@ -322,6 +325,8 @@ private fun GroupRow(
                         description = stringResource(R.string.similar_photo_description, index + 1, group.items.size),
                         decision = state.decisions[item.id],
                         sizePx = 400,
+                        favorite = item.id in favorites,
+                        onFavorite = { viewModel.toggleFavorite(item.id) },
                         action = ThumbnailAction.OpenOrTick(
                             selected = item.id in state.selected,
                             onOpen = { onOpenGroup(ids, item.id) },

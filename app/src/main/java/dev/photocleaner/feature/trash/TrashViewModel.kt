@@ -6,6 +6,7 @@ import dev.photocleaner.domain.model.TrashItem
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.domain.write.MAX_WRITE_BATCH
 import dev.photocleaner.domain.write.SelectionState
+import dev.photocleaner.domain.write.MediaWrite
 import dev.photocleaner.domain.write.WriteCoordinator
 import dev.photocleaner.domain.write.WriteItem
 import dev.photocleaner.domain.write.WriteOutcome
@@ -71,7 +72,7 @@ class TrashViewModel(
     /** The screen shows the system dialog for each request it hands out. */
     val writeCoordinator = WriteCoordinator(
         batchSize = batchSize,
-        settle = { batch ->
+        settle = { _, batch ->
             val gone = repository.recordDeleted(batch.map { it.id })
             batch.filter { it.id in gone }
         },
@@ -136,7 +137,7 @@ class TrashViewModel(
 
     /** Starts deleting the selection, or everything when nothing is selected. Does nothing while a deletion is under way. */
     fun delete() {
-        writeCoordinator.start(targetItems().map { WriteItem(it.mediaId, it.type, it.sizeBytes) })
+        writeCoordinator.start(MediaWrite.Delete, targetItems().map { WriteItem(it.mediaId, it.type, it.sizeBytes) })
     }
 
     /** The screen could not even build or show the system request. */

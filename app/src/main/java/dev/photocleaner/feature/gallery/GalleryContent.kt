@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -62,6 +64,7 @@ internal fun GalleryContent(
     // Composed only while the grid is shown, so entering the mode (or a change of access) refreshes it.
     LaunchedEffect(viewModel, access) { viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
     val message = state.message
@@ -85,13 +88,19 @@ internal fun GalleryContent(
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.align(Alignment.Center),
                     )
-                    else -> GalleryGrid(state, onOpen, viewModel::toggle, viewModel::selectAll, viewModel::setColumns)
+                    else -> GalleryGrid(state, favorites, onOpen, viewModel::toggle, viewModel::selectAll, viewModel::setColumns)
                 }
             }
             if (state.selecting) {
                 ActionSlotBar(
                     listOf(
                         ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), viewModel::trashSelected, color = TrashRed),
+                        // They all are favourites: the heart takes them out; otherwise it adds them.
+                        if (state.selected.all { it in favorites }) {
+                            ActionSlot(Icons.Default.Favorite, stringResource(R.string.gallery_action_unfavorite), viewModel::favoriteSelected)
+                        } else {
+                            ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), viewModel::favoriteSelected)
+                        },
                         ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), viewModel::keepSelected, color = KeepGreen),
                     ),
                 )
@@ -109,6 +118,7 @@ internal fun GalleryContent(
 @Composable
 private fun GalleryGrid(
     state: GalleryUiState,
+    favorites: Set<Long>,
     onOpen: (MediaItem) -> Unit,
     onToggle: (Long) -> Unit,
     onSelectAll: () -> Unit,
@@ -171,6 +181,7 @@ private fun GalleryGrid(
                     decision = state.decisions[item.id],
                     durationMillis = item.durationMillis,
                     sizePx = thumbnailPx,
+                    favorite = item.id in favorites,
                 )
             }
         }

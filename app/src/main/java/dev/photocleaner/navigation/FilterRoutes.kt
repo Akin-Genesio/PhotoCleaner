@@ -12,11 +12,13 @@ internal fun MediaFilter.toRouteArg(): String = when (this) {
     MediaFilter.All -> "all"
     is MediaFilter.InCategory -> "cat-${category.name.lowercase()}"
     is MediaFilter.Month -> "month-$month"
+    MediaFilter.Favorites -> "favorites"
 }
 
 /** Anything unrecognised falls back to [MediaFilter.All] instead of crashing on a stale or hand-typed route. */
 internal fun mediaFilterFromRoute(arg: String?): MediaFilter = when {
     arg == null -> MediaFilter.All
+    arg == "favorites" -> MediaFilter.Favorites
     arg.startsWith("cat-") -> Category.entries
         .firstOrNull { it.name.lowercase() == arg.removePrefix("cat-") }
         ?.let(MediaFilter::InCategory) ?: MediaFilter.All

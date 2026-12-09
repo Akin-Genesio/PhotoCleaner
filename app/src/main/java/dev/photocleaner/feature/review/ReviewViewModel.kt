@@ -6,7 +6,9 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
+import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoFavorites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -55,9 +57,13 @@ class ReviewViewModel(
     private val repository: MediaRepository,
     private val filter: MediaFilter = MediaFilter.All,
     writeScope: CoroutineScope? = null,
+    private val favoriteRepository: FavoriteRepository = NoFavorites,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
+
+    /** The ids marked as favourites, for the heart of the card on screen. */
+    val favorites: StateFlow<Set<Long>> get() = favoriteRepository.favorites
 
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
@@ -116,6 +122,12 @@ class ReviewViewModel(
     }
 
     fun keep() = decide(Decision.KEEP)
+
+    /** The heart of the card on screen: adds it to the favourites, or takes it out when it already is one. */
+    fun toggleFavorite() {
+        val item = (_state.value as? ReviewUiState.Reviewing)?.current ?: return
+        favoriteRepository.set(listOf(item), favorite = item.id !in favoriteRepository.favorites.value)
+    }
 
     fun trash() = decide(Decision.TRASH)
 

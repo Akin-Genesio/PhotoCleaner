@@ -11,10 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
  */
 const val MAX_WRITE_BATCH = 1000
 
-/** What a write request does to the media files. Moving to an album and favouriting join in a later phase. */
+/** What a write request does to the media files. Moving to an album joins in a later phase. */
 sealed interface MediaWrite {
-    /** Deletes for good; the system shows its confirmation. */
+    /** Deletes for good; the system shows its confirmation (unless the app manages media, see `canManageMedia`). */
     data object Delete : MediaWrite
+
+    /** Marks the files as favourites ([value] true) or takes the mark off. */
+    data class Favorite(val value: Boolean) : MediaWrite
 }
 
 /** A file a write applies to: its id and type address it, its size feeds the "space freed" total. */
@@ -22,6 +25,8 @@ data class WriteItem(val id: Long, val type: MediaType, val sizeBytes: Long)
 
 /** Progress of a write split into requests; [applied], [remaining] and [bytes] add up across them. */
 data class WriteProgress(
+    /** What is being written; null while nothing is. */
+    val write: MediaWrite? = null,
     val batches: List<List<WriteItem>> = emptyList(),
     val index: Int = 0,
     /** True once [WriteCoordinator.takeRequest] handed [current] to the screen, so a recreated screen does not open a second dialog. */
@@ -50,22 +55,22 @@ sealed interface WriteOutcome {
  * Splits a write into system requests and keeps count of what really changed. It never talks to
  * Android: the screen shows the system dialog for [WriteProgress.current] and reports the answer.
  *
- * @param settle records what the gallery confirms really changed in a request and returns those files.
- *   The dialog's result code is not trusted: only what the gallery shows is recorded.
+ * @param settle records what the gallery confirms really changed in a request of the given write and returns
+ *   those files. The dialog's result code is not trusted: only what the gallery shows is recorded.
  */
 class WriteCoordinator(
     private val batchSize: Int = MAX_WRITE_BATCH,
-    private val settle: suspend (List<WriteItem>) -> List<WriteItem>,
+    private val settle: suspend (MediaWrite, List<WriteItem>) -> List<WriteItem>,
 ) {
     private val _progress = MutableStateFlow(WriteProgress())
     val progress: StateFlow<WriteProgress> = _progress
 
     val active: Boolean get() = _progress.value.active
 
-    /** Starts a write of [items]. Does nothing while another is under way or when there is nothing to write. */
-    fun start(items: List<WriteItem>) {
+    /** Starts [write] on [items]. Does nothing while another is under way or when there is nothing to write. */
+    fun start(write: MediaWrite, items: List<WriteItem>) {
         if (items.isEmpty() || active) return
-        _progress.value = WriteProgress(batches = items.chunked(batchSize))
+        _progress.value = WriteProgress(write = write, batches = items.chunked(batchSize))
     }
 
     /**
@@ -92,12 +97,13 @@ class WriteCoordinator(
     suspend fun onResult(allowed: Boolean): WriteOutcome? {
         val current = _progress.value
         val batch = current.current ?: return null
+        val write = current.write ?: return null
         if (!allowed) {
             reset()
             return WriteOutcome.Declined(current.applied, current.bytes)
         }
 
-        val changed = settle(batch)
+        val changed = settle(write, batch)
 
         val updated = current.copy(
             applied = current.applied + changed.size,
