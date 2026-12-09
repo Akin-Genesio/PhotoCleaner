@@ -133,4 +133,14 @@ class SimilarShotsTest {
         assertEquals(LocalDate.of(2024, 1, 2), day.date)
         assertEquals(listOf(5L, 3L), day.groups.map { it.key }) // the evening burst first
     }
+
+    @Test
+    fun `a group keeps its key when its first photo leaves it`() {
+        val group = SimilarGroup(listOf(shot(1, 0), shot(2, 3), shot(3, 6)))
+
+        val shrunk = SimilarGroup(group.items.drop(1), group.key)
+
+        assertEquals(1L, shrunk.key)
+        assertEquals(2L, SimilarGroup(group.items.drop(1)).key) // a new group is named after its first photo
+    }
 }

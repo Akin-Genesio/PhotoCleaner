@@ -45,6 +45,18 @@ fun bestOf(items: List<MediaItem>, scores: Map<Long, Double>): MediaItem {
 }
 
 /**
+ * The best photo of [group] for this kind of similar photos, or null while it cannot be told yet.
+ * Camera bursts go by sharpness, so the best is known only once every photo has been looked at ([looked];
+ * a photo that cannot be read has no score but counts as looked at). General groups are copies and lookalikes of
+ * one picture, where sharpness misleads (the noise of recompression makes a worse copy look sharper), so only
+ * resolution and size decide, and the best is known at once.
+ */
+fun SimilarKind.bestOf(group: SimilarGroup, scores: Map<Long, Double>, looked: Set<Long>): MediaItem? = when (this) {
+    SimilarKind.Camera -> if (group.items.all { it.id in looked }) bestOf(group.items, scores) else null
+    SimilarKind.General -> bestOf(group.items, emptyMap())
+}
+
+/**
  * The photos "Selecionar" ticks for a burst: every photo but the best one, leaving out what the user
  * already kept (a ✓ is a decision made earlier, never undone by a bulk tick).
  */

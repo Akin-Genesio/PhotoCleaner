@@ -298,10 +298,8 @@ class SimilarViewModelTest {
         val analysis = FakeAnalysis(generalScores, looks)
         val vm = generalViewModel(analysis)
 
-        assertTrue(vm.state.value.awaitingConsent)
-        assertTrue(vm.state.value.loading)
-        assertEquals(5, vm.state.value.hashTotal) // the camera's photos are not counted
-        assertEquals(0, vm.state.value.hashDone)
+        // 5 candidates (the camera's photos are not counted), none analysed, waiting for the user
+        assertEquals(SimilarPhase.Hashing(done = 0, total = 5, started = false), vm.state.value.phase)
         assertTrue(analysis.hashedBlocks.isEmpty())
     }
 
@@ -312,8 +310,7 @@ class SimilarViewModelTest {
 
         vm.startAnalysis()
 
-        assertFalse(vm.state.value.awaitingConsent)
-        assertFalse(vm.state.value.loading)
+        assertEquals(SimilarPhase.Ready, vm.state.value.phase)
         assertEquals(listOf(listOf(33L, 34L), listOf(31L, 32L)), vm.groupIds())
         assertEquals(listOf(listOf(31L, 32L, 33L, 34L, 35L)), analysis.hashedBlocks.map { it.sorted() })
     }
@@ -325,14 +322,11 @@ class SimilarViewModelTest {
 
         vm.startAnalysis()
 
-        assertTrue(vm.state.value.hashing)
-        assertFalse(vm.state.value.awaitingConsent)
-        assertEquals(0, vm.state.value.hashDone)
-        assertEquals(5, vm.state.value.hashTotal)
+        assertEquals(SimilarPhase.Hashing(done = 0, total = 5, started = true), vm.state.value.phase)
 
         hashGate.complete(Unit)
 
-        assertFalse(vm.state.value.hashing)
+        assertEquals(SimilarPhase.Ready, vm.state.value.phase)
         assertEquals(2, vm.state.value.groups.size)
     }
 
@@ -341,8 +335,7 @@ class SimilarViewModelTest {
         val analysis = FakeAnalysis(generalScores, looks, cached = looks.keys)
         val vm = generalViewModel(analysis)
 
-        assertFalse(vm.state.value.awaitingConsent)
-        assertFalse(vm.state.value.loading)
+        assertEquals(SimilarPhase.Ready, vm.state.value.phase)
         assertEquals(2, vm.state.value.groups.size)
         assertTrue(analysis.hashedBlocks.isEmpty())
     }
@@ -352,8 +345,7 @@ class SimilarViewModelTest {
         val analysis = FakeAnalysis(generalScores, looks, cached = setOf(31L, 32L))
         val vm = generalViewModel(analysis)
 
-        assertTrue(vm.state.value.awaitingConsent)
-        assertEquals(2, vm.state.value.hashDone)
+        assertEquals(SimilarPhase.Hashing(done = 2, total = 5, started = false), vm.state.value.phase)
 
         vm.startAnalysis()
 
@@ -395,8 +387,7 @@ class SimilarViewModelTest {
     fun `the camera kind never asks for the wait`() {
         val vm = viewModel()
 
-        assertFalse(vm.state.value.awaitingConsent)
-        assertFalse(vm.state.value.hashing)
+        assertEquals(SimilarPhase.Ready, vm.state.value.phase) // straight to the groups, no Hashing phase
     }
 
     @Test
@@ -405,7 +396,7 @@ class SimilarViewModelTest {
 
         vm.toggleAll()
         assertEquals(setOf(11L, 2L, 3L), vm.state.value.selected)
-        assertEquals(setOf(11L, 2L, 3L), vm.state.value.markable)
+        assertEquals(setOf(11L, 2L, 3L), vm.state.value.allMarkable)
 
         vm.toggleAll()
         assertTrue(vm.state.value.selected.isEmpty())
@@ -444,5 +435,31 @@ class SimilarViewModelTest {
 
         assertEquals(setOf(31L, 34L), dao.rows.keys) // 32 and 33 are the bigger files
         assertTrue(vm.state.value.groups.isEmpty())
+    }
+
+    @Test
+    fun `each group exposes the photos its own Selecionar ticks, the kept ones left out`() {
+        decided(3, Decision.KEEP)
+        val vm = viewModel()
+
+        assertEquals(mapOf(vm.groupKey(0) to setOf(11L), vm.groupKey(1) to setOf(2L)), vm.state.value.markable)
+    }
+
+    @Test
+    fun `a group whose best photo is not known yet exposes nothing to tick`() {
+        val vm = viewModel(FakeAnalysis(scores, gate = CompletableDeferred()))
+
+        assertTrue(vm.state.value.markable.isEmpty())
+    }
+
+    @Test
+    fun `a group keeps its key after its first photo goes to the trash`() {
+        val vm = viewModel()
+        val key = vm.groupKey(1) // photos 1, 2, 3
+
+        vm.toggle(1)
+        vm.excludeGroup(key)
+
+        assertEquals(listOf(2L, 3L), vm.state.value.groups.first { it.key == key }.items.map { it.id })
     }
 }

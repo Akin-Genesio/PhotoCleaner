@@ -9,7 +9,7 @@ import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.findSimilarByHash
-import dev.photocleaner.domain.model.isGeneralCandidate
+import dev.photocleaner.domain.model.generalCandidates
 import dev.photocleaner.domain.model.SimilarGroup
 import dev.photocleaner.domain.model.YearBlock
 import dev.photocleaner.domain.model.bestOf
@@ -41,9 +41,25 @@ sealed interface SimilarMessage {
     data object Error : SimilarMessage
 }
 
+/** Where the screen is: one at a time, so it never has to guess from several flags. */
+sealed interface SimilarPhase {
+    data object Loading : SimilarPhase
+
+    data object Failed : SimilarPhase
+
+    /**
+     * General kind: the photos are analysed before they can be compared, [done] of [total] so far. [started] is
+     * false until the user accepts the wait; then the screen shows the warning and nothing runs until
+     * [SimilarViewModel.startAnalysis].
+     */
+    data class Hashing(val done: Int, val total: Int, val started: Boolean) : SimilarPhase
+
+    /** The groups can be listed. */
+    data object Ready : SimilarPhase
+}
+
 data class SimilarUiState(
-    val loading: Boolean = true,
-    val error: Boolean = false,
+    val phase: SimilarPhase = SimilarPhase.Loading,
     /** Bursts under their year, month and day, newest first. Photos in the trash are not shown. */
     val years: List<YearBlock> = emptyList(),
     val decisions: Map<Long, Decision> = emptyMap(),
@@ -51,26 +67,22 @@ data class SimilarUiState(
     val best: Map<Long, Long> = emptyMap(),
     /** Photos ticked for the trash. Nothing starts ticked: the user ticks photos, or a whole burst with [SimilarViewModel.toggleGroup]. */
     val selected: Set<Long> = emptySet(),
-    /** What "select all" ticks: in every group whose best photo is known, every photo but the best (not the kept ones). */
-    val markable: Set<Long> = emptySet(),
+    /**
+     * For each group (by key) the photos its "Selecionar" ticks: all but the best (not the kept ones). A group
+     * whose best photo is not known yet, or that has nothing to tick, is absent.
+     */
+    val markable: Map<Long, Set<Long>> = emptyMap(),
     /** How many bursts have been analysed so far, out of [totalGroups]. */
     val analyzed: Int = 0,
     val totalGroups: Int = 0,
     val analysisFailed: Boolean = false,
     val message: SimilarMessage? = null,
-    /**
-     * General kind only: the photos have to be analysed before they can be compared, and the user has not yet
-     * accepted the wait. While true the screen shows the warning, and nothing runs until [SimilarViewModel.startAnalysis].
-     */
-    val awaitingConsent: Boolean = false,
-    /** General kind only: photos analysed so far out of [hashTotal], while the comparison is being prepared. */
-    val hashDone: Int = 0,
-    val hashTotal: Int = 0,
 ) {
-    /** True while the photos' looks are being worked out (General kind, after the user accepted the wait). */
-    val hashing: Boolean get() = loading && !awaitingConsent && hashTotal > 0
+    /** True while the sharpness of the bursts is still being worked out (camera kind). */
+    val analyzing: Boolean get() = phase == SimilarPhase.Ready && !analysisFailed && analyzed < totalGroups
 
-    val analyzing: Boolean get() = !loading && !error && !analysisFailed && analyzed < totalGroups
+    /** What the screen's "select all" ticks: the photos every group's own "Selecionar" would tick. */
+    val allMarkable: Set<Long> get() = markable.values.flatMapTo(HashSet()) { it }
 
     val groups: List<SimilarGroup> get() = years.flatMap { y -> y.months.flatMap { m -> m.days.flatMap { it.groups } } }
 }
@@ -98,14 +110,8 @@ class SimilarViewModel(
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
 
-    private sealed interface Loaded {
-        data object Loading : Loaded
-        data object Failed : Loaded
-        class Ready(val groups: List<SimilarGroup>) : Loaded
-
-        /** General kind: [done] of [total] photos analysed; [started] is false until the user accepts the wait. */
-        class Hashing(val done: Int, val total: Int, val started: Boolean) : Loaded
-    }
+    /** The phase, with the groups found once it is [SimilarPhase.Ready]. */
+    private class Source(val phase: SimilarPhase, val groups: List<SimilarGroup> = emptyList())
 
     /** What the general kind works from, kept while the photos are being analysed. */
     private class GeneralWork(val items: List<MediaItem>, val decisions: Map<Long, Decision>, val candidates: List<MediaItem>)
@@ -117,7 +123,7 @@ class SimilarViewModel(
         val failed: Boolean = false,
     )
 
-    private val loaded = MutableStateFlow<Loaded>(Loaded.Loading)
+    private val source = MutableStateFlow(Source(SimilarPhase.Loading))
     private val analysis = MutableStateFlow(Analysis())
     private val ticked = MutableStateFlow<Set<Long>>(emptySet())
     private val message = MutableStateFlow<SimilarMessage?>(null)
@@ -128,24 +134,16 @@ class SimilarViewModel(
     private var pending: GeneralWork? = null
 
     val state: StateFlow<SimilarUiState> = combine(
-        loaded,
+        source,
         repository.observeDecisions(),
         analysis,
         ticked,
         message,
     ) { load, decisions, found, picked, msg ->
-        when (load) {
-            Loaded.Loading -> SimilarUiState(loading = true, decisions = decisions, message = msg)
-            Loaded.Failed -> SimilarUiState(loading = false, error = true, decisions = decisions, message = msg)
-            is Loaded.Hashing -> SimilarUiState(
-                loading = true,
-                decisions = decisions,
-                message = msg,
-                awaitingConsent = !load.started,
-                hashDone = load.done,
-                hashTotal = load.total,
-            )
-            is Loaded.Ready -> ready(load.groups, decisions, found, picked, msg)
+        if (load.phase == SimilarPhase.Ready) {
+            ready(load.groups, decisions, found, picked, msg)
+        } else {
+            SimilarUiState(phase = load.phase, decisions = decisions, message = msg)
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SimilarUiState())
 
@@ -154,21 +152,21 @@ class SimilarViewModel(
     }
 
     fun load() {
-        if (loaded.value is Loaded.Failed) loaded.value = Loaded.Loading
+        if (source.value.phase == SimilarPhase.Failed) source.value = Source(SimilarPhase.Loading)
         scoring?.cancel()
         hashing?.cancel()
-        viewModelScope.launchCatching(onError = { loaded.value = Loaded.Failed }) {
+        viewModelScope.launchCatching(onError = { source.value = Source(SimilarPhase.Failed) }) {
             val items = repository.loadAll(MediaFilter.All)
             val decisions = repository.observeDecisions().first()
             when (kind) {
                 SimilarKind.Camera -> {
                     // The bursts are fixed now: trashing a photo later shrinks its burst instead of re-chaining the rest.
                     val groups = withContext(computation) { findSimilarGroups(items, decisions) }
-                    loaded.value = Loaded.Ready(groups)
+                    source.value = Source(SimilarPhase.Ready, groups)
                     analyze(groups)
                 }
                 SimilarKind.General -> {
-                    val candidates = items.filter { isGeneralCandidate(it) && decisions[it.id] != Decision.TRASH }
+                    val candidates = generalCandidates(items, decisions)
                     val work = GeneralWork(items, decisions, candidates)
                     val known = photos.cachedHashesOf(candidates)
                     if (known.size >= candidates.size) {
@@ -176,7 +174,7 @@ class SimilarViewModel(
                     } else {
                         // Not everything has been analysed: wait for the user to accept the delay.
                         pending = work
-                        loaded.value = Loaded.Hashing(known.size, candidates.size, started = false)
+                        source.value = Source(SimilarPhase.Hashing(known.size, candidates.size, started = false))
                     }
                 }
             }
@@ -191,12 +189,12 @@ class SimilarViewModel(
         val work = pending ?: return
         pending = null
         hashing?.cancel()
-        hashing = viewModelScope.launchCatching(onError = { loaded.value = Loaded.Failed }) {
+        hashing = viewModelScope.launchCatching(onError = { source.value = Source(SimilarPhase.Failed) }) {
             val hashes = HashMap<Long, PerceptualHash>(photos.cachedHashesOf(work.candidates))
-            loaded.value = Loaded.Hashing(hashes.size, work.candidates.size, started = true)
+            source.value = Source(SimilarPhase.Hashing(hashes.size, work.candidates.size, started = true))
             for (block in work.candidates.filter { it.id !in hashes }.chunked(HASH_BLOCK)) {
                 hashes.putAll(photos.hashesOf(block))
-                loaded.value = Loaded.Hashing(hashes.size, work.candidates.size, started = true)
+                source.value = Source(SimilarPhase.Hashing(hashes.size, work.candidates.size, started = true))
             }
             showGeneral(work, hashes)
         }
@@ -205,33 +203,24 @@ class SimilarViewModel(
     private suspend fun showGeneral(work: GeneralWork, hashes: Map<Long, PerceptualHash>) {
         val groups = withContext(computation) { findSimilarByHash(work.items, hashes, work.decisions) }
         // Nothing more to analyse: the best of a general group goes by resolution and size, see [ready].
-        loaded.value = Loaded.Ready(groups)
+        source.value = Source(SimilarPhase.Ready, groups)
     }
 
     fun toggle(id: Long) = ticked.update { if (id in it) it - id else it + id }
 
-    /**
-     * The "select all" of the screen: ticks [SimilarUiState.markable], the photos every group's own "Selecionar"
-     * would tick, or unticks them when they are all ticked already.
-     */
-    fun toggleAll() {
-        val markable = state.value.markable
-        if (markable.isEmpty()) return
-        ticked.update { if (it.containsAll(markable)) it - markable else it + markable }
-    }
+    /** The "select all" of the screen: ticks [SimilarUiState.allMarkable], or unticks them when they are all ticked already. */
+    fun toggleAll() = tick(state.value.allMarkable)
 
     /**
-     * The "Selecionar" of a burst: ticks every photo but the best one (not the ones already kept), or
-     * unticks them when they are all ticked already. Does nothing until the burst has been analysed,
-     * since only then is there a best photo to leave out.
+     * The "Selecionar" of a burst: ticks the photos in [SimilarUiState.markable] for it (all but the best, not the
+     * kept ones), or unticks them when they are all ticked already. Does nothing until the burst has been
+     * analysed, since only then is there a best photo to leave out.
      */
-    fun toggleGroup(key: Long) {
-        val current = state.value
-        val group = current.groups.firstOrNull { it.key == key } ?: return
-        val bestId = current.best[key] ?: return
-        val markable = markableInGroup(group, group.items.first { it.id == bestId }, current.decisions)
-        if (markable.isEmpty()) return
-        ticked.update { if (it.containsAll(markable)) it - markable else it + markable }
+    fun toggleGroup(key: Long) = tick(state.value.markable[key].orEmpty())
+
+    private fun tick(ids: Set<Long>) {
+        if (ids.isEmpty()) return
+        ticked.update { if (it.containsAll(ids)) it - ids else it + ids }
     }
 
     /** Sends the ticked photos of one burst to the trash. */
@@ -292,31 +281,26 @@ class SimilarViewModel(
         // What went to the trash leaves its burst; a burst left with one photo is gone.
         val remaining = all.mapNotNull { group ->
             val items = group.items.filter { decisions[it.id] != Decision.TRASH }
-            if (items.size >= 2) SimilarGroup(items) else null
+            if (items.size >= 2) SimilarGroup(items, group.key) else null
         }
         val best = HashMap<Long, Long>()
         val selected = HashSet<Long>()
-        val markable = HashSet<Long>()
-        // Sharpness tells apart the shots of a burst, but not copies of one picture: recompression noise
-        // makes a worse copy look sharper. Between lookalikes the copy with more pixels and bytes is the best.
-        val scores = if (kind == SimilarKind.Camera) found.scores else emptyMap()
+        val markable = HashMap<Long, Set<Long>>()
         for (group in remaining) {
-            // A burst's best photo is only known once every photo of it has been scored.
-            if (kind == SimilarKind.General || group.items.all { it.id in found.looked }) {
-                val top = bestOf(group.items, scores)
+            kind.bestOf(group, found.scores, found.looked)?.let { top ->
                 best[group.key] = top.id
-                markable += markableInGroup(group, top, decisions)
+                markableInGroup(group, top, decisions).takeIf { it.isNotEmpty() }?.let { markable[group.key] = it }
             }
             for (item in group.items) if (item.id in picked) selected += item.id
         }
         return SimilarUiState(
-            loading = false,
+            phase = SimilarPhase.Ready,
             years = groupsByDay(remaining, zone()),
             decisions = decisions,
             best = best,
             markable = markable,
             selected = selected,
-            analyzed = if (kind == SimilarKind.Camera) all.count { g -> g.items.all { it.id in found.looked } } else all.size,
+            analyzed = all.count { kind.bestOf(it, found.scores, found.looked) != null },
             totalGroups = all.size,
             analysisFailed = found.failed,
             message = msg,

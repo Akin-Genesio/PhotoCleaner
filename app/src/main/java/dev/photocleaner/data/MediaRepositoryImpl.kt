@@ -17,12 +17,10 @@ import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.domain.model.computeGalleryStats
-import dev.photocleaner.domain.model.GeneralSimilarStat
 import dev.photocleaner.domain.model.PerceptualHash
-import dev.photocleaner.domain.model.SimilarStat
-import dev.photocleaner.domain.model.findSimilarByHash
+import dev.photocleaner.domain.model.generalCandidates
+import dev.photocleaner.domain.model.generalSimilarStat
 import dev.photocleaner.domain.model.findSimilarGroups
-import dev.photocleaner.domain.model.isGeneralCandidate
 import dev.photocleaner.domain.model.stat
 
 
@@ -71,19 +69,12 @@ class MediaRepositoryImpl(
         val zone = zone()
         val items = source.loadMedia()
         val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
-        // Photos the general similar screen would look at, and how many of them have a hash already.
-        val candidates = items.filter { isGeneralCandidate(it) && decided[it.id] != Decision.TRASH }
-        val hashes = cachedHashes(candidates)
+        // Only what was analysed before is read: the home must never start the long analysis.
+        val hashes = cachedHashes(generalCandidates(items, decided))
         return withContext(computation) {
-            val general = GeneralSimilarStat(
-                candidates = candidates.size,
-                analyzed = hashes.size,
-                // Looks can only be compared once every candidate has been analysed.
-                groups = if (hashes.size >= candidates.size) findSimilarByHash(items, hashes, decided).stat() else SimilarStat(0, 0),
-            )
             computeGalleryStats(items, decided.keys, zone).copy(
                 similarCamera = findSimilarGroups(items, decided).stat(),
-                similarGeneral = general,
+                similarGeneral = generalSimilarStat(items, decided, hashes),
                 kept = items.count { decided[it.id] == Decision.KEEP },
             )
         }

@@ -100,7 +100,8 @@ fun SimilarScreen(
         if (result == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.messageShown()
     }
 
-    if (state.awaitingConsent) {
+    val phase = state.phase
+    if (phase is SimilarPhase.Hashing && !phase.started) {
         BackHandler(onBack = onBack)
         AnalysisWarning(onContinue = viewModel::startAnalysis, onBack = onBack)
     }
@@ -112,10 +113,10 @@ fun SimilarScreen(
                 onBack = onBack,
             )
             when {
-                state.awaitingConsent -> Box(Modifier.weight(1f).fillMaxWidth()) // the warning dialog is over it
-                state.hashing -> HashingProgress(state)
-                state.loading -> LoadingState()
-                state.error -> ErrorState(stringResource(R.string.similar_error), onRetry = viewModel::load)
+                phase is SimilarPhase.Hashing && !phase.started -> Box(Modifier.weight(1f).fillMaxWidth()) // the warning dialog is over it
+                phase is SimilarPhase.Hashing -> HashingProgress(phase)
+                phase == SimilarPhase.Loading -> LoadingState()
+                phase == SimilarPhase.Failed -> ErrorState(stringResource(R.string.similar_error), onRetry = viewModel::load)
                 state.groups.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.similar_empty), style = MaterialTheme.typography.bodyLarge)
                 }
@@ -161,7 +162,7 @@ private fun AnalysisWarning(onContinue: () -> Unit, onBack: () -> Unit) {
 
 /** Progress of the long analysis. The screen stays on, since a locked phone would pause it. */
 @Composable
-private fun HashingProgress(state: SimilarUiState) {
+private fun HashingProgress(phase: SimilarPhase.Hashing) {
     val view = LocalView.current
     DisposableEffect(view) {
         view.keepScreenOn = true
@@ -173,11 +174,11 @@ private fun HashingProgress(state: SimilarUiState) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.similar_hashing, PtBr.number(state.hashDone), PtBr.number(state.hashTotal)),
+            text = stringResource(R.string.similar_hashing, PtBr.number(phase.done), PtBr.number(phase.total)),
             style = MaterialTheme.typography.titleMedium,
         )
         LinearProgressIndicator(
-            progress = { state.hashDone.toFloat() / state.hashTotal.coerceAtLeast(1) },
+            progress = { phase.done.toFloat() / phase.total.coerceAtLeast(1) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
         )
         Text(
@@ -192,8 +193,9 @@ private fun HashingProgress(state: SimilarUiState) {
 /** One tap ticks, in every group, all the photos but the best; another unticks them. */
 @Composable
 private fun SelectAllRow(state: SimilarUiState, onToggle: () -> Unit) {
-    if (state.markable.isEmpty()) return
-    val all = state.selected.containsAll(state.markable)
+    val markable = state.allMarkable
+    if (markable.isEmpty()) return
+    val all = state.selected.containsAll(markable)
     TextButton(onClick = onToggle, modifier = Modifier.padding(horizontal = 8.dp)) {
         Text(stringResource(if (all) R.string.similar_clear_all else R.string.similar_select_all))
     }
@@ -294,10 +296,10 @@ private fun GroupRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
             // "Selecionar" ticks every photo but the best; it waits for the analysis, which finds the best.
-            val markable = group.items.filter { it.id != best && state.decisions[it.id] == null }.map { it.id }
+            val markable = state.markable[group.key].orEmpty()
             GroupSelector(
-                on = best != null && markable.isNotEmpty() && markable.all { it in state.selected },
-                enabled = best != null && markable.isNotEmpty(),
+                on = markable.isNotEmpty() && markable.all { it in state.selected },
+                enabled = markable.isNotEmpty(),
                 onToggle = { viewModel.toggleGroup(group.key) },
             )
             Spacer(Modifier.weight(1f))

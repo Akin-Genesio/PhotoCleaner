@@ -9,6 +9,24 @@ package dev.photocleaner.domain.model
 const val HASH_MAX_DISTANCE = 28
 
 /**
+ * The photos "general" similar photos look at: every photo [isCameraShot] does not cover (WhatsApp, Instagram,
+ * screenshots, downloads...), whose dates say nothing so only their looks do, except what is in the trash.
+ * The one place that decides it: the screen, the home count and the grouping all start from here.
+ */
+fun generalCandidates(items: List<MediaItem>, decisions: Map<Long, Decision>): List<MediaItem> =
+    items.filter { it.type == MediaType.IMAGE && !isCameraShot(it) && decisions[it.id] != Decision.TRASH }
+
+/**
+ * What the home needs about the general similar photos, from the [hashes] already worked out. Looks can only be
+ * compared once every candidate has a hash, so until then there are no groups to count.
+ */
+fun generalSimilarStat(items: List<MediaItem>, decisions: Map<Long, Decision>, hashes: Map<Long, PerceptualHash>): GeneralSimilarStat {
+    val candidates = generalCandidates(items, decisions)
+    val groups = if (hashes.size >= candidates.size) findSimilarByHash(items, hashes, decisions).stat() else SimilarStat(0, 0)
+    return GeneralSimilarStat(candidates = candidates.size, analyzed = hashes.size, groups = groups)
+}
+
+/**
  * Finds similar photos outside the camera folder by how they look: photos whose hashes are within
  * [maxDistance] bits of each other, chained, are one group. Videos, photos in the trash and photos whose
  * hash is not [PerceptualHash.usable] (or is unknown) are left out; photos already kept stay, so they can be
@@ -23,8 +41,8 @@ fun findSimilarByHash(
     maxDistance: Int = HASH_MAX_DISTANCE,
     maxGroupSize: Int = SIMILAR_MAX_GROUP,
 ): List<SimilarGroup> {
-    val candidates = items
-        .filter { isGeneralCandidate(it) && decisions[it.id] != Decision.TRASH && hashes[it.id]?.usable == true }
+    val candidates = generalCandidates(items, decisions)
+        .filter { hashes[it.id]?.usable == true }
         .sortedWith(compareBy<MediaItem>({ it.dateTakenMillis }, { it.id }))
     return splitToFit(candidates, hashes, maxDistance, maxGroupSize)
         .filter { it.size >= 2 }

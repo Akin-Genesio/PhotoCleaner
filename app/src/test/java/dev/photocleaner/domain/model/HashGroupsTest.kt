@@ -120,16 +120,36 @@ class HashGroupsTest {
     @Test
     fun `only the camera's photos with a real date are camera shots, every other photo is a general candidate`() {
         val cameraShot = burstPhoto(1, 1000)
-        val cameraNoDate = cameraShot.copy(hasRealDateTaken = false)
-        val whatsapp = shot(2)
-        val datedElsewhere = whatsapp.copy(hasRealDateTaken = true)
-        val clip = video(3, "DCIM/Camera/")
+        val cameraNoDate = cameraShot.copy(id = 2, hasRealDateTaken = false)
+        val whatsapp = shot(3)
+        val datedElsewhere = whatsapp.copy(id = 4, hasRealDateTaken = true)
+        val clip = video(5, "DCIM/Camera/")
+        val trashed = shot(6)
+        val items = listOf(cameraShot, cameraNoDate, whatsapp, datedElsewhere, clip, trashed)
 
         assertTrue(isCameraShot(cameraShot))
-        assertTrue(!isGeneralCandidate(cameraShot))
-        assertTrue(!isCameraShot(cameraNoDate) && isGeneralCandidate(cameraNoDate))
-        assertTrue(!isCameraShot(whatsapp) && isGeneralCandidate(whatsapp))
-        assertTrue(!isCameraShot(datedElsewhere) && isGeneralCandidate(datedElsewhere))
-        assertTrue(!isCameraShot(clip) && !isGeneralCandidate(clip))
+        assertTrue(!isCameraShot(cameraNoDate) && !isCameraShot(whatsapp) && !isCameraShot(datedElsewhere))
+        assertEquals(listOf(2L, 3L, 4L), generalCandidates(items, mapOf(6L to Decision.TRASH)).map { it.id })
+    }
+
+    @Test
+    fun `the general stat counts no groups until every candidate has a hash`() {
+        val items = listOf(shot(1), shot(2), shot(3), burstPhoto(9, 1_000_000))
+        val some = mapOf(1L to at(0), 2L to at(1))
+        val all = some + (3L to at(60))
+
+        assertEquals(GeneralSimilarStat(candidates = 3, analyzed = 2, groups = SimilarStat(0, 0)), generalSimilarStat(items, emptyMap(), some))
+        assertEquals(GeneralSimilarStat(candidates = 3, analyzed = 3, groups = SimilarStat(1, 2)), generalSimilarStat(items, emptyMap(), all))
+        assertTrue(generalSimilarStat(items, emptyMap(), all).complete)
+    }
+
+    @Test
+    fun `the photos in the trash are neither candidates nor counted`() {
+        val items = listOf(shot(1), shot(2), shot(3))
+        val hashes = mapOf(1L to at(0), 2L to at(1))
+
+        val stat = generalSimilarStat(items, mapOf(3L to Decision.TRASH), hashes)
+
+        assertEquals(GeneralSimilarStat(candidates = 2, analyzed = 2, groups = SimilarStat(1, 2)), stat)
     }
 }

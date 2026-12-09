@@ -125,4 +125,23 @@ class SharpnessTest {
 
         assertEquals(5L, bestOf(listOf(sharp, live), mapOf(5L to 500.0, 2L to 50.0)).id)
     }
+
+    @Test
+    fun `a camera burst has no best photo until every photo has been looked at`() {
+        val group = SimilarGroup(listOf(shot(1, 1000), shot(2, 1000)))
+
+        assertEquals(null, SimilarKind.Camera.bestOf(group, mapOf(1L to 10.0), looked = setOf(1L)))
+        assertEquals(1L, SimilarKind.Camera.bestOf(group, mapOf(1L to 10.0), looked = setOf(1L, 2L))?.id) // 2 could not be read
+    }
+
+    @Test
+    fun `a camera burst goes by sharpness, a general group by size alone`() {
+        val sharp = shot(1, 1000, size = 100)
+        val big = shot(2, 1000, size = 900)
+        val group = SimilarGroup(listOf(sharp, big))
+        val scores = mapOf(1L to 500.0, 2L to 50.0)
+
+        assertEquals(1L, SimilarKind.Camera.bestOf(group, scores, looked = setOf(1L, 2L))?.id)
+        assertEquals(2L, SimilarKind.General.bestOf(group, scores, looked = emptySet())?.id)
+    }
 }

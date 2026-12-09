@@ -17,14 +17,13 @@ enum class SimilarKind { Camera, General }
 fun isCameraShot(item: MediaItem): Boolean =
     item.type == MediaType.IMAGE && item.hasRealDateTaken && Category.Camera in categoriesOf(item)
 
-/** Every photo [isCameraShot] does not cover: WhatsApp, Instagram, screenshots, downloads... Their dates say nothing, so only their looks do. */
-fun isGeneralCandidate(item: MediaItem): Boolean = item.type == MediaType.IMAGE && !isCameraShot(item)
-
-/** Photos taken one after the other, probably of the same thing. [items] are oldest first, at least two. */
-data class SimilarGroup(val items: List<MediaItem>) {
-    /** Stable name of the group: the id of its first photo. */
-    val key: Long get() = items.first().id
-}
+/**
+ * Photos taken one after the other, or that look alike. [items] are oldest first, at least two.
+ *
+ * @property key the name of the group: the id of its first photo when it was found. It is carried along when
+ *   photos leave the group (to the trash), so the group keeps its name for as long as it exists.
+ */
+data class SimilarGroup(val items: List<MediaItem>, val key: Long = items.first().id)
 
 data class SimilarStat(val groups: Int, val photos: Int)
 
