@@ -127,7 +127,9 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 - **Álbuns:** listas que ficam só no app (como as Favoritas): "Adicionar a álbum" na seleção da grade, no visualizador e na revisão, com capa e nome. Nada é movido nem copiado, então vale para fotos de qualquer app (inclusive as do WhatsApp em `Android/media`, que o Android não deixa mover) e a foto continua nas suas pastas e categorias. Um item pode estar em vários álbuns. No álbum, "Tirar do álbum" e "Excluir" (lixeira, que também tira do álbum). Os álbuns não aparecem na galeria do celular.
 
-Próximos passos: compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+- **Compartilhar:** "Compartilhar" abre a folha do Android com os apps instalados. Fica no menu "⋮ Mais ações" da seleção da grade e do visualizador, e ao lado do coração na revisão (onde não decide nem avança). Nada é copiado nem pede permissão nova; até 100 itens por vez.
+
+Próximos passos: foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
 
 ## Licença
 
