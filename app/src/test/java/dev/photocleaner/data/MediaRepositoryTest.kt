@@ -3,6 +3,7 @@ package dev.photocleaner.data
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.domain.model.Category
 import dev.photocleaner.domain.model.Decision
+import dev.photocleaner.testing.FakeAlbumDao
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.domain.model.PerceptualHash
@@ -322,5 +323,50 @@ class MediaRepositoryTest {
 
         assertEquals(Stat(0, 0), repository.loadStats().favorites)
         assertEquals(emptyList<Long>(), repository.loadAll(MediaFilter.Favorites).map { it.id })
+    }
+
+    @Test
+    fun `an album lists its members wherever they are, and an item in one stays in its categories`() = runBlocking {
+        val gallery = listOf(
+            photo(1, "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"),
+            photo(2, "DCIM/Camera/"),
+            photo(3, "DCIM/Camera/"),
+        )
+        val albums = AlbumRepositoryImpl(FakeAlbumDao())
+        albums.add("Viagem", gallery.take(2))
+        val repository = MediaRepositoryImpl(
+            FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined, albums = albums,
+        )
+
+        assertEquals(listOf(1L, 2L), repository.loadAll(MediaFilter.InAlbum("viagem")).map { it.id })
+        assertEquals(listOf(1L), repository.loadAll(MediaFilter.InCategory(Category.WhatsApp)).map { it.id }) // still WhatsApp
+        assertEquals(listOf(1L, 2L, 3L), repository.loadAll(MediaFilter.All).map { it.id })
+        val stats = repository.loadStats()
+        assertEquals(1, stats.categories.getValue(Category.WhatsApp).total)
+        assertEquals(listOf("Viagem"), stats.albums.map { it.name })
+        assertEquals(2, stats.albums.single().total)
+    }
+
+    @Test
+    fun `the queue of an album is its members still to review`() = runBlocking {
+        val gallery = photos(3, 2, 1)
+        val albums = AlbumRepositoryImpl(FakeAlbumDao())
+        albums.add("Viagem", gallery.take(2))
+        dao.upsert(decision(3, Decision.KEEP))
+        val repository = MediaRepositoryImpl(
+            FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined, albums = albums,
+        )
+
+        val queue = repository.loadQueue(MediaFilter.InAlbum("Viagem"))
+
+        assertEquals(listOf(2L), queue.pending.map { it.id })
+        assertEquals(2, queue.total)
+    }
+
+    @Test
+    fun `an album that does not exist is empty`() = runBlocking {
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2)), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+
+        assertEquals(emptyList<Long>(), repository.loadAll(MediaFilter.InAlbum("Nada")).map { it.id })
     }
 }

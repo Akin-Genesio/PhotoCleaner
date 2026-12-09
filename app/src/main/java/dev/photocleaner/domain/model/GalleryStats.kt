@@ -31,6 +31,8 @@ data class GalleryStats(
     val kept: Int = 0,
     /** The favourites still in the gallery, for the "Favoritas" button. */
     val favorites: Stat = Stat(0, 0),
+    /** The albums, by name, for the "Álbuns" buttons. */
+    val albums: List<AlbumSummary> = emptyList(),
 )
 
 /**

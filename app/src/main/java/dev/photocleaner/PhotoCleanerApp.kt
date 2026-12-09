@@ -3,6 +3,7 @@ package dev.photocleaner
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import dev.photocleaner.data.AlbumRepositoryImpl
 import dev.photocleaner.data.FavoriteRepositoryImpl
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
@@ -13,10 +14,13 @@ import dev.photocleaner.data.TrashRepositoryImpl
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MediaAccessSettings
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.PhotoAnalysisRepository
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
+import dev.photocleaner.data.db.MIGRATION_4_6
+import dev.photocleaner.data.db.MIGRATION_5_6
 import dev.photocleaner.data.media.MediaStoreSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +39,9 @@ class PhotoCleanerApp : Application() {
 /** Manual dependency container; swap for Hilt only if the graph outgrows this. */
 class AppContainer(context: Context) {
     private val database: AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "photocleaner.db").build()
+        Room.databaseBuilder(context, AppDatabase::class.java, "photocleaner.db")
+            .addMigrations(MIGRATION_4_6, MIGRATION_5_6)
+            .build()
 
     private val mediaSource = MediaStoreSource(context.contentResolver)
     private val decisions = database.decisionDao()
@@ -49,10 +55,13 @@ class AppContainer(context: Context) {
 
     val favoriteRepository: FavoriteRepository = FavoriteRepositoryImpl(mediaSource)
 
+    val albumRepository: AlbumRepository = AlbumRepositoryImpl(database.albumDao())
+
     val mediaRepository: MediaRepository = MediaRepositoryImpl(
         source = mediaSource,
         decisions = decisions,
         favorites = favoriteRepository,
+        albums = albumRepository,
         cachedHashes = { items -> photoAnalysisRepository.cachedHashesOf(items) },
     )
 

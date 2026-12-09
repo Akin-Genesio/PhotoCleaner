@@ -11,6 +11,6 @@ enum class ReviewMode {
     Gallery,
 }
 
-/** The mode a choice opens in: the grid for "Favoritas", which is there to be looked at; the swipe review for the rest. */
+/** The mode a choice opens in: the grid for "Favoritas" and the albums, which are there to be looked at; the swipe review for the rest. */
 fun defaultReviewMode(filter: MediaFilter): ReviewMode =
-    if (filter == MediaFilter.Favorites) ReviewMode.Gallery else ReviewMode.Selection
+    if (filter == MediaFilter.Favorites || filter is MediaFilter.InAlbum) ReviewMode.Gallery else ReviewMode.Selection

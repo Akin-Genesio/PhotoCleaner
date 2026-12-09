@@ -1,6 +1,9 @@
 package dev.photocleaner.testing
 
 import dev.photocleaner.data.db.DecisionDao
+import dev.photocleaner.data.db.AlbumDao
+import dev.photocleaner.data.db.AlbumEntity
+import dev.photocleaner.data.db.AlbumItemEntity
 import kotlinx.coroutines.runBlocking
 import dev.photocleaner.domain.repository.MediaAccessSettings
 import dev.photocleaner.domain.repository.FavoriteRepository
@@ -213,6 +216,34 @@ class FakePhotoHashDao : PhotoHashDao {
 fun FavoriteRepository.confirm(source: FakeMediaSource, vararg ids: Long, favorite: Boolean = true) = runBlocking {
     source.favorites = if (favorite) source.favorites + ids.toSet() else source.favorites - ids.toSet()
     onWriteResult(allowed = true)
+}
+
+class FakeAlbumDao : AlbumDao {
+    val albums = LinkedHashMap<String, AlbumEntity>()
+    val members = LinkedHashSet<AlbumItemEntity>()
+
+    override suspend fun albums() = albums.values.toList()
+    override suspend fun items() = members.toList()
+    override suspend fun upsertAlbum(row: AlbumEntity) {
+        albums[row.albumKey] = row
+    }
+    override suspend fun deleteAlbum(key: String) {
+        albums.remove(key)
+    }
+    override suspend fun upsertItems(rows: List<AlbumItemEntity>) {
+        members += rows
+    }
+    override suspend fun deleteItems(key: String, ids: List<Long>) {
+        members.removeAll { it.albumKey == key && it.mediaId in ids }
+    }
+    override suspend fun deleteItemsOf(key: String) {
+        members.removeAll { it.albumKey == key }
+    }
+    override suspend fun moveItems(oldKey: String, newKey: String) {
+        val moved = members.filter { it.albumKey == oldKey }.map { it.copy(albumKey = newKey) }
+        members.removeAll { it.albumKey == oldKey }
+        members += moved
+    }
 }
 
 class FakeMediaAccessSettings(override var promptAnswered: Boolean = false) : MediaAccessSettings

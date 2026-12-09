@@ -70,11 +70,18 @@ sealed interface MediaFilter {
     /** Everything the system marks as a favourite, wherever the file is: it gathers, it does not hold anything. */
     data object Favorites : MediaFilter
 
-    /** @param favorites the ids marked as favourites, which only [Favorites] looks at. */
-    fun matches(item: MediaItem, zone: ZoneId, favorites: Set<Long> = emptySet()): Boolean = when (this) {
+    /** The items put in the album called [name]. An album lists items without moving them, so it is a view like [Favorites]. */
+    data class InAlbum(val name: String) : MediaFilter
+
+    /**
+     * @param favorites the ids marked as favourites, which only [Favorites] looks at.
+     * @param albumMembers the ids in the album [InAlbum] names, which only it looks at.
+     */
+    fun matches(item: MediaItem, zone: ZoneId, favorites: Set<Long> = emptySet(), albumMembers: Set<Long> = emptySet()): Boolean = when (this) {
         All -> true
         is InCategory -> category.matches(item)
         is Month -> item.yearMonth(zone) == month
         Favorites -> item.id in favorites
+        is InAlbum -> item.id in albumMembers
     }
 }

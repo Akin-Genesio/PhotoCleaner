@@ -2,7 +2,11 @@ package dev.photocleaner.data
 
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
+import dev.photocleaner.domain.model.AlbumRecord
+import dev.photocleaner.domain.model.albumsOf
+import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
+import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.repository.MediaQueue
 import dev.photocleaner.domain.repository.MediaRepository
@@ -47,7 +51,22 @@ class MediaRepositoryImpl(
     /** The hashes already worked out for these photos (see [PhotoAnalysisRepository.cachedHashesOf]); none by default. */
     private val cachedHashes: suspend (List<MediaItem>) -> Map<Long, PerceptualHash> = { emptyMap() },
     private val favorites: FavoriteRepository = NoFavorites,
+    private val albums: AlbumRepository = NoAlbumRepository,
 ) : MediaRepository {
+
+    /** The ids in the album the filter names, or none for any other filter. */
+    private suspend fun membersOf(filter: MediaFilter): Set<Long> =
+        if (filter is MediaFilter.InAlbum) {
+            currentAlbums().firstOrNull { it.name.equals(filter.name, ignoreCase = true) }?.members.orEmpty()
+        } else {
+            emptySet()
+        }
+
+    /** The albums as the app has them right now; read on every load so a change made elsewhere shows. */
+    private suspend fun currentAlbums(): List<AlbumRecord> {
+        albums.refresh()
+        return albums.albums.value
+    }
 
     /** The favourites as the system has them right now; read on every load, since other apps can change them. */
     private suspend fun currentFavorites(): Set<Long> {
@@ -60,11 +79,12 @@ class MediaRepositoryImpl(
         val zone = zone()
         val items = source.loadMedia()
         val marked = currentFavorites()
+        val members = membersOf(filter)
         val decided = decisions.decidedIds()
         val kept = decisions.count(Decision.KEEP)
         val trashed = decisions.count(Decision.TRASH)
         return withContext(computation) {
-            val inFilter = items.filter { filter.matches(it, zone, marked) }
+            val inFilter = items.filter { filter.matches(it, zone, marked, members) }
             val decidedSet = decided.toHashSet()
             MediaQueue(
                 pending = inFilter.filter { it.id !in decidedSet },
@@ -81,10 +101,12 @@ class MediaRepositoryImpl(
         val items = source.loadMedia()
         val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
         val marked = currentFavorites()
+        val records = currentAlbums()
         // Only what was analysed before is read: the home must never start the long analysis.
         val hashes = cachedHashes(generalCandidates(items, decided))
         return withContext(computation) {
             computeGalleryStats(items, decided.keys, zone, marked).copy(
+                albums = albumsOf(items, decided, records),
                 similarCamera = findSimilarGroups(items, decided).stat(),
                 similarGeneral = generalSimilarStat(items, decided, hashes),
                 kept = items.count { decided[it.id] == Decision.KEEP },
@@ -106,7 +128,8 @@ class MediaRepositoryImpl(
         val zone = zone()
         val items = source.loadMedia()
         val marked = currentFavorites()
-        return withContext(computation) { items.filter { filter.matches(it, zone, marked) } }
+        val members = membersOf(filter)
+        return withContext(computation) { items.filter { filter.matches(it, zone, marked, members) } }
     }
 
     override fun observeDecisions(): Flow<Map<Long, Decision>> =

@@ -6,8 +6,10 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
+import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -58,6 +60,7 @@ class ReviewViewModel(
     private val filter: MediaFilter = MediaFilter.All,
     writeScope: CoroutineScope? = null,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
+    private val albumRepository: AlbumRepository = NoAlbumRepository,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
@@ -134,16 +137,24 @@ class ReviewViewModel(
     /** Takes back the latest decision of this session and shows that photo again. */
     fun undo() {
         if (decisions.isEmpty()) return
-        decisions.removeAt(decisions.lastIndex)
+        val undone = decisions.removeAt(decisions.lastIndex)
         val item = queue[index]
-        writes.trySend { repository.restoreDecisions(listOf(PreviousDecision(item, null))) }
+        writes.trySend {
+            repository.restoreDecisions(listOf(PreviousDecision(item, null)))
+            // Sending to the trash from an album also took the item out of it: undoing puts it back.
+            if (undone == Decision.TRASH && filter is MediaFilter.InAlbum) albumRepository.add(filter.name, listOf(item))
+        }
         publish()
     }
 
     private fun decide(decision: Decision) {
         val item = queue.getOrNull(index) ?: return
         decisions.add(decision)
-        writes.trySend { repository.decideAll(listOf(item), decision) }
+        writes.trySend {
+            repository.decideAll(listOf(item), decision)
+            // In an album, sending to the trash also takes the item out of the album.
+            if (decision == Decision.TRASH && filter is MediaFilter.InAlbum) albumRepository.remove(filter.name, listOf(item))
+        }
         publish()
     }
 

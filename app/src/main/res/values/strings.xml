@@ -215,4 +215,29 @@
     </plurals>
     <string name="delete_forever_confirm">Excluir</string>
     <string name="delete_forever_cancel">Cancelar</string>
+
+    <string name="home_albums">Álbuns</string>
+    <string name="album_cover_description">Capa do álbum %1$s</string>
+    <string name="album_action_add">Álbum</string>
+    <string name="album_action_remove">Tirar do álbum</string>
+    <string name="album_action_cover">Capa</string>
+    <string name="album_review_add">Adicionar a álbum</string>
+    <string name="album_sheet_title">Adicionar a álbum</string>
+    <string name="album_new">Novo álbum</string>
+    <string name="album_name_hint">Nome do álbum</string>
+    <string name="album_create">Criar e adicionar</string>
+    <string name="album_cover_pick">Capa do álbum</string>
+    <string name="album_existing">Álbuns que já existem</string>
+    <string name="album_problem_empty">Escolha um nome.</string>
+    <string name="album_problem_too_long">Use até 60 caracteres.</string>
+    <string name="album_problem_taken">Já existe um álbum com esse nome.</string>
+    <string name="album_menu_rename">Renomear álbum</string>
+    <string name="album_menu_description">Mais opções do álbum</string>
+    <string name="album_rename_title">Renomear álbum</string>
+    <string name="album_rename_confirm">Renomear</string>
+    <string name="album_cancel">Cancelar</string>
+    <string name="album_menu_delete">Apagar álbum</string>
+    <string name="album_delete_title">Apagar o álbum?</string>
+    <string name="album_delete_body">Só a lista do álbum é apagada. As fotos e os vídeos continuam na galeria, nas pastas onde estão.</string>
+    <string name="album_delete_confirm">Apagar álbum</string>
 </resources>

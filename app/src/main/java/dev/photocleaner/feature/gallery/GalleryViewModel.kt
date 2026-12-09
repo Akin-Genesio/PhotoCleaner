@@ -11,9 +11,11 @@ import dev.photocleaner.domain.model.sectionsByMonth
 import dev.photocleaner.domain.model.onlyFavorites
 import dev.photocleaner.domain.model.shownInGallery
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
+import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.util.launchCatching
 import dev.photocleaner.domain.write.SelectionState
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
@@ -78,7 +81,11 @@ class GalleryViewModel(
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
+    private val albumRepository: AlbumRepository = NoAlbumRepository,
 ) : ViewModel() {
+
+    /** The album this grid shows, when the choice is an album; its extra actions (take out, cover, rename) apply to it. */
+    val albumName: String? = (filter as? MediaFilter.InAlbum)?.name
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
 
@@ -100,6 +107,9 @@ class GalleryViewModel(
 
     /** What the latest bulk decision replaced, for [undoLast]. */
     private var lastBatch: List<PreviousDecision> = emptyList()
+
+    /** The items the latest "send to trash" also took out of the album, so undoing can put them back. */
+    private var lastLeftAlbum: List<MediaItem> = emptyList()
 
     private val shown: Flow<GalleryUiState> = combine(
         loaded,
@@ -128,13 +138,19 @@ class GalleryViewModel(
         }
     }
 
-    val state: StateFlow<GalleryUiState> = combine(shown, favoriteRepository.favorites) { s, marked ->
-        // The Favoritas grid follows the favourites live: an item taken out of them leaves, like one sent to the trash.
-        if (filter == MediaFilter.Favorites) {
+    val state: StateFlow<GalleryUiState> = combine(shown, favoriteRepository.favorites, albumRepository.albums) { s, marked, records ->
+        // The Favoritas grid and an album's grid follow their members live: an item taken out of them leaves, like one
+        // sent to the trash.
+        val members = when (filter) {
+            MediaFilter.Favorites -> marked
+            is MediaFilter.InAlbum -> records.firstOrNull { it.name.equals(filter.name, ignoreCase = true) }?.members.orEmpty()
+            else -> null
+        }
+        if (members != null) {
             s.copy(
-                items = s.items.onlyFavorites(marked),
-                sections = s.sections.onlyFavorites(marked),
-                selected = s.selected.filterTo(HashSet()) { it in marked },
+                items = s.items.onlyFavorites(members),
+                sections = s.sections.onlyFavorites(members),
+                selected = s.selected.filterTo(HashSet()) { it in members },
             )
         } else {
             s
@@ -168,6 +184,41 @@ class GalleryViewModel(
 
     fun trashSelected() = decideSelected(Decision.TRASH)
 
+    /** Takes the selection out of this album. The files are untouched, and the items stay in the gallery. */
+    fun removeSelectedFromAlbum() {
+        val album = albumName ?: return
+        val items = selectedItems()
+        if (items.isEmpty()) return
+        selection.clear()
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.remove(album, items) }
+    }
+
+    /** Makes the one selected item the cover of this album. */
+    fun setCoverOfSelected() {
+        val album = albumName ?: return
+        val item = selectedItems().singleOrNull() ?: return
+        selection.clear()
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.setCover(album, item.id) }
+    }
+
+    /** Gives this album a new name; its items and cover stay. */
+    fun renameAlbum(newName: String) {
+        val album = albumName ?: return
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.rename(album, newName) }
+    }
+
+    /** Ends this album. Its items are untouched, only the list goes. */
+    fun deleteAlbum() {
+        val album = albumName ?: return
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.delete(album) }
+    }
+
+    /** The ticked items, in grid order. */
+    fun selectedItems(): List<MediaItem> {
+        val picked = selection.selected.value
+        return state.value.items.filter { it.id in picked }
+    }
+
     /** The heart of the selection: takes them all out of the favourites when they all are one, otherwise adds them. */
     fun favoriteSelected() {
         val ready = loaded.value as? Loaded.Ready ?: return
@@ -186,9 +237,13 @@ class GalleryViewModel(
         val batch = lastBatch
         if (batch.isEmpty()) return
         lastBatch = emptyList()
+        val leftAlbum = lastLeftAlbum
+        lastLeftAlbum = emptyList()
         message.value = null
         writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
             repository.restoreDecisions(batch)
+            // Sending to the trash from an album also took the items out of it: undoing puts them back.
+            albumName?.let { albumRepository.add(it, leftAlbum) }
         }
     }
 
@@ -204,6 +259,12 @@ class GalleryViewModel(
         selection.clear()
         writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
             lastBatch = repository.decideAll(items, decision)
+            lastLeftAlbum = emptyList()
+            if (decision == Decision.TRASH && albumName != null) {
+                // In an album, sending to the trash also takes the items out of the album.
+                albumRepository.remove(albumName, items)
+                lastLeftAlbum = items
+            }
             message.value = if (decision == Decision.TRASH) GalleryMessage.Trashed(items.size) else GalleryMessage.Kept(items.size)
         }
     }

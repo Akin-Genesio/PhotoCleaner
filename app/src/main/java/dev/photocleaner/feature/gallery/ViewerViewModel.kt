@@ -6,8 +6,10 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.shownInGallery
+import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.util.launchCatching
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +53,7 @@ class ViewerViewModel(
     private val startId: Long,
     writeScope: CoroutineScope? = null,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
+    private val albumRepository: AlbumRepository = NoAlbumRepository,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
@@ -101,7 +104,12 @@ class ViewerViewModel(
         }
     }
 
-    fun trash(item: MediaItem) = decide(item, Decision.TRASH)
+    fun trash(item: MediaItem) {
+        decide(item, Decision.TRASH)
+        // Seen through an album, sending to the trash also takes the item out of that album.
+        val album = (source as? ViewerSource.Filter)?.filter as? MediaFilter.InAlbum ?: return
+        writeScope.launchCatching(onError = { saveFailed.value = true }) { albumRepository.remove(album.name, listOf(item)) }
+    }
 
     fun keep(item: MediaItem) = decide(item, Decision.KEEP)
 

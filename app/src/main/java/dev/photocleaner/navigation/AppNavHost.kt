@@ -4,6 +4,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import dev.photocleaner.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -117,6 +123,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
                 galleryViewModel = viewModel(factory = remember(filter) { galleryViewModelFactory(filter) }),
+                albumsViewModel = viewModel(factory = albumsViewModelFactory),
                 onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
                 trashCount = trashCount,
                 onOpenTrash = { navController.navigate(TRASH) },
@@ -134,6 +141,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             ViewerScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
+                albumsViewModel = viewModel(factory = albumsViewModelFactory),
             )
         }
         composable(SETTINGS) {
@@ -172,6 +180,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             ViewerScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(ids, startId) { viewerViewModelFactory(ViewerSource.Ids(ids), startId) }),
+                albumsViewModel = viewModel(factory = albumsViewModelFactory),
             )
         }
     }

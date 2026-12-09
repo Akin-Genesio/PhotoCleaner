@@ -48,4 +48,20 @@ class FilterRoutesTest {
         assertEquals("favorites", MediaFilter.Favorites.toRouteArg())
         assertEquals(MediaFilter.Favorites, mediaFilterFromRoute("favorites"))
     }
+
+    @Test
+    fun `an album round trips through the route, whatever is in its name`() {
+        for (name in listOf("Viagem", "Viagem 2026", "Férias de verão — ñ", "100% ok & mais")) {
+            val filter = MediaFilter.InAlbum(name)
+
+            assertEquals("for $name", filter, mediaFilterFromRoute(filter.toRouteArg()))
+        }
+    }
+
+    @Test
+    fun `a mangled album route falls back to everything`() {
+        assertEquals(MediaFilter.All, mediaFilterFromRoute("album-"))
+        assertEquals(MediaFilter.All, mediaFilterFromRoute("album-xyz"))
+        assertEquals(MediaFilter.All, mediaFilterFromRoute("album-abc")) // odd length
+    }
 }

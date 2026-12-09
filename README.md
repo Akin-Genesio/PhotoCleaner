@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **373 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **426 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -125,7 +125,9 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 - **Favoritas:** o coração (na revisão, no visualizador, na seleção da grade e nas fotos parecidas) marca a foto como favorita no sistema, sem mover o arquivo; "Favoritas" na tela inicial reúne todas, e uma favorita continua em Tudo, na sua categoria e no seu álbum. Em **Ajustes** o app pede o acesso de gerenciamento de mídia, que dispensa a confirmação do Android a cada ação (e, com ele, o app pede a sua própria confirmação antes de excluir de vez).
 
-Próximos passos: álbuns; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+- **Álbuns:** listas que ficam só no app (como as Favoritas): "Adicionar a álbum" na seleção da grade, no visualizador e na revisão, com capa e nome. Nada é movido nem copiado, então vale para fotos de qualquer app (inclusive as do WhatsApp em `Android/media`, que o Android não deixa mover) e a foto continua nas suas pastas e categorias. Um item pode estar em vários álbuns. No álbum, "Tirar do álbum" e "Excluir" (lixeira, que também tira do álbum). Os álbuns não aparecem na galeria do celular.
+
+Próximos passos: compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
 
 ## Licença
 

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import dev.photocleaner.ui.common.AlbumCover
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -188,6 +190,24 @@ private fun HomeContent(
                 )
             }
         }
+        if (stats.albums.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.home_albums),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(stats.albums, key = { "album-${it.name.lowercase()}" }) { album ->
+                HomeButton(
+                    title = album.name,
+                    subtitle = statLine(album.total, album.pending),
+                    leading = { AlbumCover(album.cover, description = stringResource(R.string.album_cover_description, album.name)) },
+                    onClick = { onOpen(MediaFilter.InAlbum(album.name)) },
+                )
+            }
+        }
         if (stats.categories.isNotEmpty()) {
             item {
                 Spacer(Modifier.height(8.dp))
@@ -216,6 +236,8 @@ private fun HomeButton(
     subtitle: String,
     onClick: () -> Unit,
     emphasized: Boolean = false,
+    /** A picture at the start of the button, for the albums' covers. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     Button(
         onClick = onClick,
@@ -224,6 +246,10 @@ private fun HomeButton(
         colors = if (emphasized) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
     ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(text = subtitle, style = MaterialTheme.typography.bodyMedium)

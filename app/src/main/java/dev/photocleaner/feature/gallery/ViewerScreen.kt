@@ -11,6 +11,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import dev.photocleaner.feature.albums.AlbumsViewModel
+import dev.photocleaner.feature.albums.AddToAlbumSheet
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -54,6 +59,7 @@ import dev.photocleaner.ui.theme.TrashRed
 fun ViewerScreen(
     onBack: () -> Unit,
     viewModel: ViewerViewModel,
+    albumsViewModel: AlbumsViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -78,7 +84,7 @@ fun ViewerScreen(
                     Text(stringResource(R.string.gallery_empty), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            else -> ViewerPager(state, favorites, onBack, viewModel::trash, viewModel::keep, viewModel::toggleFavorite)
+            else -> ViewerPager(state, favorites, albumsViewModel, onBack, viewModel::trash, viewModel::keep, viewModel::toggleFavorite)
         }
     }
 }
@@ -87,6 +93,7 @@ fun ViewerScreen(
 private fun ColumnScope.ViewerPager(
     state: ViewerUiState,
     favorites: Set<Long>,
+    albumsViewModel: AlbumsViewModel,
     onBack: () -> Unit,
     onTrash: (MediaItem) -> Unit,
     onKeep: (MediaItem) -> Unit,
@@ -97,6 +104,10 @@ private fun ColumnScope.ViewerPager(
     val current = items[pager.currentPage.coerceIn(0, items.lastIndex)]
     val playback = rememberVideoPlayback(current)
     val decision = state.decisions[current.id]
+    var choosingAlbum by remember { mutableStateOf(false) }
+    if (choosingAlbum) {
+        AddToAlbumSheet(items = listOf(current), viewModel = albumsViewModel, onDismiss = { choosingAlbum = false }, onAdded = {})
+    }
 
     BackTitleRow(
         title = stringResource(R.string.viewer_title, PtBr.number(pager.currentPage + 1), PtBr.number(items.size)),
@@ -146,6 +157,7 @@ private fun ColumnScope.ViewerPager(
             } else {
                 ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), { onFavorite(current) })
             },
+            ActionSlot(Icons.Default.Add, stringResource(R.string.album_action_add), { choosingAlbum = true }),
             ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), { onKeep(current) }, color = KeepGreen),
         ),
     )

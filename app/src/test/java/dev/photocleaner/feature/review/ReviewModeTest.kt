@@ -14,6 +14,11 @@ class ReviewModeTest {
     }
 
     @Test
+    fun `an album opens as a grid`() {
+        assertEquals(ReviewMode.Gallery, defaultReviewMode(MediaFilter.InAlbum("Viagem")))
+    }
+
+    @Test
     fun `every other choice opens in the swipe review`() {
         listOf(MediaFilter.All, MediaFilter.InCategory(Category.Camera), MediaFilter.Month(YearMonth.of(2026, 5))).forEach {
             assertEquals("for $it", ReviewMode.Selection, defaultReviewMode(it))

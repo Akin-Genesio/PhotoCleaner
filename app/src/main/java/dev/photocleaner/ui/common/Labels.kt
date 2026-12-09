@@ -26,6 +26,7 @@ fun MediaFilter.title(): String = when (this) {
     is MediaFilter.InCategory -> category.label()
     is MediaFilter.Month -> PtBr.monthYear(month)
     MediaFilter.Favorites -> stringResource(R.string.home_favorites)
+    is MediaFilter.InAlbum -> name
 }
 
 /** "11.451 fotos · 11.431 por revisar", or "... · tudo revisado" once nothing is left. */

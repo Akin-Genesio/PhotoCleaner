@@ -32,6 +32,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import dev.photocleaner.feature.albums.text
+import dev.photocleaner.feature.albums.AlbumsViewModel
+import dev.photocleaner.feature.albums.AddToAlbumSheet
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,6 +94,7 @@ fun ReviewScreen(
     onBack: () -> Unit,
     viewModel: ReviewViewModel,
     galleryViewModel: GalleryViewModel,
+    albumsViewModel: AlbumsViewModel,
     onOpenViewer: (MediaItem) -> Unit,
     trashCount: Int,
     onOpenTrash: () -> Unit,
@@ -97,6 +107,29 @@ fun ReviewScreen(
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     val gallery by galleryViewModel.state.collectAsStateWithLifecycle()
     val selecting = mode == ReviewMode.Gallery && gallery.selecting
+    var renaming by remember { mutableStateOf(false) }
+    var disbanding by remember { mutableStateOf(false) }
+    val albumName = galleryViewModel.albumName
+    if (albumName != null && renaming) {
+        RenameAlbumDialog(
+            album = albumName,
+            viewModel = albumsViewModel,
+            onRename = { newName ->
+                galleryViewModel.renameAlbum(newName)
+                onBack() // this screen is about the old name, which is gone
+            },
+            onDismiss = { renaming = false },
+        )
+    }
+    if (albumName != null && disbanding) {
+        DeleteAlbumDialog(
+            onConfirm = {
+                galleryViewModel.deleteAlbum()
+                onBack()
+            },
+            onDismiss = { disbanding = false },
+        )
+    }
 
     // Back first clears the grid selection, then leaves.
     BackHandler(enabled = selecting) { galleryViewModel.clearSelection() }
@@ -125,6 +158,9 @@ fun ReviewScreen(
                     else -> Unit
                 }
             }
+            if (!selecting && albumName != null) {
+                AlbumMenu(onRename = { renaming = true }, onDelete = { disbanding = true })
+            }
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
             ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.align(Alignment.Center))
@@ -132,8 +168,8 @@ fun ReviewScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
-                ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, onBack)
-                ReviewMode.Gallery -> GalleryContent(galleryViewModel, access, onOpenViewer)
+                ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, albumsViewModel, onBack)
+                ReviewMode.Gallery -> GalleryContent(galleryViewModel, albumsViewModel, access, onOpenViewer)
             }
         }
     }
@@ -165,7 +201,13 @@ private fun ModeToggle(mode: ReviewMode, onChange: (ReviewMode) -> Unit, modifie
 
 /** The swipe review: loading, empty, error, done and the card stack. */
 @Composable
-private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: ReviewViewModel, onBack: () -> Unit) {
+private fun SwipeReview(
+    state: ReviewUiState,
+    saveFailed: Boolean,
+    viewModel: ReviewViewModel,
+    albumsViewModel: AlbumsViewModel,
+    onBack: () -> Unit,
+) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     when (val s = state) {
         ReviewUiState.Loading -> LoadingState()
@@ -196,6 +238,7 @@ private fun SwipeReview(state: ReviewUiState, saveFailed: Boolean, viewModel: Re
             saveFailed = saveFailed,
             favorite = s.current.id in favorites,
             onToggleFavorite = viewModel::toggleFavorite,
+            albumsViewModel = albumsViewModel,
             onKeep = viewModel::keep,
             onTrash = viewModel::trash,
             onUndo = viewModel::undo,
@@ -209,6 +252,7 @@ private fun ReviewContent(
     saveFailed: Boolean,
     favorite: Boolean,
     onToggleFavorite: () -> Unit,
+    albumsViewModel: AlbumsViewModel,
     onKeep: () -> Unit,
     onTrash: () -> Unit,
     onUndo: () -> Unit,
@@ -294,11 +338,22 @@ private fun ReviewContent(
             }
         }
 
+        var choosingAlbum by remember { mutableStateOf(false) }
+        if (choosingAlbum) {
+            AddToAlbumSheet(
+                items = listOf(state.current),
+                viewModel = albumsViewModel,
+                onDismiss = { choosingAlbum = false },
+                // Adding to an album also keeps the item and moves on, with the same flight as the keep button.
+                onAdded = { commit(SwipeDirection.Right) },
+            )
+        }
         ReviewActions(
             canUndo = state.canUndo,
             busy = swipe.isBusy,
             favorite = favorite,
             // Adding a favourite also keeps the item and moves on, with the same flight as the keep button.
+            onAlbum = { choosingAlbum = true },
             onFavorite = {
                 onToggleFavorite()
                 if (!favorite) commit(SwipeDirection.Right)
@@ -312,3 +367,57 @@ private fun ReviewContent(
 
 /** Totals over every session and filter: kept so far, and sent to the trash. */
 
+/** The album's own actions, at the right edge of the title bar. */
+@Composable
+private fun AlbumMenu(onRename: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.album_menu_description))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.album_menu_rename)) }, onClick = { open = false; onRename() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.album_menu_delete)) }, onClick = { open = false; onDelete() })
+        }
+    }
+}
+
+@Composable
+private fun RenameAlbumDialog(album: String, viewModel: AlbumsViewModel, onRename: (String) -> Unit, onDismiss: () -> Unit) {
+    LaunchedEffect(viewModel) { viewModel.load() }
+    // The names that exist are read once the dialog is up; until then a name looks fine, and the field re-checks as it loads.
+    viewModel.state.collectAsStateWithLifecycle().value
+    var name by remember { mutableStateOf(album) }
+    val problem = viewModel.nameProblem(name, except = album)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.album_rename_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                isError = problem != null,
+                supportingText = problem?.let { { Text(it.text()) } },
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onRename(name.trim()) },
+                enabled = problem == null && name.trim() != album,
+            ) { Text(stringResource(R.string.album_rename_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.album_cancel)) } },
+    )
+}
+
+@Composable
+private fun DeleteAlbumDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.album_delete_title)) },
+        text = { Text(stringResource(R.string.album_delete_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.album_delete_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.album_cancel)) } },
+    )
+}

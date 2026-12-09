@@ -147,6 +147,78 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `version 4 rows are untouched by version 6, which only adds the album tables`() {
+        helper.createDatabase(DB_NAME, 4).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'KEEP', 100, 1000, 'Camera', 5000, 'IMAGE')")
+            execSQL("INSERT INTO photo_hash VALUES (1, 1, 2, 3, 4, 99)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 6, true, MIGRATION_4_6)
+
+        migrated.query("SELECT decision FROM media_decision WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals("KEEP", c.getString(0))
+        }
+        migrated.query("SELECT h0 FROM photo_hash WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals(1L, c.getLong(0))
+        }
+        migrated.execSQL("INSERT INTO album VALUES ('viagem', 'Viagem', 7)")
+        migrated.execSQL("INSERT INTO album_item VALUES ('viagem', 7)")
+        migrated.execSQL("INSERT INTO album_item VALUES ('viagem', 8)")
+        migrated.query("SELECT name, coverId FROM album WHERE albumKey = 'viagem'").use { c ->
+            c.moveToFirst()
+            assertEquals("Viagem", c.getString(0))
+            assertEquals(7L, c.getLong(1))
+        }
+        migrated.query("SELECT COUNT(*) FROM album_item WHERE albumKey = 'viagem'").use { c ->
+            c.moveToFirst()
+            assertEquals(2, c.getInt(0))
+        }
+    }
+
+    @Test
+    fun `a database from version 1 reaches version 6 in one go`() {
+        helper.createDatabase(DB_NAME, 1).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'TRASH', 100, 1000, 'Camera', 5000)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 6, true, MIGRATION_4_6)
+
+        migrated.query("SELECT decision FROM media_decision").use { c ->
+            c.moveToFirst()
+            assertEquals("TRASH", c.getString(0))
+        }
+    }
+
+    @Test
+    fun `the phone that had the first draft of albums, version 5, loses only its draft tables`() {
+        helper.createDatabase(DB_NAME, 4).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'KEEP', 100, 1000, 'Camera', 5000, 'IMAGE')")
+            // What the dropped draft left behind, as it would be on that phone at version 5.
+            execSQL("CREATE TABLE album_origin (mediaId INTEGER NOT NULL, originalRelativePath TEXT NOT NULL, PRIMARY KEY(mediaId))")
+            execSQL("CREATE TABLE album_cover (albumKey TEXT NOT NULL, mediaId INTEGER NOT NULL, PRIMARY KEY(albumKey))")
+            execSQL("INSERT INTO album_origin VALUES (7, 'WhatsApp/Media/WhatsApp Images/')")
+            execSQL("PRAGMA user_version = 5")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 6, true, MIGRATION_5_6)
+
+        migrated.query("SELECT decision FROM media_decision WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals("KEEP", c.getString(0)) // the review progress is untouched
+        }
+        migrated.query("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('album_origin', 'album_cover')").use { c ->
+            c.moveToFirst()
+            assertEquals(0, c.getInt(0))
+        }
+        migrated.execSQL("INSERT INTO album VALUES ('viagem', 'Viagem', NULL)")
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }
