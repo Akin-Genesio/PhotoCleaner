@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **284 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **329 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -109,7 +109,7 @@ app/src/main/java/dev/photocleaner/
   domain/      Kotlin puro: modelos, interfaces de repositório, WriteCoordinator, SelectionState
   data/        Room (decisões) e MediaStore (galeria): implementações dos repositórios
   platform/    Pedidos do sistema (confirmação de exclusão), endereços de mídia
-  feature/     Uma pasta por tela: home, months, review, trash, permission, stats
+  feature/     Uma pasta por tela: home, months, review, gallery, similar, reviewed, trash, permission, stats
   ui/          Componentes compartilhados, formatação em pt-BR e tema
   navigation/  Navegação entre as telas e as fábricas dos ViewModels (única raiz de composição das telas)
 ```
@@ -118,9 +118,12 @@ Tecnologias: Navigation Compose, Room (com migrações automáticas), Coil 3 (im
 
 ## Roteiro
 
-Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com categorias e meses, lixeira com exclusão real, vídeos e a reorganização de arquitetura.
+Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com categorias e meses, lixeira com exclusão real, vídeos, a reorganização de arquitetura, a galeria em grade como modo de cada escolha, **Itens revisados** (o que foi mantido, para restaurar ou excluir) e **fotos parecidas**, em duas telas:
 
-Próximos passos: galeria em grade com seleção; fotos parecidas (grupos de até 10 segundos, com a mais nítida sugerida); álbuns e favoritas; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+- **Fotos parecidas câmera:** rajadas da pasta Câmera, agrupadas pela data de captura (até 10 segundos entre uma foto e a anterior), com a mais nítida sugerida.
+- **Fotos parecidas gerais:** as demais fotos (WhatsApp, Instagram, capturas de tela...), que não guardam a data de captura. Aqui a semelhança vem de uma impressão digital da imagem (hash perceptual de 256 bits), calculada uma vez (cerca de 1,5 minuto para 10 mil fotos) e guardada no banco; a sugerida é a de maior resolução e tamanho. É uma estimativa e pode conter erros, por isso a tela avisa e nada vem marcado para exclusão: um botão em cada grupo (e um geral, no topo) marca todas menos a sugerida.
+
+Próximos passos: álbuns e favoritas; compartilhar fotos e vídeos; foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
 
 ## Licença
 

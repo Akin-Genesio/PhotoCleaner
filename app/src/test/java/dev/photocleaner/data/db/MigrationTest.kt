@@ -106,6 +106,47 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `version 3 rows are untouched by version 4, which only adds the hash table`() {
+        helper.createDatabase(DB_NAME, 3).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'KEEP', 100, 1000, 'Camera', 5000, 'IMAGE')")
+            execSQL("INSERT INTO photo_score VALUES (1, 12.5, 99)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 4, true)
+
+        migrated.query("SELECT decision FROM media_decision WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals("KEEP", c.getString(0))
+        }
+        migrated.query("SELECT sharpness FROM photo_score WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals(12.5, c.getDouble(0), 0.0)
+        }
+        migrated.execSQL("INSERT INTO photo_hash VALUES (7, 1, 2, 3, 4, 99)")
+        migrated.query("SELECT h0, h1, h2, h3 FROM photo_hash WHERE mediaId = 7").use { c ->
+            c.moveToFirst()
+            assertEquals(listOf(1L, 2L, 3L, 4L), listOf(c.getLong(0), c.getLong(1), c.getLong(2), c.getLong(3)))
+        }
+    }
+
+    @Test
+    fun `a database from version 1 reaches version 4 in one go`() {
+        helper.createDatabase(DB_NAME, 1).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'TRASH', 100, 1000, 'Camera', 5000)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 4, true)
+
+        migrated.query("SELECT decision, mediaType FROM media_decision").use { c ->
+            c.moveToFirst()
+            assertEquals("TRASH", c.getString(0))
+            assertEquals("IMAGE", c.getString(1))
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

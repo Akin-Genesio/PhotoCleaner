@@ -35,6 +35,7 @@ import dev.photocleaner.R
 import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.debug.DebugTools
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
 import dev.photocleaner.ui.common.PtBr
@@ -50,7 +51,7 @@ import dev.photocleaner.ui.common.title
 fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
-    onOpenSimilar: () -> Unit,
+    onOpenSimilar: (SimilarKind) -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     viewModel: GalleryStatsViewModel,
@@ -77,7 +78,7 @@ private fun HomeContent(
     trashCount: Int,
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
-    onOpenSimilar: () -> Unit,
+    onOpenSimilar: (SimilarKind) -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
 ) {
@@ -122,17 +123,36 @@ private fun HomeContent(
                 onClick = onOpenMonths,
             )
         }
-        if (stats.similar.groups > 0) {
+        if (stats.similarCamera.groups > 0) {
             item {
                 HomeButton(
-                    title = stringResource(R.string.home_similar),
+                    title = stringResource(R.string.home_similar_camera),
                     subtitle = pluralStringResource(
                         R.plurals.similar_count,
-                        stats.similar.groups,
-                        PtBr.number(stats.similar.groups),
-                        PtBr.number(stats.similar.photos),
+                        stats.similarCamera.groups,
+                        PtBr.number(stats.similarCamera.groups),
+                        PtBr.number(stats.similarCamera.photos),
                     ),
-                    onClick = onOpenSimilar,
+                    onClick = { onOpenSimilar(SimilarKind.Camera) },
+                )
+            }
+        }
+        val general = stats.similarGeneral
+        if (general.candidates > 0) {
+            item {
+                HomeButton(
+                    title = stringResource(R.string.home_similar_general),
+                    subtitle = when {
+                        general.complete -> pluralStringResource(
+                            R.plurals.similar_count,
+                            general.groups.groups,
+                            PtBr.number(general.groups.groups),
+                            PtBr.number(general.groups.photos),
+                        )
+                        general.analyzed == 0 -> pluralStringResource(R.plurals.similar_general_to_analyze, general.candidates, PtBr.number(general.candidates))
+                        else -> stringResource(R.string.similar_general_progress, PtBr.number(general.analyzed), PtBr.number(general.candidates))
+                    },
+                    onClick = { onOpenSimilar(SimilarKind.General) },
                 )
             }
         }

@@ -3,6 +3,8 @@ package dev.photocleaner.testing
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.data.db.DecisionRef
+import dev.photocleaner.data.db.PhotoHashDao
+import dev.photocleaner.data.db.PhotoHashEntity
 import dev.photocleaner.data.db.PhotoScoreDao
 import dev.photocleaner.data.db.PhotoScoreEntity
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
@@ -180,6 +182,21 @@ class FakePhotoScoreDao : PhotoScoreDao {
     }
 
     override suspend fun upsertAll(rows: List<PhotoScoreEntity>) {
+        rows.forEach { this.rows[it.mediaId] = it }
+    }
+}
+
+class FakePhotoHashDao : PhotoHashDao {
+    val rows = LinkedHashMap<Long, PhotoHashEntity>()
+    var largestIdListSeen = 0
+        private set
+
+    override suspend fun hashesOf(ids: List<Long>): List<PhotoHashEntity> {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        return ids.mapNotNull { rows[it] }
+    }
+
+    override suspend fun upsertAll(rows: List<PhotoHashEntity>) {
         rows.forEach { this.rows[it.mediaId] = it }
     }
 }

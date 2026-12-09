@@ -5,6 +5,7 @@ import dev.photocleaner.domain.model.Category
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaType
+import dev.photocleaner.domain.model.PerceptualHash
 import dev.photocleaner.domain.model.SimilarStat
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -225,7 +227,7 @@ class MediaRepositoryTest {
         dao.upsert(decision(1, Decision.KEEP))
         val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
 
-        val similar = repository.loadStats().similar
+        val similar = repository.loadStats().similarCamera
 
         assertEquals(SimilarStat(groups = 2, photos = 4), similar) // 1+2 (3 is in the trash) and 4+5
     }
@@ -239,5 +241,53 @@ class MediaRepositoryTest {
         val repository = MediaRepositoryImpl(FakeMediaSource(photos(1, 2, 3, 4)), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
 
         assertEquals(2, repository.loadStats().kept)
+    }
+
+    private fun whatsapp(id: Long) = photo(id, "WhatsApp/Media/WhatsApp Images/", takenMillis = id * 1000)
+
+    private fun hashed(vararg ids: Long) = ids.associateWith { id -> PerceptualHash(0x5555555555555555L, 0x5555555555555555L, 0x5555555555555555L, 0x5555555555555555L xor id) }
+
+    @Test
+    fun `the general similar photos need every candidate analysed before they are counted`() = runBlocking {
+        val gallery = listOf(whatsapp(1), whatsapp(2), whatsapp(3), burstPhoto(9, 1_000_000)) // 9 is the camera's
+        dao.upsert(decision(3, Decision.TRASH))
+        // 1 and 2 are analysed; 3 is in the trash so it is not a candidate.
+        val repository = MediaRepositoryImpl(
+            FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined,
+            cachedHashes = { items -> hashed(1, 2).filterKeys { id -> items.any { it.id == id } } },
+        )
+
+        val general = repository.loadStats().similarGeneral
+
+        assertEquals(2, general.candidates)
+        assertEquals(2, general.analyzed)
+        assertTrue(general.complete)
+        assertEquals(SimilarStat(groups = 1, photos = 2), general.groups)
+    }
+
+    @Test
+    fun `with photos still to analyse the general similar photos report the progress and no groups`() = runBlocking {
+        val gallery = listOf(whatsapp(1), whatsapp(2), whatsapp(3))
+        val repository = MediaRepositoryImpl(
+            FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined,
+            cachedHashes = { hashed(1, 2) },
+        )
+
+        val general = repository.loadStats().similarGeneral
+
+        assertEquals(3, general.candidates)
+        assertEquals(2, general.analyzed)
+        assertFalse(general.complete)
+        assertEquals(SimilarStat(0, 0), general.groups)
+    }
+
+    @Test
+    fun `the camera's bursts do not count the other folders, even when they carry a capture date`() = runBlocking {
+        val t0 = 1_000_000_000L
+        val elsewhere = photo(5, "Pictures/Instagram/", takenMillis = t0).copy(hasRealDateTaken = true)
+        val gallery = listOf(burstPhoto(1, t0), burstPhoto(2, t0 + 3_000), elsewhere, elsewhere.copy(id = 6, dateTakenMillis = t0 + 2_000))
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+
+        assertEquals(SimilarStat(groups = 1, photos = 2), repository.loadStats().similarCamera)
     }
 }

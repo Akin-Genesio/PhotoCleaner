@@ -59,7 +59,7 @@ fun DebugTools(modifier: Modifier = Modifier) {
                     busy = true
                     status = try {
                         val created = TestPhotoGenerator.generateBursts(context)
-                        "$created fotos de teste criadas em Pictures/PhotoCleanerTest: 3 em rajada e 2 a 30 s."
+                        "$created fotos de teste criadas em DCIM/Camera: 3 em rajada e 2 a 30 s."
                     } catch (e: Exception) {
                         "Falhou: ${e.message}"
                     }
@@ -68,6 +68,24 @@ fun DebugTools(modifier: Modifier = Modifier) {
             },
         ) {
             Text("Gerar rajadas de teste")
+        }
+        OutlinedButton(
+            enabled = !busy,
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = {
+                scope.launch {
+                    busy = true
+                    status = try {
+                        val created = TestPhotoGenerator.generateLookalikes(context)
+                        "$created fotos de teste criadas em Pictures/PhotoCleanerTest: grupos A e B, e C, D, E, F, G sozinhas."
+                    } catch (e: Exception) {
+                        "Falhou: ${e.message}"
+                    }
+                    busy = false
+                }
+            },
+        ) {
+            Text("Gerar fotos parecidas de teste (gerais)")
         }
         status?.let {
             Text(text = it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))

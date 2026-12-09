@@ -1,6 +1,13 @@
 package dev.photocleaner.feature.similar
 
 import androidx.compose.foundation.background
+import dev.photocleaner.domain.model.SimilarKind
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,6 +75,7 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm:ss")
  */
 @Composable
 fun SimilarScreen(
+    kind: SimilarKind,
     onBack: () -> Unit,
     onOpenGroup: (ids: List<Long>, startId: Long) -> Unit,
     viewModel: SimilarViewModel,
@@ -92,17 +100,29 @@ fun SimilarScreen(
         if (result == SnackbarResult.ActionPerformed) viewModel.undoLast() else viewModel.messageShown()
     }
 
+    if (state.awaitingConsent) {
+        BackHandler(onBack = onBack)
+        AnalysisWarning(onContinue = viewModel::startAnalysis, onBack = onBack)
+    }
+
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.fillMaxSize()) {
-            BackTitleRow(title = stringResource(R.string.similar_title), onBack = onBack)
+            BackTitleRow(
+                title = stringResource(if (kind == SimilarKind.Camera) R.string.similar_title_camera else R.string.similar_title_general),
+                onBack = onBack,
+            )
             when {
+                state.awaitingConsent -> Box(Modifier.weight(1f).fillMaxWidth()) // the warning dialog is over it
+                state.hashing -> HashingProgress(state)
                 state.loading -> LoadingState()
                 state.error -> ErrorState(stringResource(R.string.similar_error), onRetry = viewModel::load)
                 state.groups.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.similar_empty), style = MaterialTheme.typography.bodyLarge)
                 }
                 else -> {
+                    if (kind == SimilarKind.General) GeneralNote()
                     AnalysisLine(state)
+                    SelectAllRow(state, viewModel::toggleAll)
                     GroupList(state, viewModel, onOpenGroup, Modifier.weight(1f))
                     if (state.selected.isNotEmpty()) {
                         val count = state.selected.size
@@ -125,6 +145,69 @@ fun SimilarScreen(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
         )
     }
+}
+
+/** Before the photos are analysed: the wait, and that the result is an estimate that may be wrong. */
+@Composable
+private fun AnalysisWarning(onContinue: () -> Unit, onBack: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onBack,
+        title = { Text(stringResource(R.string.similar_warning_title)) },
+        text = { Text(stringResource(R.string.similar_warning_body)) },
+        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.similar_warning_continue)) } },
+        dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.similar_warning_back)) } },
+    )
+}
+
+/** Progress of the long analysis. The screen stays on, since a locked phone would pause it. */
+@Composable
+private fun HashingProgress(state: SimilarUiState) {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.similar_hashing, PtBr.number(state.hashDone), PtBr.number(state.hashTotal)),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LinearProgressIndicator(
+            progress = { state.hashDone.toFloat() / state.hashTotal.coerceAtLeast(1) },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        )
+        Text(
+            text = stringResource(R.string.similar_hashing_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** One tap ticks, in every group, all the photos but the best; another unticks them. */
+@Composable
+private fun SelectAllRow(state: SimilarUiState, onToggle: () -> Unit) {
+    if (state.markable.isEmpty()) return
+    val all = state.selected.containsAll(state.markable)
+    TextButton(onClick = onToggle, modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(stringResource(if (all) R.string.similar_clear_all else R.string.similar_select_all))
+    }
+}
+
+/** The result of the general kind is an estimate from how the pictures look, so a line says so for good. */
+@Composable
+private fun GeneralNote() {
+    Text(
+        text = stringResource(R.string.similar_general_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
 }
 
 @Composable

@@ -5,12 +5,12 @@ import android.content.Context
 import androidx.room.Room
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
-import dev.photocleaner.data.SharpnessRepositoryImpl
-import dev.photocleaner.data.scoreOfThumbnail
+import dev.photocleaner.data.PhotoAnalysisRepositoryImpl
+import dev.photocleaner.data.analyzeThumbnail
 import dev.photocleaner.data.TrashRepositoryImpl
 import dev.photocleaner.domain.repository.GallerySettings
 import dev.photocleaner.domain.repository.MediaRepository
-import dev.photocleaner.domain.repository.SharpnessRepository
+import dev.photocleaner.domain.repository.PhotoAnalysisRepository
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.media.MediaStoreSource
@@ -42,14 +42,20 @@ class AppContainer(context: Context) {
      */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    val mediaRepository: MediaRepository = MediaRepositoryImpl(source = mediaSource, decisions = decisions)
+
+    val mediaRepository: MediaRepository = MediaRepositoryImpl(
+        source = mediaSource,
+        decisions = decisions,
+        cachedHashes = { items -> photoAnalysisRepository.cachedHashesOf(items) },
+    )
 
     val trashRepository: TrashRepository = TrashRepositoryImpl(source = mediaSource, decisions = decisions)
 
     val gallerySettings: GallerySettings = SharedPreferencesGallerySettings(context)
 
-    val sharpnessRepository: SharpnessRepository = SharpnessRepositoryImpl(
-        dao = database.photoScoreDao(),
-        thumbnailScore = { item -> scoreOfThumbnail(context.contentResolver, item) },
+    val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
+        scores = database.photoScoreDao(),
+        hashes = database.photoHashDao(),
+        analyze = { item -> analyzeThumbnail(context.contentResolver, item) },
     )
 }

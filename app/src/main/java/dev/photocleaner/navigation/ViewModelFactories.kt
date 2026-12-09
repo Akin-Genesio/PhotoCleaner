@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.photocleaner.AppContainer
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.feature.gallery.GalleryViewModel
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
@@ -58,10 +59,10 @@ internal fun viewerViewModelFactory(source: ViewerSource, startId: Long): ViewMo
     }
 }
 
-internal val similarViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+internal fun similarViewModelFactory(kind: SimilarKind): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        SimilarViewModel(container.mediaRepository, container.sharpnessRepository, container.applicationScope)
+        SimilarViewModel(container.mediaRepository, container.photoAnalysisRepository, kind, container.applicationScope)
     }
 }
 

@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.feature.gallery.ViewerScreen
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.home.HomeScreen
@@ -33,7 +34,8 @@ private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
 private const val VIEWER_ID_ARG = "id"
 private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
-private const val SIMILAR = "similar"
+private const val SIMILAR_ARG = "kind"
+private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val REVIEWED = "reviewed"
 private const val GROUP_IDS_ARG = "ids"
 private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
@@ -68,7 +70,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
             HomeScreen(
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
-                onOpenSimilar = { navController.navigate(SIMILAR) },
+                onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
@@ -127,11 +129,16 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 viewModel = viewModel(factory = reviewedViewModelFactory),
             )
         }
-        composable(SIMILAR) {
+        composable(
+            route = SIMILAR,
+            arguments = listOf(navArgument(SIMILAR_ARG) { type = NavType.StringType }),
+        ) { entry ->
+            val kind = SimilarKind.entries.firstOrNull { it.name.lowercase() == entry.arguments?.getString(SIMILAR_ARG) } ?: SimilarKind.Camera
             SimilarScreen(
+                kind = kind,
                 onBack = { navController.popBackStack() },
                 onOpenGroup = { ids, startId -> navController.navigate(groupViewerRoute(ids, startId)) },
-                viewModel = viewModel(factory = similarViewModelFactory),
+                viewModel = viewModel(factory = remember(kind) { similarViewModelFactory(kind) }),
             )
         }
         composable(

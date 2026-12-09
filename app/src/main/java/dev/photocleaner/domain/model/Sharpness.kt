@@ -28,8 +28,9 @@ fun laplacianVariance(luma: IntArray, width: Int, height: Int): Double {
 
 /**
  * The photo of a burst to keep. The sharpest wins; photos whose sharpness is within 5% of it are tied,
- * and among those the one with more pixels wins, then the bigger file, then the newer one. A photo with
- * no score never beats one with a score. With no scores at all, size decides.
+ * and among those the one with more pixels wins, then the bigger file, then the one in an app's own media
+ * folder (`Android/media/...`, which is the copy that app reads, so deleting the other cannot break it), then
+ * the newer one. A photo with no score never beats one with a score. With no scores at all, size decides.
  */
 fun bestOf(items: List<MediaItem>, scores: Map<Long, Double>): MediaItem {
     require(items.isNotEmpty()) { "a burst has photos" }
@@ -40,7 +41,7 @@ fun bestOf(items: List<MediaItem>, scores: Map<Long, Double>): MediaItem {
         val top = scored.maxOf { scores.getValue(it.id) }
         scored.filter { scores.getValue(it.id) >= top * (1 - TIE) }
     }
-    return pool.maxWith(compareBy<MediaItem>({ it.pixels }, { it.sizeBytes }, { it.dateTakenMillis }, { it.id }))
+    return pool.maxWith(compareBy<MediaItem>({ it.pixels }, { it.sizeBytes }, { it.isInAppMediaFolder() }, { it.dateTakenMillis }, { it.id }))
 }
 
 /**
@@ -49,3 +50,5 @@ fun bestOf(items: List<MediaItem>, scores: Map<Long, Double>): MediaItem {
  */
 fun markableInGroup(group: SimilarGroup, best: MediaItem, decisions: Map<Long, Decision>): Set<Long> =
     group.items.filter { it.id != best.id && decisions[it.id] == null }.mapTo(HashSet()) { it.id }
+
+private fun MediaItem.isInAppMediaFolder() = relativePath.orEmpty().startsWith("Android/media/", ignoreCase = true)

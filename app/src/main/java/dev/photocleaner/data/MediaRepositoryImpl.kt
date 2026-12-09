@@ -17,7 +17,12 @@ import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.domain.model.computeGalleryStats
+import dev.photocleaner.domain.model.GeneralSimilarStat
+import dev.photocleaner.domain.model.PerceptualHash
+import dev.photocleaner.domain.model.SimilarStat
+import dev.photocleaner.domain.model.findSimilarByHash
 import dev.photocleaner.domain.model.findSimilarGroups
+import dev.photocleaner.domain.model.isGeneralCandidate
 import dev.photocleaner.domain.model.stat
 
 
@@ -31,6 +36,7 @@ import dev.photocleaner.domain.model.stat
  *   because the phone's zone can change while the app is open.
  * @param computation where the filtering and counting over the whole gallery runs. Classifying
  *   ~11,000 photos is too much for the UI thread; tests pass an immediate dispatcher instead.
+ * @param cachedHashes only reads what was analysed before: the home screen must never start a long analysis.
  */
 class MediaRepositoryImpl(
     private val source: MediaSource,
@@ -38,6 +44,8 @@ class MediaRepositoryImpl(
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
+    /** The hashes already worked out for these photos (see [PhotoAnalysisRepository.cachedHashesOf]); none by default. */
+    private val cachedHashes: suspend (List<MediaItem>) -> Map<Long, PerceptualHash> = { emptyMap() },
 ) : MediaRepository {
 
     override suspend fun loadQueue(filter: MediaFilter): MediaQueue {
@@ -63,12 +71,21 @@ class MediaRepositoryImpl(
         val zone = zone()
         val items = source.loadMedia()
         val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
+        // Photos the general similar screen would look at, and how many of them have a hash already.
+        val candidates = items.filter { isGeneralCandidate(it) && decided[it.id] != Decision.TRASH }
+        val hashes = cachedHashes(candidates)
         return withContext(computation) {
-            computeGalleryStats(items, decided.keys, zone)
-                .copy(
-                    similar = findSimilarGroups(items, decided).stat(),
-                    kept = items.count { decided[it.id] == Decision.KEEP },
-                )
+            val general = GeneralSimilarStat(
+                candidates = candidates.size,
+                analyzed = hashes.size,
+                // Looks can only be compared once every candidate has been analysed.
+                groups = if (hashes.size >= candidates.size) findSimilarByHash(items, hashes, decided).stat() else SimilarStat(0, 0),
+            )
+            computeGalleryStats(items, decided.keys, zone).copy(
+                similarCamera = findSimilarGroups(items, decided).stat(),
+                similarGeneral = general,
+                kept = items.count { decided[it.id] == Decision.KEEP },
+            )
         }
     }
 

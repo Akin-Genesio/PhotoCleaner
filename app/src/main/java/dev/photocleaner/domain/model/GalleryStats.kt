@@ -23,11 +23,21 @@ data class GalleryStats(
     val all: Stat,
     val categories: Map<Category, Stat>,
     val months: List<MonthStat>,
-    /** Bursts of near-identical photos, for the "similar photos" button. */
-    val similar: SimilarStat = SimilarStat(0, 0),
+    /** Bursts of the camera's photos, for the "similar photos, camera" button. */
+    val similarCamera: SimilarStat = SimilarStat(0, 0),
+    /** The other photos, grouped by how they look, for the "similar photos, general" button. */
+    val similarGeneral: GeneralSimilarStat = GeneralSimilarStat(0, 0, SimilarStat(0, 0)),
     /** Items the user marked as kept and that are still in the gallery, for the "reviewed items" button. */
     val kept: Int = 0,
 )
+
+/**
+ * What the "general" similar photos need before they can be listed. Looks can only be compared once every
+ * candidate has been analysed, so [groups] is empty until [analyzed] reaches [candidates].
+ */
+data class GeneralSimilarStat(val candidates: Int, val analyzed: Int, val groups: SimilarStat) {
+    val complete: Boolean get() = candidates > 0 && analyzed >= candidates
+}
 
 fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: ZoneId): GalleryStats {
     var total = 0

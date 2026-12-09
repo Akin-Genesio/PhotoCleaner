@@ -107,4 +107,22 @@ class SharpnessTest {
 
         assertEquals(setOf(1L, 4L), ticked) // 2 is the best, 3 was kept by the user
     }
+
+    @Test
+    fun `of identical copies, the one in an app's own media folder is kept`() {
+        val legacy = shot(5, 1000).copy(relativePath = "WhatsApp/Media/WhatsApp Images/")
+        val live = shot(2, 1000).copy(relativePath = "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/")
+
+        // The legacy copy has the higher id and the later date; neither beats the app's own folder.
+        assertEquals(2L, bestOf(listOf(legacy, live), emptyMap()).id)
+        assertEquals(2L, bestOf(listOf(legacy, live), mapOf(5L to 50.0, 2L to 50.0)).id)
+    }
+
+    @Test
+    fun `the app's folder only breaks a tie, a sharper copy elsewhere still wins`() {
+        val sharp = shot(5, 1000).copy(relativePath = "Pictures/")
+        val live = shot(2, 1000).copy(relativePath = "Android/media/com.whatsapp/WhatsApp/Media/")
+
+        assertEquals(5L, bestOf(listOf(sharp, live), mapOf(5L to 500.0, 2L to 50.0)).id)
+    }
 }

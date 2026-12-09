@@ -4,7 +4,10 @@ import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaItem
-import dev.photocleaner.domain.repository.SharpnessRepository
+import dev.photocleaner.domain.model.PerceptualHash
+import dev.photocleaner.domain.model.SimilarKind
+import dev.photocleaner.domain.repository.PhotoAnalysisRepository
+import dev.photocleaner.testing.photo
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.burstPhoto
@@ -24,18 +27,39 @@ import org.junit.Before
 import org.junit.Test
 import java.time.ZoneOffset
 
-/** Sharpness the test decides; [gate] holds the analysis back until the test lets it go. */
-private class FakeSharpness(
-    private val scores: Map<Long, Double>,
+/**
+ * What the test decides about the photos: their sharpness and hashes. [gate] holds the sharpness analysis back
+ * until the test lets it go; [hashGate] does the same for the hash analysis, one block at a time.
+ */
+private class FakeAnalysis(
+    private val scores: Map<Long, Double> = emptyMap(),
+    private val hashes: Map<Long, PerceptualHash> = emptyMap(),
+    cached: Set<Long> = emptySet(),
     val gate: CompletableDeferred<Unit>? = null,
     private val fail: Boolean = false,
-) : SharpnessRepository {
+    val hashGate: CompletableDeferred<Unit>? = null,
+) : PhotoAnalysisRepository {
+    private val remembered = hashes.filterKeys { it in cached }.toMutableMap()
+
+    /** The sizes of the blocks asked to be analysed, in order. */
+    val hashedBlocks = mutableListOf<List<Long>>()
+
     override suspend fun scoresOf(items: List<MediaItem>): Map<Long, Double> {
         gate?.await()
         if (fail) error("cannot read the pictures")
         val wanted = items.map { it.id }.toSet()
         return scores.filterKeys { it in wanted }
     }
+
+    override suspend fun hashesOf(items: List<MediaItem>): Map<Long, PerceptualHash> {
+        hashGate?.await()
+        hashedBlocks += items.map { it.id }
+        items.forEach { remembered[it.id] = hashes[it.id] ?: PerceptualHash.ZERO }
+        return items.associate { it.id to remembered.getValue(it.id) }
+    }
+
+    override suspend fun cachedHashesOf(items: List<MediaItem>): Map<Long, PerceptualHash> =
+        items.mapNotNull { item -> remembered[item.id]?.let { item.id to it } }.toMap()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,9 +90,10 @@ class SimilarViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(sharpness: SharpnessRepository = FakeSharpness(scores)) = SimilarViewModel(
+    private fun viewModel(analysis: PhotoAnalysisRepository = FakeAnalysis(scores)) = SimilarViewModel(
         repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
-        sharpness = sharpness,
+        photos = analysis,
+        kind = SimilarKind.Camera,
         zone = { ZoneOffset.UTC },
         computation = Dispatchers.Unconfined,
     )
@@ -122,7 +147,7 @@ class SimilarViewModelTest {
     @Test
     fun `selecting a burst does nothing until it has been analysed`() {
         val gate = CompletableDeferred<Unit>()
-        val vm = viewModel(FakeSharpness(scores, gate))
+        val vm = viewModel(FakeAnalysis(scores, gate = gate))
 
         vm.toggleGroup(vm.groupKey(1))
         assertTrue(vm.state.value.selected.isEmpty())
@@ -216,7 +241,7 @@ class SimilarViewModelTest {
 
     @Test
     fun `when the analysis fails the bursts stay, there is no best, and the user is told`() {
-        val vm = viewModel(FakeSharpness(scores, fail = true))
+        val vm = viewModel(FakeAnalysis(scores, fail = true))
 
         assertTrue(vm.state.value.analysisFailed)
         assertFalse(vm.state.value.analyzing)
@@ -233,5 +258,191 @@ class SimilarViewModelTest {
         vm.messageShown()
 
         assertNull(vm.state.value.message)
+    }
+
+    // ---- General kind: photos outside the camera folder, matched by how they look ----
+
+    /** WhatsApp photos 31 and 32 look alike, 33 and 34 look alike, 35 looks like nothing else. */
+    private val general = listOf(
+        photo(31, "WhatsApp/Media/WhatsApp Images/", takenMillis = 3_100).copy(sizeBytes = 100),
+        photo(32, "WhatsApp/Media/WhatsApp Images/", takenMillis = 3_200).copy(sizeBytes = 500),
+        photo(33, "WhatsApp/Media/WhatsApp Images/", takenMillis = 3_300).copy(sizeBytes = 400),
+        photo(34, "WhatsApp/Media/WhatsApp Images/", takenMillis = 3_400).copy(sizeBytes = 90),
+        photo(35, "WhatsApp/Media/WhatsApp Images/", takenMillis = 3_500).copy(sizeBytes = 50),
+    )
+
+    private fun look(a: Int, b: Int = 0) = PerceptualHash(
+        0x5555555555555555L xor ((1L shl a) - 1),
+        0x5555555555555555L xor ((1L shl b) - 1),
+        0x5555555555555555L,
+        0x5555555555555555L,
+    )
+
+    private val looks = mapOf(31L to look(0), 32L to look(2), 33L to look(0, 40), 34L to look(2, 40), 35L to look(60, 60))
+    // The sharpest of each pair is the smaller file, to show that for lookalikes the score does not decide.
+    private val generalScores = mapOf(31L to 50.0, 32L to 5.0, 33L to 4.0, 34L to 40.0, 35L to 9.0)
+
+    private fun generalViewModel(analysis: FakeAnalysis): SimilarViewModel {
+        val source = FakeMediaSource(general.reversed() + gallery) // the camera's burst photos are in the gallery too
+        return SimilarViewModel(
+            repository = MediaRepositoryImpl(source, dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
+            photos = analysis,
+            kind = SimilarKind.General,
+            zone = { ZoneOffset.UTC },
+            computation = Dispatchers.Unconfined,
+        )
+    }
+
+    @Test
+    fun `general kind waits for the user before analysing, when photos are still to analyse`() {
+        val analysis = FakeAnalysis(generalScores, looks)
+        val vm = generalViewModel(analysis)
+
+        assertTrue(vm.state.value.awaitingConsent)
+        assertTrue(vm.state.value.loading)
+        assertEquals(5, vm.state.value.hashTotal) // the camera's photos are not counted
+        assertEquals(0, vm.state.value.hashDone)
+        assertTrue(analysis.hashedBlocks.isEmpty())
+    }
+
+    @Test
+    fun `after the user accepts, the photos are analysed and the groups listed, newest first`() {
+        val analysis = FakeAnalysis(generalScores, looks)
+        val vm = generalViewModel(analysis)
+
+        vm.startAnalysis()
+
+        assertFalse(vm.state.value.awaitingConsent)
+        assertFalse(vm.state.value.loading)
+        assertEquals(listOf(listOf(33L, 34L), listOf(31L, 32L)), vm.groupIds())
+        assertEquals(listOf(listOf(31L, 32L, 33L, 34L, 35L)), analysis.hashedBlocks.map { it.sorted() })
+    }
+
+    @Test
+    fun `progress is shown while the photos are analysed`() {
+        val hashGate = CompletableDeferred<Unit>()
+        val vm = generalViewModel(FakeAnalysis(generalScores, looks, hashGate = hashGate))
+
+        vm.startAnalysis()
+
+        assertTrue(vm.state.value.hashing)
+        assertFalse(vm.state.value.awaitingConsent)
+        assertEquals(0, vm.state.value.hashDone)
+        assertEquals(5, vm.state.value.hashTotal)
+
+        hashGate.complete(Unit)
+
+        assertFalse(vm.state.value.hashing)
+        assertEquals(2, vm.state.value.groups.size)
+    }
+
+    @Test
+    fun `with every photo already analysed there is no warning and no work`() {
+        val analysis = FakeAnalysis(generalScores, looks, cached = looks.keys)
+        val vm = generalViewModel(analysis)
+
+        assertFalse(vm.state.value.awaitingConsent)
+        assertFalse(vm.state.value.loading)
+        assertEquals(2, vm.state.value.groups.size)
+        assertTrue(analysis.hashedBlocks.isEmpty())
+    }
+
+    @Test
+    fun `when some photos were analysed before, only the rest is analysed`() {
+        val analysis = FakeAnalysis(generalScores, looks, cached = setOf(31L, 32L))
+        val vm = generalViewModel(analysis)
+
+        assertTrue(vm.state.value.awaitingConsent)
+        assertEquals(2, vm.state.value.hashDone)
+
+        vm.startAnalysis()
+
+        assertEquals(listOf(listOf(33L, 34L, 35L)), analysis.hashedBlocks.map { it.sorted() })
+        assertEquals(2, vm.state.value.groups.size)
+    }
+
+    @Test
+    fun `general groups suggest the biggest copy, not the sharpest, tick nothing, and Selecionar ticks all the others`() {
+        val vm = generalViewModel(FakeAnalysis(generalScores, looks))
+        vm.startAnalysis()
+
+        assertTrue(vm.state.value.selected.isEmpty())
+        assertEquals(setOf(32L, 33L), vm.state.value.best.values.toSet()) // the bigger file of each pair
+        assertFalse(vm.state.value.analyzing) // no sharpness to wait for
+
+        vm.toggleGroup(vm.groupKey(0)) // the newer pair, 33 and 34: 33 is the best
+        vm.toggleGroup(vm.groupKey(1))
+
+        assertEquals(setOf(34L, 31L), vm.state.value.selected)
+    }
+
+    @Test
+    fun `excluding general photos trashes them like the camera's`() {
+        val vm = generalViewModel(FakeAnalysis(generalScores, looks))
+        vm.startAnalysis()
+        vm.toggleGroup(vm.groupKey(1))
+
+        vm.excludeSelected()
+
+        assertEquals(setOf(31L), dao.rows.keys) // 32 is the bigger file of its pair
+        assertEquals(Decision.TRASH, dao.rows[31L]?.decision)
+        assertEquals(listOf(listOf(33L, 34L)), vm.groupIds()) // the pair left with one photo is gone
+        vm.undoLast()
+        assertTrue(dao.rows.isEmpty())
+    }
+
+    @Test
+    fun `the camera kind never asks for the wait`() {
+        val vm = viewModel()
+
+        assertFalse(vm.state.value.awaitingConsent)
+        assertFalse(vm.state.value.hashing)
+    }
+
+    @Test
+    fun `select all ticks every photo but the best of every group, and again unticks them`() {
+        val vm = viewModel()
+
+        vm.toggleAll()
+        assertEquals(setOf(11L, 2L, 3L), vm.state.value.selected)
+        assertEquals(setOf(11L, 2L, 3L), vm.state.value.markable)
+
+        vm.toggleAll()
+        assertTrue(vm.state.value.selected.isEmpty())
+    }
+
+    @Test
+    fun `select all leaves out the kept photos and keeps what the user ticked by hand`() {
+        decided(3, Decision.KEEP)
+        val vm = viewModel()
+        vm.toggle(1) // the best of its burst, ticked by hand
+
+        vm.toggleAll()
+
+        assertEquals(setOf(1L, 2L, 11L), vm.state.value.selected)
+        vm.toggleAll() // unticks only what it ticks; the hand-ticked best stays
+        assertEquals(setOf(1L), vm.state.value.selected)
+    }
+
+    @Test
+    fun `select all does nothing before any burst has been analysed`() {
+        val vm = viewModel(FakeAnalysis(scores, gate = CompletableDeferred()))
+
+        vm.toggleAll()
+
+        assertTrue(vm.state.value.markable.isEmpty())
+        assertTrue(vm.state.value.selected.isEmpty())
+    }
+
+    @Test
+    fun `select all covers the general groups too, and excluding sends them all to the trash`() {
+        val vm = generalViewModel(FakeAnalysis(generalScores, looks))
+        vm.startAnalysis()
+
+        vm.toggleAll()
+        vm.excludeSelected()
+
+        assertEquals(setOf(31L, 34L), dao.rows.keys) // 32 and 33 are the bigger files
+        assertTrue(vm.state.value.groups.isEmpty())
     }
 }
