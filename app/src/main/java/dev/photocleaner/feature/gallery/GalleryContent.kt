@@ -24,11 +24,10 @@ import dev.photocleaner.feature.albums.AlbumsViewModel
 import dev.photocleaner.feature.albums.rememberAddToAlbum
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.photocleaner.domain.model.MAX_SHARE_ITEMS
-import dev.photocleaner.platform.rememberShare
+import dev.photocleaner.ui.common.rememberShareSlot
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Add
@@ -79,9 +78,12 @@ internal fun GalleryContent(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val share = rememberShare()
     val scope = rememberCoroutineScope()
     val shareLimit = stringResource(R.string.share_limit, PtBr.number(MAX_SHARE_ITEMS))
+    val shareSlot = rememberShareSlot(items = viewModel::selectedItems) { complete ->
+        if (!complete) scope.launch { snackbar.showSnackbar(shareLimit) }
+        viewModel.clearSelection()
+    }
     val openAlbumSheet = rememberAddToAlbum(albumsViewModel, items = viewModel::selectedItems, onAdded = viewModel::clearSelection)
 
     val message = state.message
@@ -125,12 +127,7 @@ internal fun GalleryContent(
                     ),
                     // Only inside an album: take the selection out, or make the one selected item the cover.
                     more = listOf(
-                        ActionSlot(Icons.Default.Share, stringResource(R.string.share_action), {
-                            val items = viewModel.selectedItems()
-                            share(items)
-                            if (items.size > MAX_SHARE_ITEMS) scope.launch { snackbar.showSnackbar(shareLimit) }
-                            viewModel.clearSelection()
-                        }),
+                        shareSlot,
                     ) + if (viewModel.albumName != null) {
                         listOf(
                             ActionSlot(Icons.Default.Clear, stringResource(R.string.album_action_remove), viewModel::removeSelectedFromAlbum),

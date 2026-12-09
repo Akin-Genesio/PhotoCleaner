@@ -16,7 +16,7 @@ import dev.photocleaner.domain.model.shareable
  * The intent that offers [items] (at most the shareable number) to other apps. The files stay where they are: the
  * receiving app is granted read access to each gallery address, so nothing is copied and no permission is needed.
  */
-fun shareIntent(items: List<MediaItem>): Intent {
+internal fun shareIntent(items: List<MediaItem>): Intent {
     val chosen = shareable(items)
     val uris = ArrayList(chosen.map { it.uri })
     val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
@@ -28,9 +28,12 @@ fun shareIntent(items: List<MediaItem>): Intent {
     return send
 }
 
-/** Opens the system share sheet for [items]; nothing happens for an empty list, a toast says when no app can take them. */
-fun Context.share(items: List<MediaItem>) {
-    if (items.isEmpty()) return
+/**
+ * Opens the system share sheet for [items]; nothing happens for an empty list, a toast says when no app can take them.
+ * Returns false when some of [items] were left out because of the limit, so the caller can tell the user.
+ */
+private fun Context.share(items: List<MediaItem>): Boolean {
+    if (items.isEmpty()) return true
     val chooser = Intent.createChooser(shareIntent(items), getString(R.string.share_chooser_title))
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     try {
@@ -38,11 +41,12 @@ fun Context.share(items: List<MediaItem>) {
     } catch (e: android.content.ActivityNotFoundException) {
         Toast.makeText(this, R.string.share_no_app, Toast.LENGTH_SHORT).show()
     }
+    return shareable(items).size == items.size
 }
 
-/** The share action for a screen: call it with the items to share. */
+/** The share action for a screen: call it with the items to share; it answers false when some were left out. */
 @Composable
-fun rememberShare(): (List<MediaItem>) -> Unit {
+fun rememberShare(): (List<MediaItem>) -> Boolean {
     val context = LocalContext.current
     return remember(context) { { items -> context.share(items) } }
 }
