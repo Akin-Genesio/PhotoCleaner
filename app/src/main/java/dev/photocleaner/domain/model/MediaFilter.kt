@@ -85,3 +85,13 @@ sealed interface MediaFilter {
         is InAlbum -> item.id in albumMembers
     }
 }
+
+/**
+ * The ids that make up this choice when it is a list the app keeps (Favoritas, an album), or null when the choice
+ * is decided by the item itself. An album is found by name, ignoring case.
+ */
+fun MediaFilter.membersOf(favorites: Set<Long>, albums: List<AlbumRecord>): Set<Long>? = when (this) {
+    MediaFilter.Favorites -> favorites
+    is MediaFilter.InAlbum -> albums.firstOrNull { it.name.equals(name, ignoreCase = true) }?.members.orEmpty()
+    else -> null
+}

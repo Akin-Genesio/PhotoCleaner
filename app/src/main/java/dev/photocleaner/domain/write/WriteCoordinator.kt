@@ -85,6 +85,20 @@ class WriteCoordinator(
         return batch
     }
 
+    /**
+     * [onResult] for a caller that only needs the write to finish: whatever the outcome, and even when settling
+     * fails (the gallery could not be read back), it ends with a clean start for the next write.
+     */
+    suspend fun resolve(allowed: Boolean) {
+        try {
+            onResult(allowed)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            reset()
+        }
+    }
+
     /** Forgets everything, e.g. when the system request could not even be built. */
     fun reset() {
         _progress.value = WriteProgress()

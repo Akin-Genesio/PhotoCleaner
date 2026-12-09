@@ -34,7 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import dev.photocleaner.feature.albums.text
 import dev.photocleaner.feature.albums.AlbumsViewModel
-import dev.photocleaner.feature.albums.AddToAlbumSheet
+import dev.photocleaner.feature.albums.rememberAddToAlbum
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.DropdownMenuItem
@@ -338,22 +338,14 @@ private fun ReviewContent(
             }
         }
 
-        var choosingAlbum by remember { mutableStateOf(false) }
-        if (choosingAlbum) {
-            AddToAlbumSheet(
-                items = listOf(state.current),
-                viewModel = albumsViewModel,
-                onDismiss = { choosingAlbum = false },
-                // Adding to an album also keeps the item and moves on, with the same flight as the keep button.
-                onAdded = { commit(SwipeDirection.Right) },
-            )
-        }
+        // Adding to an album also keeps the item and moves on, with the same flight as the keep button.
+        val openAlbumSheet = rememberAddToAlbum(albumsViewModel, items = { listOf(state.current) }) { commit(SwipeDirection.Right) }
         ReviewActions(
             canUndo = state.canUndo,
             busy = swipe.isBusy,
             favorite = favorite,
             // Adding a favourite also keeps the item and moves on, with the same flight as the keep button.
-            onAlbum = { choosingAlbum = true },
+            onAlbum = openAlbumSheet,
             onFavorite = {
                 onToggleFavorite()
                 if (!favorite) commit(SwipeDirection.Right)

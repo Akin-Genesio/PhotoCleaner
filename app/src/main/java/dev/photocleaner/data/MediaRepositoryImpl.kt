@@ -3,7 +3,9 @@ package dev.photocleaner.data
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.domain.model.AlbumRecord
+import dev.photocleaner.domain.model.AlbumSummary
 import dev.photocleaner.domain.model.albumsOf
+import dev.photocleaner.domain.model.membersOf
 import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.NoAlbumRepository
@@ -56,11 +58,7 @@ class MediaRepositoryImpl(
 
     /** The ids in the album the filter names, or none for any other filter. */
     private suspend fun membersOf(filter: MediaFilter): Set<Long> =
-        if (filter is MediaFilter.InAlbum) {
-            currentAlbums().firstOrNull { it.name.equals(filter.name, ignoreCase = true) }?.members.orEmpty()
-        } else {
-            emptySet()
-        }
+        if (filter is MediaFilter.InAlbum) filter.membersOf(emptySet(), currentAlbums()).orEmpty() else emptySet()
 
     /** The albums as the app has them right now; read on every load so a change made elsewhere shows. */
     private suspend fun currentAlbums(): List<AlbumRecord> {
@@ -114,6 +112,11 @@ class MediaRepositoryImpl(
         }
     }
 
+    override suspend fun loadAlbums(): List<AlbumSummary> {
+        val decided = decisions.allDecisions().associate { it.mediaId to it.decision }
+        return albumsOf(source.loadMedia(), decided, currentAlbums())
+    }
+
     private fun entityOf(item: MediaItem, decision: Decision) = DecisionEntity(
         mediaId = item.id,
         decision = decision,
@@ -135,19 +138,21 @@ class MediaRepositoryImpl(
     override fun observeDecisions(): Flow<Map<Long, Decision>> =
         decisions.observeDecisions().map { rows -> rows.associate { it.mediaId to it.decision } }
 
-    override suspend fun decideAll(items: List<MediaItem>, decision: Decision): List<PreviousDecision> {
+    override suspend fun decideAll(items: List<MediaItem>, decision: Decision, within: MediaFilter): List<PreviousDecision> {
         val before = HashMap<Long, Decision>()
         for (chunk in items.chunked(IDS_PER_QUERY)) {
             decisions.decisionsOf(chunk.map { it.id }).forEach { before[it.mediaId] = it.decision }
         }
         decisions.upsertAll(items.map { entityOf(it, decision) })
+        if (decision == Decision.TRASH && within is MediaFilter.InAlbum) albums.remove(within.name, items)
         return items.map { PreviousDecision(it, before[it.id]) }
     }
 
-    override suspend fun restoreDecisions(previous: List<PreviousDecision>) {
+    override suspend fun restoreDecisions(previous: List<PreviousDecision>, within: MediaFilter) {
         val (undecided, decided) = previous.partition { it.decision == null }
         for (chunk in undecided.chunked(IDS_PER_QUERY)) decisions.deleteAll(chunk.map { it.item.id })
         decisions.upsertAll(decided.map { entityOf(it.item, it.decision!!) })
+        if (within is MediaFilter.InAlbum) albums.add(within.name, previous.map { it.item })
     }
 }
 

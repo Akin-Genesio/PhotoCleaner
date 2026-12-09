@@ -10,7 +10,6 @@ import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.feature.albums.AlbumsViewModel
-import dev.photocleaner.feature.favorites.FavoriteWritesViewModel
 import dev.photocleaner.feature.gallery.GalleryViewModel
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
@@ -42,7 +41,7 @@ internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFa
 internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.albumRepository)
+        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository)
     }
 }
 
@@ -60,7 +59,7 @@ internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Fac
 internal fun viewerViewModelFactory(source: ViewerSource, startId: Long): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ViewerViewModel(container.mediaRepository, source, startId, container.applicationScope, container.favoriteRepository, container.albumRepository)
+        ViewerViewModel(container.mediaRepository, source, startId, container.applicationScope, container.favoriteRepository)
     }
 }
 
@@ -73,10 +72,6 @@ internal fun similarViewModelFactory(kind: SimilarKind): ViewModelProvider.Facto
 
 internal val reviewedViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { ReviewedViewModel(container().mediaRepository, container().applicationScope) }
-}
-
-internal val favoriteWritesViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
-    initializer { FavoriteWritesViewModel(container().favoriteRepository) }
 }
 
 internal val accessViewModelFactory: ViewModelProvider.Factory = viewModelFactory {

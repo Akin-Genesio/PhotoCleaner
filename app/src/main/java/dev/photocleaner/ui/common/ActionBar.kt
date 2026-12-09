@@ -1,17 +1,29 @@
 package dev.photocleaner.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import dev.photocleaner.R
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,9 +49,11 @@ data class ActionSlot(
  *
  * @param showLabels false for a bar that is too tight for words (the full-screen viewer): the buttons show only
  *   their icon, and the label stays as the screen reader's description.
+ * @param more the less common actions: when there are any, a "more" button at the end opens a menu that lists
+ *   them with icon and name, so the bar keeps room for the main buttons.
  */
 @Composable
-fun ActionSlotBar(slots: List<ActionSlot>, modifier: Modifier = Modifier, showLabels: Boolean = true) {
+fun ActionSlotBar(slots: List<ActionSlot>, modifier: Modifier = Modifier, showLabels: Boolean = true, more: List<ActionSlot> = emptyList()) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -52,11 +66,38 @@ fun ActionSlotBar(slots: List<ActionSlot>, modifier: Modifier = Modifier, showLa
                 enabled = slot.enabled,
                 modifier = Modifier.weight(1f).semantics { contentDescription = slot.label },
                 colors = if (slot.color != null) ButtonDefaults.buttonColors(containerColor = slot.color) else ButtonDefaults.buttonColors(),
+                // The default padding would squeeze an icon out of a narrow button.
+                contentPadding = if (showLabels) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 4.dp),
             ) {
                 Icon(slot.icon, contentDescription = null, modifier = Modifier.size(if (showLabels) 18.dp else 24.dp))
                 if (showLabels) {
                     Spacer(Modifier.width(8.dp))
                     Text(slot.label, maxLines = 1)
+                }
+            }
+        }
+        if (more.isNotEmpty()) {
+            var open by remember { mutableStateOf(false) }
+            Box(Modifier.weight(1f)) {
+                Button(
+                    onClick = { open = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more), modifier = Modifier.size(24.dp))
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    for (slot in more) {
+                        DropdownMenuItem(
+                            text = { Text(slot.label) },
+                            leadingIcon = { Icon(slot.icon, contentDescription = null) },
+                            enabled = slot.enabled,
+                            onClick = {
+                                open = false
+                                slot.onClick()
+                            },
+                        )
+                    }
                 }
             }
         }

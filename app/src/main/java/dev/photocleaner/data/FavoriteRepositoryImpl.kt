@@ -35,16 +35,4 @@ class FavoriteRepositoryImpl(private val source: MediaSource) : FavoriteReposito
         val changing = items.filter { (it.id in current) != favorite }
         writes.start(MediaWrite.Favorite(favorite), changing.map { WriteItem(it.id, it.type, it.sizeBytes) })
     }
-
-    override suspend fun onWriteResult(allowed: Boolean) {
-        try {
-            writes.onResult(allowed)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            writes.reset() // the gallery could not be read back: give the next tap a clean start
-        }
-    }
-
-    override fun onWriteFailed() = writes.reset()
 }

@@ -6,10 +6,8 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
-import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
-import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -60,7 +58,6 @@ class ReviewViewModel(
     private val filter: MediaFilter = MediaFilter.All,
     writeScope: CoroutineScope? = null,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
-    private val albumRepository: AlbumRepository = NoAlbumRepository,
 ) : ViewModel() {
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
@@ -129,7 +126,7 @@ class ReviewViewModel(
     /** The heart of the card on screen: adds it to the favourites, or takes it out when it already is one. */
     fun toggleFavorite() {
         val item = (_state.value as? ReviewUiState.Reviewing)?.current ?: return
-        favoriteRepository.set(listOf(item), favorite = item.id !in favoriteRepository.favorites.value)
+        favoriteRepository.toggle(listOf(item))
     }
 
     fun trash() = decide(Decision.TRASH)
@@ -140,9 +137,7 @@ class ReviewViewModel(
         val undone = decisions.removeAt(decisions.lastIndex)
         val item = queue[index]
         writes.trySend {
-            repository.restoreDecisions(listOf(PreviousDecision(item, null)))
-            // Sending to the trash from an album also took the item out of it: undoing puts it back.
-            if (undone == Decision.TRASH && filter is MediaFilter.InAlbum) albumRepository.add(filter.name, listOf(item))
+            repository.restoreDecisions(listOf(PreviousDecision(item, null)), within = filter)
         }
         publish()
     }
@@ -151,9 +146,7 @@ class ReviewViewModel(
         val item = queue.getOrNull(index) ?: return
         decisions.add(decision)
         writes.trySend {
-            repository.decideAll(listOf(item), decision)
-            // In an album, sending to the trash also takes the item out of the album.
-            if (decision == Decision.TRASH && filter is MediaFilter.InAlbum) albumRepository.remove(filter.name, listOf(item))
+            repository.decideAll(listOf(item), decision, within = filter)
         }
         publish()
     }

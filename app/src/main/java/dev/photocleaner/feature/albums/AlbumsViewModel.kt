@@ -4,8 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.photocleaner.domain.model.AlbumNameProblem
 import dev.photocleaner.domain.model.AlbumSummary
-import dev.photocleaner.domain.model.MediaFilter
-import dev.photocleaner.domain.model.albumsOf
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.albumNameProblem
@@ -15,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 
 data class AlbumsUiState(
     val loading: Boolean = true,
@@ -44,10 +41,7 @@ class AlbumsViewModel(
     /** Reads the albums that exist, with their covers; call it when the sheet or dialog opens. */
     fun load() {
         viewModelScope.launchCatching(onError = { _state.value = AlbumsUiState(loading = false) }) {
-            albums.refresh()
-            val items = media.loadAll(MediaFilter.All)
-            val decisions = media.observeDecisions().first()
-            _state.value = AlbumsUiState(loading = false, albums = albumsOf(items, decisions, albums.albums.value))
+            _state.value = AlbumsUiState(loading = false, albums = media.loadAlbums())
         }
     }
 

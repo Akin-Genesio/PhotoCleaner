@@ -8,7 +8,8 @@ import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MonthSection
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.sectionsByMonth
-import dev.photocleaner.domain.model.onlyFavorites
+import dev.photocleaner.domain.model.membersOf
+import dev.photocleaner.domain.model.onlyIn
 import dev.photocleaner.domain.model.shownInGallery
 import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.AlbumRepository
@@ -108,9 +109,6 @@ class GalleryViewModel(
     /** What the latest bulk decision replaced, for [undoLast]. */
     private var lastBatch: List<PreviousDecision> = emptyList()
 
-    /** The items the latest "send to trash" also took out of the album, so undoing can put them back. */
-    private var lastLeftAlbum: List<MediaItem> = emptyList()
-
     private val shown: Flow<GalleryUiState> = combine(
         loaded,
         repository.observeDecisions(),
@@ -141,15 +139,11 @@ class GalleryViewModel(
     val state: StateFlow<GalleryUiState> = combine(shown, favoriteRepository.favorites, albumRepository.albums) { s, marked, records ->
         // The Favoritas grid and an album's grid follow their members live: an item taken out of them leaves, like one
         // sent to the trash.
-        val members = when (filter) {
-            MediaFilter.Favorites -> marked
-            is MediaFilter.InAlbum -> records.firstOrNull { it.name.equals(filter.name, ignoreCase = true) }?.members.orEmpty()
-            else -> null
-        }
+        val members = filter.membersOf(marked, records)
         if (members != null) {
             s.copy(
-                items = s.items.onlyFavorites(members),
-                sections = s.sections.onlyFavorites(members),
+                items = s.items.onlyIn(members),
+                sections = s.sections.onlyIn(members),
                 selected = s.selected.filterTo(HashSet()) { it in members },
             )
         } else {
@@ -225,8 +219,7 @@ class GalleryViewModel(
         val picked = selection.selected.value
         val items = ready.items.filter { it.id in picked }
         if (items.isEmpty()) return
-        val marked = favoriteRepository.favorites.value
-        favoriteRepository.set(items, favorite = !items.all { it.id in marked })
+        favoriteRepository.toggle(items)
         selection.clear()
     }
 
@@ -237,13 +230,9 @@ class GalleryViewModel(
         val batch = lastBatch
         if (batch.isEmpty()) return
         lastBatch = emptyList()
-        val leftAlbum = lastLeftAlbum
-        lastLeftAlbum = emptyList()
         message.value = null
         writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
-            repository.restoreDecisions(batch)
-            // Sending to the trash from an album also took the items out of it: undoing puts them back.
-            albumName?.let { albumRepository.add(it, leftAlbum) }
+            repository.restoreDecisions(batch, within = filter)
         }
     }
 
@@ -258,13 +247,7 @@ class GalleryViewModel(
         if (items.isEmpty()) return
         selection.clear()
         writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) {
-            lastBatch = repository.decideAll(items, decision)
-            lastLeftAlbum = emptyList()
-            if (decision == Decision.TRASH && albumName != null) {
-                // In an album, sending to the trash also takes the items out of the album.
-                albumRepository.remove(albumName, items)
-                lastLeftAlbum = items
-            }
+            lastBatch = repository.decideAll(items, decision, within = filter)
             message.value = if (decision == Decision.TRASH) GalleryMessage.Trashed(items.size) else GalleryMessage.Kept(items.size)
         }
     }

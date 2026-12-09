@@ -48,7 +48,7 @@ class TrashFromAlbumTest {
 
     private fun members() = albums.albums.value.single().members
 
-    private fun review(filter: MediaFilter) = ReviewViewModel(repository, filter, albumRepository = albums).also { it.load() }
+    private fun review(filter: MediaFilter) = ReviewViewModel(repository, filter).also { it.load() }
 
     @Test
     fun `the review of an album takes a trashed card out of the album, and undo puts it back`() {
@@ -83,7 +83,7 @@ class TrashFromAlbumTest {
         assertEquals(setOf(3L, 2L), members())
     }
 
-    private fun viewer(filter: MediaFilter) = ViewerViewModel(repository, ViewerSource.Filter(filter), startId = 3, albumRepository = albums)
+    private fun viewer(filter: MediaFilter) = ViewerViewModel(repository, ViewerSource.Filter(filter), startId = 3)
 
     @Test
     fun `the viewer of an album takes a trashed item out of the album`() {
@@ -101,6 +101,23 @@ class TrashFromAlbumTest {
 
         vm.trash(vm.state.value.items.first { it.id == 3L })
 
+        assertEquals(setOf(3L, 2L), members())
+    }
+
+    @Test
+    fun `the repository takes items out of the album only when sending to the trash from it`() = runBlocking {
+        val items = source.items.take(2)
+
+        repository.decideAll(items, Decision.KEEP, within = MediaFilter.InAlbum("Viagem"))
+        assertEquals(setOf(3L, 2L), members()) // keeping leaves the album alone
+
+        repository.decideAll(items, Decision.TRASH, within = MediaFilter.All)
+        assertEquals(setOf(3L, 2L), members()) // so does trashing from a choice that is not an album
+
+        val before = repository.decideAll(items, Decision.TRASH, within = MediaFilter.InAlbum("viagem")) // case is ignored
+        assertEquals(emptySet<Long>(), members())
+
+        repository.restoreDecisions(before, within = MediaFilter.InAlbum("viagem"))
         assertEquals(setOf(3L, 2L), members())
     }
 }

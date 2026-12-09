@@ -215,7 +215,7 @@ class SimilarViewModel(
     /** The heart of one photo: adds it to the favourites, or takes it out when it already is one. */
     fun toggleFavorite(id: Long) {
         val item = state.value.groups.flatMap { it.items }.firstOrNull { it.id == id } ?: return
-        favoriteRepository.set(listOf(item), favorite = id !in favoriteRepository.favorites.value)
+        favoriteRepository.toggle(listOf(item))
     }
 
     fun toggle(id: Long) = ticked.update { if (id in it) it - id else it + id }

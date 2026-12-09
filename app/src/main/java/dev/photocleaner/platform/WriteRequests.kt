@@ -8,10 +8,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.domain.write.MediaWrite
 import dev.photocleaner.domain.write.WriteCoordinator
+import kotlinx.coroutines.launch
 
 /**
  * Shows the system's confirmation for each request the [coordinator] hands out, and reports the
@@ -21,6 +23,13 @@ import dev.photocleaner.domain.write.WriteCoordinator
  * @param onFailed the system request could not be built or shown.
  * @param onResult the user answered the dialog; the caller records what really changed.
  */
+@Composable
+fun WriteRequestEffect(coordinator: WriteCoordinator) {
+    val scope = rememberCoroutineScope()
+    WriteRequestEffect(coordinator, onFailed = coordinator::reset, onResult = { allowed -> scope.launch { coordinator.resolve(allowed) } })
+}
+
+/** As above, for a caller that reads how each write ended (the trash tells the user). */
 @Composable
 fun WriteRequestEffect(
     coordinator: WriteCoordinator,

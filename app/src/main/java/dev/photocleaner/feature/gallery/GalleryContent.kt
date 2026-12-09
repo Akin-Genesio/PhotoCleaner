@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import dev.photocleaner.feature.albums.AlbumsViewModel
-import dev.photocleaner.feature.albums.AddToAlbumSheet
+import dev.photocleaner.feature.albums.rememberAddToAlbum
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.filled.Star
@@ -74,15 +74,7 @@ internal fun GalleryContent(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var choosingAlbum by remember { mutableStateOf(false) }
-    if (choosingAlbum) {
-        AddToAlbumSheet(
-            items = viewModel.selectedItems(),
-            viewModel = albumsViewModel,
-            onDismiss = { choosingAlbum = false },
-            onAdded = viewModel::clearSelection,
-        )
-    }
+    val openAlbumSheet = rememberAddToAlbum(albumsViewModel, items = viewModel::selectedItems, onAdded = viewModel::clearSelection)
 
     val message = state.message
     val text = message?.let { messageText(it) }
@@ -109,10 +101,10 @@ internal fun GalleryContent(
                 }
             }
             if (state.selecting) {
-                // Icons only: with the album buttons there are too many for words to fit.
+                // Icons only for the main buttons; what only an album offers sits in the "more" menu, named.
                 ActionSlotBar(
                     showLabels = false,
-                    slots = listOfNotNull(
+                    slots = listOf(
                         ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), viewModel::trashSelected, color = TrashRed),
                         // They all are favourites: the heart takes them out; otherwise it adds them.
                         if (state.selected.all { it in favorites }) {
@@ -121,19 +113,17 @@ internal fun GalleryContent(
                             ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), viewModel::favoriteSelected)
                         },
                         ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), viewModel::keepSelected, color = KeepGreen),
-                        ActionSlot(Icons.Default.Add, stringResource(R.string.album_action_add), { choosingAlbum = true }),
-                        // Only inside an album: take the selection out, or make the one selected item the cover.
-                        if (viewModel.albumName != null) {
-                            ActionSlot(Icons.Default.Clear, stringResource(R.string.album_action_remove), viewModel::removeSelectedFromAlbum)
-                        } else {
-                            null
-                        },
-                        if (viewModel.albumName != null && state.selected.size == 1) {
-                            ActionSlot(Icons.Default.Star, stringResource(R.string.album_action_cover), viewModel::setCoverOfSelected)
-                        } else {
-                            null
-                        },
+                        ActionSlot(Icons.Default.Add, stringResource(R.string.album_action_add), openAlbumSheet),
                     ),
+                    // Only inside an album: take the selection out, or make the one selected item the cover.
+                    more = if (viewModel.albumName != null) {
+                        listOf(
+                            ActionSlot(Icons.Default.Clear, stringResource(R.string.album_action_remove), viewModel::removeSelectedFromAlbum),
+                            ActionSlot(Icons.Default.Star, stringResource(R.string.album_action_cover), viewModel::setCoverOfSelected, enabled = state.selected.size == 1),
+                        )
+                    } else {
+                        emptyList()
+                    },
                 )
             }
         }

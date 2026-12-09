@@ -22,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.SimilarKind
-import dev.photocleaner.feature.favorites.FavoriteWritesViewModel
 import dev.photocleaner.feature.gallery.ViewerScreen
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.home.HomeScreen
@@ -35,6 +34,8 @@ import dev.photocleaner.feature.settings.SettingsScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
+import androidx.compose.ui.platform.LocalContext
+import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.platform.WriteRequestEffect
 
 private const val HOME = "home"
@@ -66,8 +67,7 @@ private fun groupViewerRoute(ids: List<Long>, startId: Long) = "group-viewer/${i
 fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
     val navController = rememberNavController()
     // The one place that shows the system's confirmation for a favourite marked on any screen.
-    val favoriteWrites: FavoriteWritesViewModel = viewModel(factory = favoriteWritesViewModelFactory)
-    WriteRequestEffect(favoriteWrites.writes, onFailed = favoriteWrites::onFailed, onResult = favoriteWrites::onResult)
+    WriteRequestEffect((LocalContext.current.applicationContext as PhotoCleanerApp).container.favoriteRepository.writes)
     // The default cross-fade is slow enough to feel like lag; keep it short.
     val fastFade = tween<Float>(durationMillis = 180)
 

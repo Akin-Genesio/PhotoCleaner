@@ -160,4 +160,16 @@ class WriteCoordinatorTest {
 
         assertEquals(WriteOutcome.Declined(applied = 2, bytes = 30), c.onResult(allowed = false))
     }
+
+    @Test
+    fun `resolve ends the write even when settling fails, leaving a clean start`() = kotlinx.coroutines.runBlocking {
+        val c = WriteCoordinator(settle = { _, _ -> error("gallery unreadable") })
+        c.start(MediaWrite.Delete, items(1))
+
+        c.resolve(allowed = true)
+
+        assertFalse(c.active)
+        c.start(MediaWrite.Delete, items(2))
+        assertTrue(c.active)
+    }
 }

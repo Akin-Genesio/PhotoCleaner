@@ -76,7 +76,7 @@ class FavoriteRepositoryTest {
     fun `an answer of no changes nothing`() = runBlocking {
         repository.set(items.take(2), favorite = true)
 
-        repository.onWriteResult(allowed = false)
+        repository.writes.resolve(allowed = false)
 
         assertTrue(repository.favorites.value.isEmpty())
         assertNull(write())
@@ -104,7 +104,7 @@ class FavoriteRepositoryTest {
     fun `a request that could not be shown leaves a clean start`() = runBlocking {
         repository.set(items.take(1), favorite = true)
 
-        repository.onWriteFailed()
+        repository.writes.reset()
 
         assertNull(write())
         repository.set(items.take(1), favorite = true)

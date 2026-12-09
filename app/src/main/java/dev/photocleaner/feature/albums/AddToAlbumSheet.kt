@@ -52,9 +52,9 @@ internal fun AlbumNameProblem.text(): String = stringResource(
 )
 
 /**
- * Where [items] go: an album that exists, or a new one with a name and a cover picked from [items]. The first time,
- * a warning says that the files leave their folder. The move itself is started here; the caller only learns, through
- * [onAdded], that it was started (the review also keeps and advances then).
+ * Where [items] go: an album that exists, or a new one with a name and a cover picked from [items]. Adding is started
+ * here and moves nothing; the caller only learns, through [onAdded], that it was started (the review also keeps and
+ * advances then).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,4 +152,15 @@ private fun NewAlbum(items: List<MediaItem>, viewModel: AlbumsViewModel, onChoos
         Text(stringResource(R.string.album_create))
     }
     Spacer(Modifier.height(4.dp))
+}
+
+/**
+ * The state and the sheet of "add to album" for a screen: shows [AddToAlbumSheet] for what [items] returns when the
+ * returned function is called. [onAdded] runs once the user has chosen an album.
+ */
+@Composable
+fun rememberAddToAlbum(viewModel: AlbumsViewModel, items: () -> List<MediaItem>, onAdded: () -> Unit = {}): () -> Unit {
+    var open by remember { mutableStateOf(false) }
+    if (open) AddToAlbumSheet(items = items(), viewModel = viewModel, onDismiss = { open = false }, onAdded = onAdded)
+    return { open = true }
 }

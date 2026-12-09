@@ -25,11 +25,11 @@ interface FavoriteRepository {
      */
     fun set(items: List<MediaItem>, favorite: Boolean)
 
-    /** The user answered the system dialog; reads back what really changed. */
-    suspend fun onWriteResult(allowed: Boolean)
-
-    /** The system request could not be built or shown. */
-    fun onWriteFailed()
+    /** The heart: takes [items] out of the favourites when they all are one, otherwise adds them all. */
+    fun toggle(items: List<MediaItem>) {
+        if (items.isEmpty()) return
+        set(items, favorite = !items.all { it.id in favorites.value })
+    }
 }
 
 /** No favourites at all, and nothing to write: what a screen or repository built without them sees. */
@@ -38,6 +38,4 @@ object NoFavorites : FavoriteRepository {
     override val writes = WriteCoordinator(settle = { _, _ -> emptyList() })
     override suspend fun refresh() = Unit
     override fun set(items: List<MediaItem>, favorite: Boolean) = Unit
-    override suspend fun onWriteResult(allowed: Boolean) = Unit
-    override fun onWriteFailed() = Unit
 }

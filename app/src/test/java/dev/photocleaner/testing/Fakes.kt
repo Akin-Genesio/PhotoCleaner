@@ -215,7 +215,7 @@ class FakePhotoHashDao : PhotoHashDao {
 /** Plays the system's answer to a favourite request: it now marks (or no longer marks) [ids], and the dialog is allowed. */
 fun FavoriteRepository.confirm(source: FakeMediaSource, vararg ids: Long, favorite: Boolean = true) = runBlocking {
     source.favorites = if (favorite) source.favorites + ids.toSet() else source.favorites - ids.toSet()
-    onWriteResult(allowed = true)
+    writes.resolve(allowed = true)
 }
 
 class FakeAlbumDao : AlbumDao {
