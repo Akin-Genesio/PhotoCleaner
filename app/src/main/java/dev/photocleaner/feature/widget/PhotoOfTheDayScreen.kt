@@ -22,15 +22,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import dev.photocleaner.platform.XiaomiSettings
+import dev.photocleaner.widget.PinOutcome
+import androidx.compose.runtime.rememberCoroutineScope
 import dev.photocleaner.widget.PinWidget
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.LaunchedEffect
@@ -60,24 +61,19 @@ fun PhotoOfTheDayScreen(onBack: () -> Unit, viewModel: PhotoOfTheDayViewModel) {
     LaunchedEffect(viewModel) { viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var requests by remember { mutableIntStateOf(0) }
-    var requestedAt by remember { mutableLongStateOf(0L) }
-    var leftTheApp by remember { mutableStateOf(false) }
     var showPinHelp by remember { mutableStateOf(false) }
-    // The launcher's confirmation covers this screen (the app pauses); when nothing does, the launcher turned the request down.
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { leftTheApp = true }
-    LaunchedEffect(requests) {
-        if (requests == 0) return@LaunchedEffect
-        leftTheApp = false
-        // Some launchers put the widget on the home screen at once and only report it back, so wait for that report.
-        var waited = 0L
-        while (waited < 2_000 && !PinWidget.confirmedSince(requestedAt)) {
-            delay(100)
-            waited += 100
-        }
-        when {
-            PinWidget.confirmedSince(requestedAt) -> Toast.makeText(context, R.string.potd_added, Toast.LENGTH_LONG).show()
-            !leftTheApp -> showPinHelp = true
+    var covered by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // The launcher's own confirmation window covers this screen (the app pauses); nothing covering it means a refusal.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { covered = true }
+    val addToHome: () -> Unit = {
+        covered = false
+        scope.launch {
+            when (PinWidget.requestAndAwait(context) { covered }) {
+                PinOutcome.Added -> Toast.makeText(context, R.string.potd_added, Toast.LENGTH_LONG).show()
+                PinOutcome.Refused -> showPinHelp = true
+                PinOutcome.Prompted -> Unit
+            }
         }
     }
     if (showPinHelp) {
@@ -153,14 +149,7 @@ fun PhotoOfTheDayScreen(onBack: () -> Unit, viewModel: PhotoOfTheDayViewModel) {
             }
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = {
-                    if (PinWidget.request(context)) {
-                        requestedAt = System.currentTimeMillis()
-                        requests++
-                    } else {
-                        showPinHelp = true
-                    }
-                },
+                onClick = addToHome,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.potd_add_widget))
@@ -171,7 +160,7 @@ fun PhotoOfTheDayScreen(onBack: () -> Unit, viewModel: PhotoOfTheDayViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            val autostart = remember { PinWidget.autostartSettings(context) }
+            val autostart = remember { XiaomiSettings.autostart(context) }
             if (autostart != null) {
                 // Xiaomi stops a widget's buttons from waking the app unless it may start in the background.
                 Text(

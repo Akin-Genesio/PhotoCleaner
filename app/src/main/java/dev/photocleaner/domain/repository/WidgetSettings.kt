@@ -14,14 +14,3 @@ interface WidgetSettings {
 
     suspend fun setCurrent(photo: PhotoOfTheDay)
 }
-
-/** Settings that are never saved: what a test or a screen built without a store sees. */
-class InMemoryWidgetSettings(
-    private var source: WidgetSource = WidgetSource(),
-    private var current: PhotoOfTheDay? = null,
-) : WidgetSettings {
-    override suspend fun source() = source
-    override suspend fun setSource(source: WidgetSource) { this.source = source }
-    override suspend fun current() = current
-    override suspend fun setCurrent(photo: PhotoOfTheDay) { current = photo }
-}

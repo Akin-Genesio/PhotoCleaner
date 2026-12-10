@@ -1,5 +1,8 @@
 package dev.photocleaner.testing
 
+import dev.photocleaner.domain.model.PhotoOfTheDay
+import dev.photocleaner.domain.model.WidgetSource
+import dev.photocleaner.domain.repository.WidgetSettings
 import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.AlbumDao
 import dev.photocleaner.data.db.AlbumEntity
@@ -260,3 +263,14 @@ fun burstPhoto(id: Long, takenMillis: Long, width: Int = 1200, height: Int = 900
     height = height,
     hasRealDateTaken = true,
 )
+
+/** Settings that are never saved: what a test or a screen built without a store sees. */
+class InMemoryWidgetSettings(
+    private var source: WidgetSource = WidgetSource(),
+    private var current: PhotoOfTheDay? = null,
+) : WidgetSettings {
+    override suspend fun source() = source
+    override suspend fun setSource(source: WidgetSource) { this.source = source }
+    override suspend fun current() = current
+    override suspend fun setCurrent(photo: PhotoOfTheDay) { current = photo }
+}

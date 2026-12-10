@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **455 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **457 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -129,7 +129,9 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 - **Compartilhar:** "Compartilhar" abre a folha do Android com os apps instalados. Fica no menu "⋮ Mais ações" da seleção da grade e do visualizador, e ao lado do coração na revisão (onde não decide nem avança). Nada é copiado nem pede permissão nova; até 100 itens por vez.
 
-Próximos passos: foto do dia em widget; cofre privado protegido pela senha do celular; e depois polimento e redesign.
+- **Foto do dia (widget):** um widget da tela inicial com uma foto sua por dia, com botões para outra foto (↻) e para mandar esta para a lixeira (✕, restaurável). Tocar na foto abre no visualizador do app. Você escolhe de onde vêm as fotos em "Foto do dia" na Home: todas as fotos, ou categorias, álbuns, favoritas e "só as que mantive" (vídeos e itens da lixeira nunca entram). A foto só muda quando o dia muda. Em celulares Xiaomi é preciso ligar "Inicialização automática" e "Atalhos na tela inicial" para o app; a tela explica e leva às configurações.
+
+Próximos passos: cofre privado protegido pela senha do celular; e depois polimento e redesign.
 
 ## Licença
 

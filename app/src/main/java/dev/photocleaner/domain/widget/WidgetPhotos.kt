@@ -45,22 +45,20 @@ class WidgetPhotos(
     suspend fun refresh(force: Boolean = false): MediaItem? {
         val pool = pool()
         val current = settings.current()
-        val kept = current?.takeIf { !force && it.day == today() }?.let { c -> pool.firstOrNull { it.id == c.id } }
-        if (kept != null) return kept
-        val picked = pickPhoto(pool, excludeId = current?.id, random) ?: return null
-        settings.setCurrent(PhotoOfTheDay(picked.id, today()))
-        return picked
+        if (!force && current?.day == today()) pool.firstOrNull { it.id == current.id }?.let { return it }
+        return draw(pool, excludeId = current?.id)
     }
 
-    /** The photo on show without drawing a new one, or null when there is none to show. */
-    suspend fun current(): MediaItem? {
-        val id = settings.current()?.id ?: return null
-        return pool().firstOrNull { it.id == id }
-    }
-
-    /** Sends the photo on show to the trash and draws another, which is returned. */
+    /** Sends the photo on show to the trash and draws another, which is returned. One look at the gallery serves both. */
     suspend fun trashCurrent(): MediaItem? {
-        current()?.let { media.decideAll(listOf(it), Decision.TRASH) }
-        return refresh(force = true)
+        val pool = pool()
+        val shownId = settings.current()?.id
+        val shown = pool.firstOrNull { it.id == shownId }
+        if (shown != null) media.decideAll(listOf(shown), Decision.TRASH)
+        return draw(pool.filter { it.id != shown?.id }, excludeId = shownId)
     }
+
+    /** Picks a photo of [pool] other than [excludeId] and makes it the photo of the day. */
+    private suspend fun draw(pool: List<MediaItem>, excludeId: Long?): MediaItem? =
+        pickPhoto(pool, excludeId, random)?.also { settings.setCurrent(PhotoOfTheDay(it.id, today())) }
 }

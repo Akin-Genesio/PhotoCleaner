@@ -5,7 +5,7 @@ import dev.photocleaner.data.FavoriteRepositoryImpl
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.WidgetSource
-import dev.photocleaner.domain.repository.InMemoryWidgetSettings
+import dev.photocleaner.testing.InMemoryWidgetSettings
 import dev.photocleaner.testing.FakeAlbumDao
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
@@ -91,5 +92,31 @@ class WidgetPhotosTest {
 
         assertNull(photosOfTheDay().refresh())
         assertEquals(0, photosOfTheDay().pool().size)
+    }
+
+    @Test
+    fun `trashing never draws the photo just removed, and with none on show trashes nothing`() = runBlocking {
+        val widget = photosOfTheDay()
+
+        assertNotNull(widget.trashCurrent()) // nothing was on show: a photo is drawn, none is trashed
+        assertEquals(0, dao.rows.values.count { it.decision == Decision.TRASH })
+
+        repeat(2) {
+            val shown = settings.current()!!.id
+            val next = widget.trashCurrent()
+            assertEquals(Decision.TRASH, dao.rows[shown]?.decision)
+            assertNotEquals(shown, next?.id)
+        }
+    }
+
+    @Test
+    fun `trashing the last photo of the pool leaves nothing to show`() = runBlocking {
+        settings.setSource(WidgetSource(all = true))
+        val widget = photosOfTheDay()
+        widget.refresh()
+        widget.trashCurrent()
+        widget.trashCurrent()
+
+        assertNull(widget.trashCurrent())
     }
 }

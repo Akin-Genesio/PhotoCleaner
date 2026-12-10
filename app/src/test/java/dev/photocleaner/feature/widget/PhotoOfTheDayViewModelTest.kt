@@ -5,7 +5,7 @@ import dev.photocleaner.data.FavoriteRepositoryImpl
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.domain.model.Category
 import dev.photocleaner.domain.model.WidgetSource
-import dev.photocleaner.domain.repository.InMemoryWidgetSettings
+import dev.photocleaner.testing.InMemoryWidgetSettings
 import dev.photocleaner.domain.widget.WidgetPhotos
 import dev.photocleaner.testing.FakeAlbumDao
 import dev.photocleaner.testing.FakeDecisionDao

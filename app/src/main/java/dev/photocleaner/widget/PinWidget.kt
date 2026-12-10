@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import dev.photocleaner.platform.XiaomiSettings
+import kotlinx.coroutines.delay
 
 /** Whether the launcher confirmed the last request to add the widget (it reports back only when the user adds it). */
 class PinResultReceiver : BroadcastReceiver() {
@@ -33,21 +35,33 @@ object PinWidget {
         return manager.requestPinAppWidget(ComponentName(context, PhotoOfTheDayReceiver::class.java), null, callback)
     }
 
-    /** True when the launcher reported that the widget was added since [since] (milliseconds). */
-    fun confirmedSince(since: Long): Boolean = confirmedAt >= since
-
-    /** Xiaomi's "background autostart" list, where a widget's buttons need the app to be allowed; null on other phones. */
-    fun autostartSettings(context: Context): Intent? {
-        val intent = Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")
-        return intent.takeIf { it.resolveActivity(context.packageManager) != null }
+    /**
+     * Asks the launcher for the widget and says what came of it. Some launchers put the widget on the home screen at
+     * once and only report it back, so the report is awaited for a couple of seconds. [appWasCovered] says whether the
+     * app was paused meanwhile, which is what the launcher's own confirmation window does.
+     */
+    suspend fun requestAndAwait(context: Context, appWasCovered: () -> Boolean): PinOutcome {
+        val since = System.currentTimeMillis()
+        if (!request(context)) return PinOutcome.Refused
+        repeat(CONFIRMATION_POLLS) {
+            if (confirmedAt >= since) return PinOutcome.Added
+            delay(POLL_MILLIS)
+        }
+        return when {
+            confirmedAt >= since -> PinOutcome.Added
+            appWasCovered() -> PinOutcome.Prompted
+            else -> PinOutcome.Refused
+        }
     }
 
     /** The screen where the user can allow shortcuts and widgets on the home screen: Xiaomi's own, else the app's settings. */
-    fun permissionSettings(context: Context): Intent {
-        val xiaomi = Intent("miui.intent.action.APP_PERM_EDITOR")
-            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
-            .putExtra("extra_pkgname", context.packageName)
-        if (xiaomi.resolveActivity(context.packageManager) != null) return xiaomi
-        return Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-    }
+    fun permissionSettings(context: Context): Intent =
+        XiaomiSettings.appPermissions(context)
+            ?: Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+
+    private const val CONFIRMATION_POLLS = 20
+    private const val POLL_MILLIS = 100L
 }
+
+/** How a request to add the widget ended: reported added, left to the user in the launcher's window, or turned down. */
+enum class PinOutcome { Added, Prompted, Refused }
