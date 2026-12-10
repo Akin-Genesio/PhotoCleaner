@@ -64,6 +64,7 @@ fun HomeScreen(
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPhotoOfTheDay: () -> Unit,
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
     access: AccessViewModel,
@@ -80,7 +81,7 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash, onOpenSettings)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay)
     }
 }
 
@@ -94,6 +95,7 @@ private fun HomeContent(
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPhotoOfTheDay: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -189,6 +191,13 @@ private fun HomeContent(
                     onClick = { onOpen(MediaFilter.Favorites) },
                 )
             }
+        }
+        item {
+            HomeButton(
+                title = stringResource(R.string.home_photo_of_the_day),
+                subtitle = stringResource(R.string.home_photo_of_the_day_subtitle),
+                onClick = onOpenPhotoOfTheDay,
+            )
         }
         if (stats.albums.isNotEmpty()) {
             item {

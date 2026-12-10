@@ -22,6 +22,7 @@ import dev.photocleaner.feature.reviewed.ReviewedViewModel
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
+import dev.photocleaner.feature.widget.PhotoOfTheDayViewModel
 
 /*
  * The composition root for screens: the only place that knows how a ViewModel is built from the
@@ -72,6 +73,13 @@ internal fun similarViewModelFactory(kind: SimilarKind): ViewModelProvider.Facto
 
 internal val reviewedViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { ReviewedViewModel(container().mediaRepository, container().applicationScope) }
+}
+
+internal val photoOfTheDayViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        PhotoOfTheDayViewModel(container.widgetPhotos, container.widgetSettings, container.albumRepository)
+    }
 }
 
 internal val accessViewModelFactory: ViewModelProvider.Factory = viewModelFactory {

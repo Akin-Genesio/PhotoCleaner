@@ -4,7 +4,12 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import dev.photocleaner.data.AlbumRepositoryImpl
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
+import dev.photocleaner.data.DataStoreWidgetSettings
 import dev.photocleaner.data.FavoriteRepositoryImpl
+import dev.photocleaner.domain.repository.WidgetSettings
+import dev.photocleaner.domain.widget.WidgetPhotos
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
 import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
@@ -70,6 +75,11 @@ class AppContainer(context: Context) {
     val gallerySettings: GallerySettings = SharedPreferencesGallerySettings(context)
 
     val mediaAccessSettings: MediaAccessSettings = SharedPreferencesMediaAccessSettings(context)
+
+    val widgetSettings: WidgetSettings =
+        DataStoreWidgetSettings(PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("widget") })
+
+    val widgetPhotos: WidgetPhotos by lazy { WidgetPhotos(mediaRepository, favoriteRepository, albumRepository, widgetSettings) }
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
         scores = database.photoScoreDao(),

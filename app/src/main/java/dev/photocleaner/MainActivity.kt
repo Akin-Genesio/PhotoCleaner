@@ -1,5 +1,6 @@
 package dev.photocleaner
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -23,21 +24,39 @@ import dev.photocleaner.navigation.AppNavHost
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
 class MainActivity : ComponentActivity() {
+
+    /** A photo the widget asked to see, until the app has opened it. */
+    private var photoToOpen by mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) photoToOpen = photoIn(intent)
         setContent {
             PhotoCleanerTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppRoot()
+                    AppRoot(photoToOpen, onPhotoOpened = { photoToOpen = null })
                 }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        photoIn(intent)?.let { photoToOpen = it }
+    }
+
+    private fun photoIn(intent: Intent): Long? = intent.getLongExtra(EXTRA_OPEN_PHOTO, -1L).takeIf { it >= 0 }
+
+    companion object {
+        /** The id of a photo to open in the viewer, sent by the widget. */
+        const val EXTRA_OPEN_PHOTO = "dev.photocleaner.OPEN_PHOTO"
+    }
 }
 
 @Composable
-private fun AppRoot() {
+private fun AppRoot(photoToOpen: Long?, onPhotoOpened: () -> Unit) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(currentMediaAccess(context)) }
     // "Carry on anyway" for partial access, or for photos without videos. Not remembered across launches.
@@ -51,7 +70,7 @@ private fun AppRoot() {
 
     val limited = access.isLimited
     if (access == MediaAccess.FULL || (limited && limitedAccepted)) {
-        AppNavHost(access)
+        AppNavHost(access, photoToOpen = photoToOpen, onPhotoOpened = onPhotoOpened)
     } else {
         PermissionScreen(
             access = access,

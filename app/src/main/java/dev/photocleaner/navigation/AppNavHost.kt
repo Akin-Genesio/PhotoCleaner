@@ -4,6 +4,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import dev.photocleaner.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -31,6 +32,7 @@ import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
 import dev.photocleaner.feature.settings.AccessViewModel
 import dev.photocleaner.feature.settings.SettingsScreen
+import dev.photocleaner.feature.widget.PhotoOfTheDayScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
@@ -49,6 +51,7 @@ private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val REVIEWED = "reviewed"
 private const val SETTINGS = "settings"
+private const val PHOTO_OF_THE_DAY = "photo-of-the-day"
 private const val GROUP_IDS_ARG = "ids"
 private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
 
@@ -64,8 +67,20 @@ private fun groupViewerRoute(ids: List<Long>, startId: Long) = "group-viewer/${i
  * What is being reviewed travels in the route, so it survives the system killing the process.
  */
 @Composable
-fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
+fun AppNavHost(
+    access: MediaAccess,
+    modifier: Modifier = Modifier,
+    /** A photo to show in the viewer as soon as the app is up, from a tap on the widget. */
+    photoToOpen: Long? = null,
+    onPhotoOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
+    LaunchedEffect(photoToOpen) {
+        if (photoToOpen != null) {
+            navController.navigate(viewerRoute(MediaFilter.All, photoToOpen))
+            onPhotoOpened()
+        }
+    }
     // The one place that shows the system's confirmation for a favourite marked on any screen.
     WriteRequestEffect((LocalContext.current.applicationContext as PhotoCleanerApp).container.favoriteRepository.writes)
     // The default cross-fade is slow enough to feel like lag; keep it short.
@@ -87,6 +102,7 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenSettings = { navController.navigate(SETTINGS) },
+                onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
@@ -142,6 +158,12 @@ fun AppNavHost(access: MediaAccess, modifier: Modifier = Modifier) {
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
                 albumsViewModel = viewModel(factory = albumsViewModelFactory),
+            )
+        }
+        composable(PHOTO_OF_THE_DAY) {
+            PhotoOfTheDayScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = photoOfTheDayViewModelFactory),
             )
         }
         composable(SETTINGS) {
