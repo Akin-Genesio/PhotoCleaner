@@ -1,10 +1,14 @@
 package dev.photocleaner.data.media
 
 import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
 import android.net.Uri
 import android.provider.MediaStore
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MediaType
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import dev.photocleaner.domain.repository.MediaSource
@@ -70,6 +74,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             add(MediaStore.MediaColumns.MIME_TYPE)
             add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
             add(MediaStore.MediaColumns.RELATIVE_PATH)
+            add(MediaStore.MediaColumns.DISPLAY_NAME)
             add(MediaStore.MediaColumns.WIDTH)
             add(MediaStore.MediaColumns.HEIGHT)
             if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
@@ -83,6 +88,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
             val bucketCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
             val pathCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
             val widthCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
             val heightCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
             val durationCol = if (type == MediaType.VIDEO) cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
@@ -100,6 +106,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                             mimeType = cursor.getString(mimeCol),
                             bucketName = cursor.getString(bucketCol),
                             relativePath = cursor.getString(pathCol),
+                            displayName = cursor.getString(nameCol),
                             type = type,
                             durationMillis = if (durationCol >= 0) cursor.getLong(durationCol) else 0,
                             width = cursor.getInt(widthCol),
@@ -110,6 +117,40 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                 }
             }
         } ?: emptyList()
+    }
+
+    override suspend fun open(type: MediaType, id: Long): InputStream? = withContext(Dispatchers.IO) {
+        try {
+            resolver.openInputStream(ContentUris.withAppendedId(collection(type), id))
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    override suspend fun insert(
+        type: MediaType,
+        name: String,
+        mimeType: String?,
+        dateTakenMillis: Long,
+        relativePath: String,
+        write: suspend (OutputStream) -> Unit,
+    ): Long? = withContext(Dispatchers.IO) {
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            if (mimeType != null) put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.DATE_TAKEN, dateTakenMillis)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(collection(type), values) ?: return@withContext null
+        try {
+            resolver.openOutputStream(uri)?.use { write(it) } ?: throw IllegalStateException("no output stream")
+            resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            ContentUris.parseId(uri)
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            null
+        }
     }
 
     private fun collection(type: MediaType): Uri = when (type) {

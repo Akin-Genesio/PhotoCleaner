@@ -219,6 +219,29 @@ class MigrationTest {
         migrated.execSQL("INSERT INTO album VALUES ('viagem', 'Viagem', NULL)")
     }
 
+    @Test
+    fun `version 6 rows are untouched by version 7, which only adds the vault table`() {
+        helper.createDatabase(DB_NAME, 6).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'KEEP', 100, 1000, 'Camera', 5000, 'IMAGE')")
+            execSQL("INSERT INTO album VALUES ('viagem', 'Viagem', NULL)")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 7, true)
+
+        migrated.query("SELECT decision FROM media_decision WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals("KEEP", c.getString(0))
+        }
+        migrated.query("SELECT COUNT(*) FROM album").use { c ->
+            c.moveToFirst()
+            assertEquals(1, c.getInt(0))
+        }
+        migrated.execSQL(
+            "INSERT INTO vault_item VALUES ('u', 5, 'IMAGE', 'a.jpg', 'image/jpeg', 10, 1, 1, 1, 0, NULL, 1, 'abc', 1)",
+        )
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

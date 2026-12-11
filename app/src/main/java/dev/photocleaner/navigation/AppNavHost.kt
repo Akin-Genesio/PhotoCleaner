@@ -32,6 +32,9 @@ import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.feature.review.ReviewScreen
 import dev.photocleaner.feature.settings.AccessViewModel
 import dev.photocleaner.feature.settings.SettingsScreen
+import dev.photocleaner.feature.vault.VaultMoveHost
+import dev.photocleaner.feature.vault.VaultMoveViewModel
+import dev.photocleaner.feature.vault.VaultScreen
 import dev.photocleaner.feature.widget.PhotoOfTheDayScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.similar.SimilarScreen
@@ -51,6 +54,7 @@ private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val REVIEWED = "reviewed"
 private const val SETTINGS = "settings"
+private const val VAULT = "vault"
 private const val PHOTO_OF_THE_DAY = "photo-of-the-day"
 private const val GROUP_IDS_ARG = "ids"
 private const val GROUP_VIEWER = "group-viewer/{$GROUP_IDS_ARG}/{$VIEWER_ID_ARG}"
@@ -82,6 +86,8 @@ fun AppNavHost(
         }
     }
     // The one place that shows the system's confirmation for a favourite marked on any screen.
+    val vaultMove: VaultMoveViewModel = viewModel(factory = vaultMoveViewModelFactory)
+    VaultMoveHost(vaultMove)
     WriteRequestEffect((LocalContext.current.applicationContext as PhotoCleanerApp).container.favoriteRepository.writes)
     // The default cross-fade is slow enough to feel like lag; keep it short.
     val fastFade = tween<Float>(durationMillis = 180)
@@ -103,6 +109,7 @@ fun AppNavHost(
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenSettings = { navController.navigate(SETTINGS) },
                 onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
+                onOpenVault = { navController.navigate(VAULT) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
@@ -140,6 +147,7 @@ fun AppNavHost(
                 viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
                 galleryViewModel = viewModel(factory = remember(filter) { galleryViewModelFactory(filter) }),
                 albumsViewModel = viewModel(factory = albumsViewModelFactory),
+                vaultMoveViewModel = vaultMove,
                 onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
                 trashCount = trashCount,
                 onOpenTrash = { navController.navigate(TRASH) },
@@ -158,6 +166,13 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(filter, startId) { viewerViewModelFactory(ViewerSource.Filter(filter), startId) }),
                 albumsViewModel = viewModel(factory = albumsViewModelFactory),
+                vaultMoveViewModel = vaultMove,
+            )
+        }
+        composable(VAULT) {
+            VaultScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = viewModel(factory = vaultViewModelFactory),
             )
         }
         composable(PHOTO_OF_THE_DAY) {
@@ -203,6 +218,7 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(ids, startId) { viewerViewModelFactory(ViewerSource.Ids(ids), startId) }),
                 albumsViewModel = viewModel(factory = albumsViewModelFactory),
+                vaultMoveViewModel = vaultMove,
             )
         }
     }

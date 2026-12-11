@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import dev.photocleaner.feature.albums.AlbumsViewModel
+import dev.photocleaner.feature.vault.VaultMoveViewModel
+import dev.photocleaner.feature.vault.vaultSlot
 import dev.photocleaner.feature.albums.rememberAddToAlbum
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +72,7 @@ import dev.photocleaner.ui.theme.TrashRed
 internal fun GalleryContent(
     viewModel: GalleryViewModel,
     albumsViewModel: AlbumsViewModel,
+    vaultMoveViewModel: VaultMoveViewModel,
     access: MediaAccess,
     onOpen: (MediaItem) -> Unit,
 ) {
@@ -128,6 +131,7 @@ internal fun GalleryContent(
                     // Only inside an album: take the selection out, or make the one selected item the cover.
                     more = listOf(
                         shareSlot,
+                        vaultSlot(vaultMoveViewModel, items = viewModel::selectedItems, onRequested = viewModel::clearSelection),
                     ) + if (viewModel.albumName != null) {
                         listOf(
                             ActionSlot(Icons.Default.Clear, stringResource(R.string.album_action_remove), viewModel::removeSelectedFromAlbum),

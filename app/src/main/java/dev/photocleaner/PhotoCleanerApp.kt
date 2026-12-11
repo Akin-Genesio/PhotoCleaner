@@ -27,6 +27,14 @@ import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.db.MIGRATION_4_6
 import dev.photocleaner.data.db.MIGRATION_5_6
 import dev.photocleaner.data.media.MediaStoreSource
+import dev.photocleaner.data.SharedPreferencesVaultSettings
+import dev.photocleaner.data.VaultFileStore
+import dev.photocleaner.data.VaultRepositoryImpl
+import dev.photocleaner.domain.repository.VaultRepository
+import dev.photocleaner.domain.repository.VaultSettings
+import dev.photocleaner.domain.vault.VaultLock
+import dev.photocleaner.domain.vault.VaultMover
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -80,6 +88,20 @@ class AppContainer(context: Context) {
         DataStoreWidgetSettings(PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("widget") })
 
     val widgetPhotos: WidgetPhotos by lazy { WidgetPhotos(mediaRepository, favoriteRepository, albumRepository, widgetSettings) }
+
+    /** Open or closed; lives as long as the process, so the vault is closed after the app is killed. */
+    val vaultLock = VaultLock()
+
+    val vaultSettings: VaultSettings = SharedPreferencesVaultSettings(context)
+
+    val vaultRepository: VaultRepository = VaultRepositoryImpl(
+        dao = database.vaultDao(),
+        files = VaultFileStore(File(context.filesDir, "vault")),
+        source = mediaSource,
+        decisions = decisions,
+    )
+
+    val vaultMover = VaultMover(vaultRepository)
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
         scores = database.photoScoreDao(),

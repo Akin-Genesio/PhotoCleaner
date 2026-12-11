@@ -13,6 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import dev.photocleaner.ui.common.rememberShareSlot
 import dev.photocleaner.feature.albums.AlbumsViewModel
+import dev.photocleaner.feature.vault.VaultMoveViewModel
+import dev.photocleaner.feature.vault.vaultSlot
 import dev.photocleaner.feature.albums.rememberAddToAlbum
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +63,7 @@ fun ViewerScreen(
     onBack: () -> Unit,
     viewModel: ViewerViewModel,
     albumsViewModel: AlbumsViewModel,
+    vaultMoveViewModel: VaultMoveViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -85,7 +88,7 @@ fun ViewerScreen(
                     Text(stringResource(R.string.gallery_empty), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            else -> ViewerPager(state, favorites, albumsViewModel, onBack, viewModel::trash, viewModel::keep, viewModel::toggleFavorite)
+            else -> ViewerPager(state, favorites, albumsViewModel, vaultMoveViewModel, onBack, viewModel::trash, viewModel::keep, viewModel::toggleFavorite)
         }
     }
 }
@@ -95,6 +98,7 @@ private fun ColumnScope.ViewerPager(
     state: ViewerUiState,
     favorites: Set<Long>,
     albumsViewModel: AlbumsViewModel,
+    vaultMoveViewModel: VaultMoveViewModel,
     onBack: () -> Unit,
     onTrash: (MediaItem) -> Unit,
     onKeep: (MediaItem) -> Unit,
@@ -159,7 +163,7 @@ private fun ColumnScope.ViewerPager(
             ActionSlot(Icons.Default.Add, stringResource(R.string.album_action_add), openAlbumSheet),
             ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), { onKeep(current) }, color = KeepGreen),
         ),
-        more = listOf(shareSlot),
+        more = listOf(shareSlot, vaultSlot(vaultMoveViewModel, items = { listOf(current) })),
     )
 }
 

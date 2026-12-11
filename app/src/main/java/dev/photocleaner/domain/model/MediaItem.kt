@@ -20,6 +20,8 @@ data class MediaItem(
      * and the like carry no capture date). Only a real capture date says when a shot was taken.
      */
     val hasRealDateTaken: Boolean = false,
+    /** The file name, e.g. `IMG_0001.jpg`; null when the system did not say. */
+    val displayName: String? = null,
 ) {
     val pixels: Long get() = width.toLong() * height
     val isVideo: Boolean get() = type == MediaType.VIDEO

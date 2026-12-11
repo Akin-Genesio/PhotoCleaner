@@ -2,7 +2,9 @@ package dev.photocleaner
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +25,7 @@ import dev.photocleaner.feature.permission.isLimited
 import dev.photocleaner.navigation.AppNavHost
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     /** A photo the widget asked to see, until the app has opened it. */
     private var photoToOpen by mutableStateOf<Long?>(null)
@@ -31,6 +33,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The vault closes once the app has been out of sight for a while (see VaultLock).
+        val vaultLock = (application as PhotoCleanerApp).container.vaultLock
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) = vaultLock.onLeft()
+            override fun onStart(owner: LifecycleOwner) = vaultLock.onReturned()
+        })
         if (savedInstanceState == null) photoToOpen = photoIn(intent)
         setContent {
             PhotoCleanerTheme {

@@ -83,6 +83,39 @@ class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
         val wanted = ids.toSet()
         return items.mapNotNullTo(HashSet()) { it.id.takeIf { id -> id in wanted } }
     }
+
+    /** What [open] hands out, by id; an id without bytes cannot be opened. */
+    val bytes = HashMap<Long, ByteArray>()
+
+    /** What [insert] added, by new id. */
+    val inserted = LinkedHashMap<Long, ByteArray>()
+    val insertedNames = LinkedHashMap<Long, String>()
+    val insertedFolders = LinkedHashMap<Long, String>()
+
+    /** When set, [insert] refuses, as the system does when it cannot add a file. */
+    var insertFails = false
+    private var nextInserted = 9_000L
+
+    override suspend fun open(type: MediaType, id: Long): java.io.InputStream? =
+        (bytes[id] ?: inserted[id])?.inputStream()
+
+    override suspend fun insert(
+        type: MediaType,
+        name: String,
+        mimeType: String?,
+        dateTakenMillis: Long,
+        relativePath: String,
+        write: suspend (java.io.OutputStream) -> Unit,
+    ): Long? {
+        if (insertFails) return null
+        val out = java.io.ByteArrayOutputStream()
+        write(out)
+        val id = nextInserted++
+        inserted[id] = out.toByteArray()
+        insertedNames[id] = name
+        insertedFolders[id] = relativePath
+        return id
+    }
 }
 
 /** In-memory stand-in for the Room DAO, with hooks to fail or hold back writes. */
@@ -273,4 +306,32 @@ class InMemoryWidgetSettings(
     override suspend fun setSource(source: WidgetSource) { this.source = source }
     override suspend fun current() = current
     override suspend fun setCurrent(photo: PhotoOfTheDay) { current = photo }
+}
+
+class FakeVaultDao : dev.photocleaner.data.db.VaultDao {
+    val rows = LinkedHashMap<String, dev.photocleaner.data.db.VaultItemEntity>()
+    private val changes = MutableStateFlow(0)
+
+    override fun observeCommitted() = changes.map {
+        rows.values.filter { row -> row.committed }.sortedByDescending { row -> row.addedAt }
+    }
+
+    override suspend fun unfinished() = rows.values.filter { !it.committed }
+
+    override suspend fun byUuid(uuids: List<String>) = rows.values.filter { it.uuid in uuids }
+
+    override suspend fun insert(row: dev.photocleaner.data.db.VaultItemEntity) {
+        rows[row.uuid] = row
+        changes.value++
+    }
+
+    override suspend fun commit(uuid: String) {
+        rows[uuid]?.let { rows[uuid] = it.copy(committed = true) }
+        changes.value++
+    }
+
+    override suspend fun delete(uuid: String) {
+        rows.remove(uuid)
+        changes.value++
+    }
 }

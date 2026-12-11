@@ -22,6 +22,9 @@ import dev.photocleaner.feature.reviewed.ReviewedViewModel
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
+import dev.photocleaner.feature.vault.VaultMoveViewModel
+import dev.photocleaner.feature.vault.VaultViewModel
+import dev.photocleaner.platform.VaultAuth
 import dev.photocleaner.feature.widget.PhotoOfTheDayViewModel
 
 /*
@@ -79,6 +82,24 @@ internal val photoOfTheDayViewModelFactory: ViewModelProvider.Factory = viewMode
     initializer {
         val container = container()
         PhotoOfTheDayViewModel(container.widgetPhotos, container.widgetSettings, container.albumRepository)
+    }
+}
+
+internal val vaultMoveViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        val app = this[APPLICATION_KEY] as PhotoCleanerApp
+        VaultMoveViewModel(
+            container.vaultMover, container.vaultRepository, container.vaultLock, container.vaultSettings,
+            screenLockAvailable = { VaultAuth.available(app) },
+        )
+    }
+}
+
+internal val vaultViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        VaultViewModel(container.vaultRepository, container.vaultLock, container.applicationScope)
     }
 }
 

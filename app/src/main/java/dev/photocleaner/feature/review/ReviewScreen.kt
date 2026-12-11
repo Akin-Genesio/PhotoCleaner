@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import dev.photocleaner.feature.albums.text
 import dev.photocleaner.feature.albums.AlbumsViewModel
+import dev.photocleaner.feature.vault.VaultMoveViewModel
 import dev.photocleaner.feature.albums.rememberAddToAlbum
 import dev.photocleaner.platform.rememberShare
 import androidx.compose.material3.IconButton
@@ -96,6 +97,7 @@ fun ReviewScreen(
     viewModel: ReviewViewModel,
     galleryViewModel: GalleryViewModel,
     albumsViewModel: AlbumsViewModel,
+    vaultMoveViewModel: VaultMoveViewModel,
     onOpenViewer: (MediaItem) -> Unit,
     trashCount: Int,
     onOpenTrash: () -> Unit,
@@ -170,7 +172,7 @@ fun ReviewScreen(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
                 ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, albumsViewModel, onBack)
-                ReviewMode.Gallery -> GalleryContent(galleryViewModel, albumsViewModel, access, onOpenViewer)
+                ReviewMode.Gallery -> GalleryContent(galleryViewModel, albumsViewModel, vaultMoveViewModel, access, onOpenViewer)
             }
         }
     }
