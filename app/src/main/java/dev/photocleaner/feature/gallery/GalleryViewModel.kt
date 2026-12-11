@@ -164,7 +164,7 @@ class GalleryViewModel(
         if (loaded.value is Loaded.Failed) loaded.value = Loaded.Loading
         viewModelScope.launchCatching(onError = { loaded.value = Loaded.Failed }) {
             val items = repository.loadAll(filter)
-            val sections = withContext(computation) { sectionsByMonth(items, zone(), sortPreference.order.value) }
+            val sections = withContext(computation) { sectionsByMonth(items, zone()) }
             loaded.value = Loaded.Ready(items, sections)
         }
     }

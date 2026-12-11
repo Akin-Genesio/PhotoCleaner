@@ -90,7 +90,7 @@ internal val vaultMoveViewModelFactory: ViewModelProvider.Factory = viewModelFac
         val container = container()
         val app = this[APPLICATION_KEY] as PhotoCleanerApp
         VaultMoveViewModel(
-            container.vaultMover, container.vaultRepository, container.vaultLock, container.vaultSettings,
+            container.vaultMover, container.vaultLock, container.vaultSettings,
             screenLockAvailable = { VaultAuth.available(app) },
         )
     }

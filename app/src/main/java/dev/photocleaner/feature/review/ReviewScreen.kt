@@ -109,7 +109,7 @@ fun ReviewScreen(
     var mode by rememberSaveable { mutableStateOf(defaultReviewMode(filter)) }
     // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
     val sort by viewModel.sortOrder.collectAsStateWithLifecycle()
-    LaunchedEffect(access, mode, sort) { if (mode == ReviewMode.Selection) viewModel.load() }
+    LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     val gallery by galleryViewModel.state.collectAsStateWithLifecycle()

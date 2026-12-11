@@ -284,7 +284,7 @@ class FakeAlbumDao : AlbumDao {
     }
 }
 
-class FakeMediaAccessSettings(override var promptAnswered: Boolean = false) : MediaAccessSettings
+class FakeMediaAccessSettings(override var promptAnswered: Boolean = false, override var permissionAsked: Boolean = false) : MediaAccessSettings
 
 /** A photo taken at a real capture date, with the pixels and size that decide which shot of a burst is best. */
 fun burstPhoto(id: Long, takenMillis: Long, width: Int = 1200, height: Int = 900, sizeBytes: Long = id * 100) = MediaItem(

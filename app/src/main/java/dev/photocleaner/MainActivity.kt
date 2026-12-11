@@ -84,6 +84,7 @@ private fun AppRoot(photoToOpen: Long?, onPhotoOpened: () -> Unit) {
             access = access,
             onAccessChanged = { access = currentMediaAccess(context) },
             onContinuePartial = { limitedAccepted = true },
+            settings = (context.applicationContext as PhotoCleanerApp).container.mediaAccessSettings,
         )
     }
 }

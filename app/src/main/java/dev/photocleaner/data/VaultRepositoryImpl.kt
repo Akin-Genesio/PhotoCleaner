@@ -97,16 +97,7 @@ class VaultRepositoryImpl(
                 relativePath = restoredFolder(row),
             ) { out -> files.copyTo(row.uuid, out) } ?: continue
             // Only a copy that reads back the same lets the vault let go of its own.
-            val back = source.open(row.type, id)?.use { input ->
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
-                val buffer = ByteArray(64 * 1024)
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    digest.update(buffer, 0, n)
-                }
-                digest.digest().joinToString("") { "%02x".format(it) }
-            }
+            val back = source.open(row.type, id)?.use { files.sha256(it) }
             if (back == row.sha256) {
                 files.delete(row.uuid)
                 dao.delete(row.uuid)

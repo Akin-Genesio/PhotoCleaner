@@ -65,4 +65,13 @@ class VaultFileStoreTest {
         assertFalse(store.file("x").exists())
         assertNotNull(store.file("x"))
     }
+
+    @Test
+    fun `the hash of a stream is the one a copy of it reports`() = runBlocking {
+        val store = store()
+        val bytes = ByteArray(200_000) { (it % 199).toByte() }
+
+        assertEquals(sha(bytes), store.sha256(bytes.inputStream()))
+        assertEquals(store.sha256(bytes.inputStream()), store.copyIn(bytes.inputStream(), "x"))
+    }
 }

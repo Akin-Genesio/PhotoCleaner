@@ -14,7 +14,14 @@ class SharedPreferencesMediaAccessSettings(context: Context) : MediaAccessSettin
             prefs.edit().putBoolean(KEY_ANSWERED, value).apply()
         }
 
+    override var permissionAsked: Boolean
+        get() = prefs.getBoolean(KEY_ASKED, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_ASKED, value).apply()
+        }
+
     private companion object {
+        const val KEY_ASKED = "permission_asked"
         const val FILE = "access_prefs"
         const val KEY_ANSWERED = "prompt_answered"
     }

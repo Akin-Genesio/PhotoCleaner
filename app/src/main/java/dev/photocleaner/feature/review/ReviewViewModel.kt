@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -96,6 +97,8 @@ class ReviewViewModel(
     private val writes = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
     init {
+        // The queue follows the order the user picks: read it again whenever it changes (like the grid does).
+        viewModelScope.launch { sortPreference.order.drop(1).collect { load() } }
         this.writeScope.launch {
             for (write in writes) {
                 try {

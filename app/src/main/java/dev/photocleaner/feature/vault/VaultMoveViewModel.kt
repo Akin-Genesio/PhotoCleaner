@@ -3,7 +3,6 @@ package dev.photocleaner.feature.vault
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.photocleaner.domain.model.MediaItem
-import dev.photocleaner.domain.repository.VaultRepository
 import dev.photocleaner.domain.repository.VaultSettings
 import dev.photocleaner.domain.util.launchCatching
 import dev.photocleaner.domain.vault.VaultLock
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,7 +49,6 @@ data class VaultMoveUiState(
  */
 class VaultMoveViewModel(
     private val mover: VaultMover,
-    private val vault: VaultRepository,
     private val lock: VaultLock,
     private val settings: VaultSettings,
     private val screenLockAvailable: () -> Boolean,
@@ -63,7 +60,6 @@ class VaultMoveViewModel(
     val state: StateFlow<VaultMoveUiState> = _state.asStateFlow()
 
     private var pending: List<MediaItem> = emptyList()
-    private var countBefore = 0
     private var asked = 0
 
     init {
@@ -128,7 +124,6 @@ class VaultMoveViewModel(
         val items = pending
         pending = emptyList()
         viewModelScope.launchCatching(onError = { _state.update { it.copy(message = VaultMoveMessage.Failed) } }) {
-            countBefore = vault.items.first().size
             asked = items.size
             if (mover.moveIn(items) == 0) _state.update { it.copy(message = VaultMoveMessage.Failed) }
         }
@@ -136,8 +131,7 @@ class VaultMoveViewModel(
 
     /** The deletion of the originals ended, however it did: throw away the copies that lost theirs, then say what came of it. */
     private suspend fun finish() {
-        mover.recover()
-        val moved = vault.items.first().size - countBefore
+        val moved = mover.finish()
         _state.update { it.copy(message = if (moved > 0) VaultMoveMessage.Moved(moved, asked) else VaultMoveMessage.Failed) }
     }
 }

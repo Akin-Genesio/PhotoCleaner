@@ -33,7 +33,7 @@ class SortOrderTest {
         )
 
         val newest = sectionsByMonth(items, ZoneOffset.UTC)
-        val oldest = sectionsByMonth(items.inOrder(SortOrder.OldestFirst), ZoneOffset.UTC, SortOrder.OldestFirst)
+        val oldest = sectionsByMonth(items.inOrder(SortOrder.OldestFirst), ZoneOffset.UTC)
 
         assertEquals(2, newest.size)
         assertEquals(newest.map { it.month }.reversed(), oldest.map { it.month })

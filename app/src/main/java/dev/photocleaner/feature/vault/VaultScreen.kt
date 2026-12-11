@@ -65,7 +65,6 @@ import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.domain.model.VaultItem
 import dev.photocleaner.feature.review.rememberReviewPlayer
-import dev.photocleaner.platform.VaultAuth
 import dev.photocleaner.ui.common.ActionSlot
 import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.BackTitleRow
@@ -89,23 +88,8 @@ fun VaultScreen(onBack: () -> Unit, viewModel: VaultViewModel) {
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
-    val authTitle = stringResource(R.string.vault_auth_title)
-    val authSubtitle = stringResource(R.string.vault_auth_subtitle)
-    var asking by remember { mutableStateOf(false) }
-    val unlock = {
-        val activity = context.fragmentActivity()
-        if (activity != null && !asking) {
-            asking = true
-            VaultAuth.authenticate(
-                activity, authTitle, authSubtitle,
-                onSuccess = {
-                    asking = false
-                    viewModel.unlockedByUser()
-                },
-                onFailure = { asking = false },
-            )
-        }
-    }
+    val authenticate = rememberVaultAuth()
+    val unlock = { authenticate(viewModel::unlockedByUser) {} }
     LaunchedEffect(state.unlocked) { if (!state.unlocked) unlock() }
 
     val message = state.message

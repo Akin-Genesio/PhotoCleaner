@@ -50,7 +50,7 @@ class VaultMoveViewModelTest {
         vault = VaultRepositoryImpl(
             FakeVaultDao(), VaultFileStore(folder.newFolder("vault")), source, FakeDecisionDao(), clock = { 1L }, newUuid = { "u${++counter}" },
         )
-        vm = VaultMoveViewModel(VaultMover(vault), vault, lock, settings) { screenLock }
+        vm = VaultMoveViewModel(VaultMover(vault), lock, settings) { screenLock }
     }
 
     @After

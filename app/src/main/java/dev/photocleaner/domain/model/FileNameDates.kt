@@ -35,4 +35,12 @@ fun dateFromFileName(name: String?, zone: ZoneId, now: Long = System.currentTime
     return null
 }
 
+/**
+ * The date that stands for an item: its capture date when it has one, else the date in its file name, else the moment
+ * it was added to the phone ([addedSeconds], as the gallery stores it). The last one is the weakest: after a restore it
+ * is the day of the restore for every old file.
+ */
+fun itemDateMillis(takenMillis: Long, name: String?, addedSeconds: Long, zone: ZoneId, now: Long = System.currentTimeMillis()): Long =
+    if (takenMillis > 0) takenMillis else dateFromFileName(name, zone, now) ?: (addedSeconds * 1000)
+
 private const val DAY_MILLIS = 24 * 60 * 60 * 1000L

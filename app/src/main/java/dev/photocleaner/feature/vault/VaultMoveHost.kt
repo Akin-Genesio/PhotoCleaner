@@ -15,7 +15,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.R
-import dev.photocleaner.platform.VaultAuth
 import dev.photocleaner.platform.WriteRequestEffect
 
 /** The activity a composable runs in, as the fragment activity the phone's lock prompt needs. */
@@ -61,16 +60,9 @@ fun VaultMoveHost(viewModel: VaultMoveViewModel) {
         )
     }
 
-    val authTitle = stringResource(R.string.vault_auth_title)
-    val authSubtitle = stringResource(R.string.vault_auth_subtitle)
+    val authenticate = rememberVaultAuth()
     LaunchedEffect(state.needsAuth) {
-        if (!state.needsAuth) return@LaunchedEffect
-        val activity = context.fragmentActivity()
-        if (activity == null) {
-            viewModel.cancel()
-        } else {
-            VaultAuth.authenticate(activity, authTitle, authSubtitle, onSuccess = viewModel::authenticated, onFailure = viewModel::cancel)
-        }
+        if (state.needsAuth) authenticate(viewModel::authenticated, viewModel::cancel)
     }
 
     val message = state.message

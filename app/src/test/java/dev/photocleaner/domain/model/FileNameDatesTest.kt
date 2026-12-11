@@ -54,4 +54,21 @@ class FileNameDatesTest {
     fun `the first believable date wins when a name has several`() {
         assertEquals(noon(2024, 2, 2), date("IMG-20240202-WA0001 copy 20230101.jpg"))
     }
+
+    @Test
+    fun `an item takes its capture date before anything else`() {
+        val taken = noon(2021, 5, 5)
+        assertEquals(taken, itemDateMillis(taken, "IMG-20200822-WA0002.jpg", addedSeconds = 1_796_000_000, zone, now))
+    }
+
+    @Test
+    fun `without a capture date the date in the name comes before the date it was added`() {
+        assertEquals(noon(2020, 8, 22), itemDateMillis(0, "IMG-20200822-WA0002.jpg", addedSeconds = 1_796_000_000, zone, now))
+    }
+
+    @Test
+    fun `with neither, the moment it was added stands for it`() {
+        assertEquals(1_796_000_000_000L, itemDateMillis(0, "beach.jpg", addedSeconds = 1_796_000_000, zone, now))
+        assertEquals(1_796_000_000_000L, itemDateMillis(0, null, addedSeconds = 1_796_000_000, zone, now))
+    }
 }

@@ -45,9 +45,12 @@ class VaultFileStore(private val folder: File) {
         File(folder, "$uuid.tmp").delete()
     }
 
-    suspend fun sha256(file: File): String = withContext(Dispatchers.IO) {
+    suspend fun sha256(file: File): String = file.inputStream().use { sha256(it) }
+
+    /** The SHA-256 of everything [input] gives, in hexadecimal; reads it through and closes nothing. */
+    suspend fun sha256(input: InputStream): String = withContext(Dispatchers.IO) {
         val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { copy(it, null, digest) }
+        copy(input, null, digest)
         hex(digest.digest())
     }
 

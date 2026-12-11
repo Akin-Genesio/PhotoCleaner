@@ -7,7 +7,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MediaType
-import dev.photocleaner.domain.model.dateFromFileName
+import dev.photocleaner.domain.model.itemDateMillis
 import java.time.ZoneId
 import java.io.InputStream
 import java.io.OutputStream
@@ -100,13 +100,9 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             buildList(cursor.count) {
                 while (cursor.moveToNext()) {
                     val taken = cursor.getLong(takenCol)
-                    // DATE_ADDED is in seconds, DATE_TAKEN in milliseconds.
                     val name = cursor.getString(nameCol)
-                    // No capture date: the date in the file name if it has one, since "added" is when it reached this phone.
-                    val date = when {
-                        taken > 0 -> taken
-                        else -> dateFromFileName(name, zone, now) ?: (cursor.getLong(addedCol) * 1000)
-                    }
+                    // DATE_ADDED is in seconds, DATE_TAKEN in milliseconds.
+                    val date = itemDateMillis(taken, name, cursor.getLong(addedCol), zone, now)
                     add(
                         MediaItem(
                             id = cursor.getLong(idCol),
