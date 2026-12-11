@@ -13,7 +13,7 @@
     <string name="partial_button_all">Permitir todas</string>
     <string name="partial_button_continue">Continuar assim</string>
 
-    <!-- Numbers arrive already formatted in pt-BR (see PtBr), hence %s and not %d. -->
+    <!-- Numbers arrive already formatted for the phone language (see Fmt), hence %s and not %d. -->
     <string name="review_progress">%1$s de %2$s revisadas</string>
     <string name="review_photo_description">Item %1$s de %2$s</string>
     <string name="review_empty">Nenhuma foto aqui</string>
@@ -278,11 +278,13 @@
     <string name="vault_moved">%1$d de %2$d itens estão no cofre</string>
     <string name="vault_move_failed">Nada foi movido para o cofre</string>
     <string name="vault_no_screen_lock">Defina uma senha, padrão ou biometria de tela no celular para usar o cofre</string>
-    <string name="vault_restored">%1$d de %2$d itens voltaram para a galeria (pasta Cofre)</string>
+    <string name="vault_restored">%1$d de %2$d itens voltaram para a galeria</string>
     <string name="vault_error">Não foi possível concluir a operação no cofre</string>
     <string name="vault_delete_title">Excluir de vez?</string>
     <string name="vault_delete_body">Os itens escolhidos serão apagados do cofre para sempre. Não há como desfazer.</string>
     <string name="vault_delete_confirm">Excluir</string>
+    <string name="sort_newest_first">Mais recentes primeiro (toque para inverter)</string>
+    <string name="sort_oldest_first">Mais antigas primeiro (toque para inverter)</string>
     <string name="share_action">Compartilhar</string>
     <string name="share_chooser_title">Compartilhar com</string>
     <string name="share_no_app">Nenhum app pode receber isso</string>

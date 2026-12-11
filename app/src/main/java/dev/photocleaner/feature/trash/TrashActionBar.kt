@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.photocleaner.R
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.theme.TrashRed
 
 @Composable
@@ -29,7 +29,7 @@ internal fun ActionBar(
     onRestore: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val count = PtBr.number(selectedCount)
+    val count = Fmt.number(selectedCount)
     Row(
         modifier = Modifier
             .fillMaxWidth()

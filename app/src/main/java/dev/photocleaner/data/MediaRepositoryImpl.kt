@@ -4,7 +4,9 @@ import dev.photocleaner.data.db.DecisionDao
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.domain.model.AlbumRecord
 import dev.photocleaner.domain.model.AlbumSummary
+import dev.photocleaner.domain.model.SortOrder
 import dev.photocleaner.domain.model.albumsOf
+import dev.photocleaner.domain.model.inOrder
 import dev.photocleaner.domain.model.membersOf
 import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
@@ -54,6 +56,8 @@ class MediaRepositoryImpl(
     private val cachedHashes: suspend (List<MediaItem>) -> Map<Long, PerceptualHash> = { emptyMap() },
     private val favorites: FavoriteRepository = NoFavorites,
     private val albums: AlbumRepository = NoAlbumRepository,
+    /** The order of the queue and of the grid; the source always hands out newest first. */
+    private val sortOrder: () -> SortOrder = { SortOrder.NewestFirst },
 ) : MediaRepository {
 
     /** The ids in the album the filter names, or none for any other filter. */
@@ -85,7 +89,7 @@ class MediaRepositoryImpl(
             val inFilter = items.filter { filter.matches(it, zone, marked, members) }
             val decidedSet = decided.toHashSet()
             MediaQueue(
-                pending = inFilter.filter { it.id !in decidedSet },
+                pending = inFilter.filter { it.id !in decidedSet }.inOrder(sortOrder()),
                 total = inFilter.size,
                 kept = kept,
                 trashed = trashed,
@@ -132,7 +136,7 @@ class MediaRepositoryImpl(
         val items = source.loadMedia()
         val marked = currentFavorites()
         val members = membersOf(filter)
-        return withContext(computation) { items.filter { filter.matches(it, zone, marked, members) } }
+        return withContext(computation) { items.filter { filter.matches(it, zone, marked, members) }.inOrder(sortOrder()) }
     }
 
     override fun observeDecisions(): Flow<Map<Long, Decision>> =

@@ -21,7 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.photocleaner.R
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
 
@@ -32,8 +32,8 @@ internal fun ReviewProgress(reviewed: Int, total: Int, saveFailed: Boolean) {
         Text(
             text = stringResource(
                 R.string.review_progress,
-                PtBr.number(reviewed),
-                PtBr.number(total),
+                Fmt.number(reviewed),
+                Fmt.number(total),
             ),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -75,6 +75,6 @@ private fun Counter(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(text = PtBr.number(count), color = color, style = MaterialTheme.typography.titleMedium)
+        Text(text = Fmt.number(count), color = color, style = MaterialTheme.typography.titleMedium)
     }
 }

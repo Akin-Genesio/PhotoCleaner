@@ -211,6 +211,8 @@ class FakeDecisionDao : DecisionDao {
 
 /** In-memory settings that keep the promise of the interface: a value outside the range is brought inside it. */
 class FakeGallerySettings(columns: Int = DEFAULT_GRID_COLUMNS) : GallerySettings {
+    override var sortOrder: dev.photocleaner.domain.model.SortOrder = dev.photocleaner.domain.model.SortOrder.NewestFirst
+
     override var columns: Int = clampGridColumns(columns)
         set(value) {
             field = clampGridColumns(value)

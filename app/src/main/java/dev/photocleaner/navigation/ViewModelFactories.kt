@@ -45,7 +45,7 @@ internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFa
 internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository)
+        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference)
     }
 }
 
@@ -56,7 +56,7 @@ internal fun trashViewModelFactory(canPrune: Boolean): ViewModelProvider.Factory
 internal fun galleryViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        GalleryViewModel(container.mediaRepository, filter, container.gallerySettings, container.applicationScope, favoriteRepository = container.favoriteRepository, albumRepository = container.albumRepository)
+        GalleryViewModel(container.mediaRepository, filter, container.gallerySettings, container.applicationScope, favoriteRepository = container.favoriteRepository, albumRepository = container.albumRepository, sortPreference = container.sortPreference)
     }
 }
 

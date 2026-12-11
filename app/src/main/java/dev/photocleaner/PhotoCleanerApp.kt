@@ -22,6 +22,7 @@ import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.PhotoAnalysisRepository
+import dev.photocleaner.domain.repository.SortPreference
 import dev.photocleaner.domain.repository.TrashRepository
 import dev.photocleaner.data.db.AppDatabase
 import dev.photocleaner.data.db.MIGRATION_4_6
@@ -76,11 +77,15 @@ class AppContainer(context: Context) {
         favorites = favoriteRepository,
         albums = albumRepository,
         cachedHashes = { items -> photoAnalysisRepository.cachedHashesOf(items) },
+        sortOrder = { sortPreference.order.value },
     )
 
     val trashRepository: TrashRepository = TrashRepositoryImpl(source = mediaSource, decisions = decisions)
 
     val gallerySettings: GallerySettings = SharedPreferencesGallerySettings(context)
+
+    /** The order the user chose for the review and the grid, shared by all screens. */
+    val sortPreference = SortPreference(gallerySettings.sortOrder) { gallerySettings.sortOrder = it }
 
     val mediaAccessSettings: MediaAccessSettings = SharedPreferencesMediaAccessSettings(context)
 

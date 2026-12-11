@@ -69,7 +69,7 @@ import dev.photocleaner.platform.VaultAuth
 import dev.photocleaner.ui.common.ActionSlot
 import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.BackTitleRow
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.theme.TrashRed
 import java.io.File
 

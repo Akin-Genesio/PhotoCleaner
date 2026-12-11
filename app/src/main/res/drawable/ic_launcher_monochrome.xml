@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The themed icon (Android 13+): one color, the shape of the photo with a check and a cross. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,32h44a6,6 0 0 1 6,6v32a6,6 0 0 1 -6,6H32a6,6 0 0 1 -6,-6V38a6,6 0 0 1 6,-6z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,74l16,-18l11,12l9,-9l16,15v3a4,4 0 0 1 -4,4H32a4,4 0 0 1 -4,-4z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M70,30l5.5,5.5l10,-11"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M23,66l14,14M37,66l-14,14"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.5" />
+</vector>

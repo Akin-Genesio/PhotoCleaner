@@ -7,6 +7,8 @@ import android.net.Uri
 import android.provider.MediaStore
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MediaType
+import dev.photocleaner.domain.model.dateFromFileName
+import java.time.ZoneId
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +82,8 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
         }.toTypedArray()
 
+        val zone = ZoneId.systemDefault()
+        val now = System.currentTimeMillis()
         return resolver.query(collection(type), projection, null, null, null)?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
             val takenCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
@@ -97,7 +101,12 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                 while (cursor.moveToNext()) {
                     val taken = cursor.getLong(takenCol)
                     // DATE_ADDED is in seconds, DATE_TAKEN in milliseconds.
-                    val date = if (taken > 0) taken else cursor.getLong(addedCol) * 1000
+                    val name = cursor.getString(nameCol)
+                    // No capture date: the date in the file name if it has one, since "added" is when it reached this phone.
+                    val date = when {
+                        taken > 0 -> taken
+                        else -> dateFromFileName(name, zone, now) ?: (cursor.getLong(addedCol) * 1000)
+                    }
                     add(
                         MediaItem(
                             id = cursor.getLong(idCol),
@@ -106,7 +115,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                             mimeType = cursor.getString(mimeCol),
                             bucketName = cursor.getString(bucketCol),
                             relativePath = cursor.getString(pathCol),
-                            displayName = cursor.getString(nameCol),
+                            displayName = name,
                             type = type,
                             durationMillis = if (durationCol >= 0) cursor.getLong(durationCol) else 0,
                             width = cursor.getInt(widthCol),

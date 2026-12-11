@@ -52,7 +52,7 @@ import dev.photocleaner.platform.uri
 import dev.photocleaner.widget.PhotoOfTheDayWidget
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.label
 
 /** Chooses where the widget's photos come from, shows today's photo, and puts the widget on the home screen. */
@@ -134,7 +134,7 @@ fun PhotoOfTheDayScreen(onBack: () -> Unit, viewModel: PhotoOfTheDayViewModel) {
 
             Spacer(Modifier.height(12.dp))
             Text(
-                text = if (state.count == 0) stringResource(R.string.potd_count_zero) else stringResource(R.string.potd_count, PtBr.number(state.count)),
+                text = if (state.count == 0) stringResource(R.string.potd_count_zero) else stringResource(R.string.potd_count, Fmt.number(state.count)),
                 style = MaterialTheme.typography.titleMedium,
             )
             state.today?.let { photo ->

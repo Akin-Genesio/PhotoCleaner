@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.domain.model.TrashItem
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.SelectableThumbnail
 import dev.photocleaner.ui.common.ThumbnailAction
 
@@ -35,8 +35,8 @@ internal fun TrashGrid(
         itemsIndexed(items, key = { _, item -> item.mediaId }) { index, item ->
             val description = stringResource(
                 if (item.type == MediaType.VIDEO) R.string.trash_video_description else R.string.trash_photo_description,
-                PtBr.number(index + 1),
-                PtBr.number(items.size),
+                Fmt.number(index + 1),
+                Fmt.number(items.size),
             )
             SelectableThumbnail(
                 type = item.type,

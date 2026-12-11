@@ -369,4 +369,18 @@ class MediaRepositoryTest {
 
         assertEquals(emptyList<Long>(), repository.loadAll(MediaFilter.InAlbum("Nada")).map { it.id })
     }
+
+    @Test
+    fun `the queue and the grid follow the chosen order, and the source keeps handing out newest first`() = runBlocking {
+        var order = dev.photocleaner.domain.model.SortOrder.NewestFirst
+        val repository = MediaRepositoryImpl(FakeMediaSource(photos(3, 2, 1)), dao, sortOrder = { order })
+
+        assertEquals(listOf(3L, 2L, 1L), repository.loadQueue().pending.map { it.id })
+        assertEquals(listOf(3L, 2L, 1L), repository.loadAll(MediaFilter.All).map { it.id })
+
+        order = dev.photocleaner.domain.model.SortOrder.OldestFirst
+
+        assertEquals(listOf(1L, 2L, 3L), repository.loadQueue().pending.map { it.id })
+        assertEquals(listOf(1L, 2L, 3L), repository.loadAll(MediaFilter.All).map { it.id })
+    }
 }

@@ -58,7 +58,7 @@ import dev.photocleaner.ui.common.ActionSlot
 import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.SelectableThumbnail
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
@@ -82,7 +82,7 @@ internal fun GalleryContent(
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val shareLimit = stringResource(R.string.share_limit, PtBr.number(MAX_SHARE_ITEMS))
+    val shareLimit = stringResource(R.string.share_limit, Fmt.number(MAX_SHARE_ITEMS))
     val shareSlot = rememberShareSlot(items = viewModel::selectedItems) { complete ->
         if (!complete) scope.launch { snackbar.showSnackbar(shareLimit) }
         viewModel.clearSelection()
@@ -182,7 +182,7 @@ private fun GalleryGrid(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = pluralStringResource(R.plurals.gallery_count, total, PtBr.number(total)),
+                    text = pluralStringResource(R.plurals.gallery_count, total, Fmt.number(total)),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -192,18 +192,18 @@ private fun GalleryGrid(
         state.sections.forEachIndexed { sectionIndex, section ->
             item(key = "m-${section.month}", span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = PtBr.monthYear(section.month),
+                    text = Fmt.monthYear(section.month),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp),
                 )
             }
             itemsIndexed(section.items, key = { _, item -> item.id }) { index, item ->
-                val position = PtBr.number(offsets[sectionIndex] + index + 1)
+                val position = Fmt.number(offsets[sectionIndex] + index + 1)
                 val description = if (item.isVideo) {
-                    stringResource(R.string.gallery_video_description, position, PtBr.number(total), PtBr.duration(item.durationMillis))
+                    stringResource(R.string.gallery_video_description, position, Fmt.number(total), Fmt.duration(item.durationMillis))
                 } else {
-                    stringResource(R.string.gallery_item_description, position, PtBr.number(total))
+                    stringResource(R.string.gallery_item_description, position, Fmt.number(total))
                 }
                 SelectableThumbnail(
                     type = item.type,
@@ -232,7 +232,7 @@ private fun startOffsets(sections: List<MonthSection>): List<Int> {
 
 @Composable
 private fun messageText(message: GalleryMessage): String = when (message) {
-    is GalleryMessage.Trashed -> pluralStringResource(R.plurals.gallery_msg_trashed, message.count, PtBr.number(message.count))
-    is GalleryMessage.Kept -> pluralStringResource(R.plurals.gallery_msg_kept, message.count, PtBr.number(message.count))
+    is GalleryMessage.Trashed -> pluralStringResource(R.plurals.gallery_msg_trashed, message.count, Fmt.number(message.count))
+    is GalleryMessage.Kept -> pluralStringResource(R.plurals.gallery_msg_kept, message.count, Fmt.number(message.count))
     GalleryMessage.Error -> stringResource(R.string.gallery_msg_error)
 }

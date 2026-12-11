@@ -24,7 +24,7 @@ fun Category.label(): String = stringResource(
 fun MediaFilter.title(): String = when (this) {
     MediaFilter.All -> stringResource(R.string.home_all)
     is MediaFilter.InCategory -> category.label()
-    is MediaFilter.Month -> PtBr.monthYear(month)
+    is MediaFilter.Month -> Fmt.monthYear(month)
     MediaFilter.Favorites -> stringResource(R.string.home_favorites)
     is MediaFilter.InAlbum -> name
 }
@@ -33,9 +33,9 @@ fun MediaFilter.title(): String = when (this) {
 @Composable
 fun statLine(total: Int, pending: Int): String =
     if (pending == 0) {
-        stringResource(R.string.stat_done, PtBr.number(total))
+        stringResource(R.string.stat_done, Fmt.number(total))
     } else {
-        stringResource(R.string.stat_pending, PtBr.number(total), PtBr.number(pending))
+        stringResource(R.string.stat_pending, Fmt.number(total), Fmt.number(pending))
     }
 
 @Composable

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -21,9 +23,35 @@ android {
         versionName = "0.1.0"
     }
 
+    // The release key lives outside the repository: ~/.photocleaner/keystore.properties (storeFile, storePassword,
+    // keyAlias, keyPassword), or a keystore.properties next to the root build file. Without either, a release build is
+    // signed with the debug key so it can still be installed over a debug build for testing.
+    val keystoreProperties = listOf(
+        File(System.getProperty("user.home"), ".photocleaner/keystore.properties"),
+        rootProject.file("keystore.properties"),
+    ).firstOrNull { it.isFile }?.let { file -> Properties().apply { file.inputStream().use { load(it) } } }
+
+    signingConfigs {
+        if (keystoreProperties != null) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // -PsignWithDebug builds a release that installs over a debug build (to test it without losing the app's data).
+            signingConfig = if (project.hasProperty("signWithDebug")) {
+                signingConfigs.getByName("debug")
+            } else {
+                signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

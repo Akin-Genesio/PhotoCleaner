@@ -34,7 +34,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaItem
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 
 /**
  * What a video card shows. Always a still frame (so the card is never empty while the video loads and
@@ -130,7 +130,7 @@ fun BoxScope.VideoCardContent(
 
 @Composable
 private fun DurationBadge(millis: Long, modifier: Modifier = Modifier) {
-    val text = PtBr.duration(millis)
+    val text = Fmt.duration(millis)
     val description = stringResource(R.string.video_duration_description, text)
     Text(
         text = text,

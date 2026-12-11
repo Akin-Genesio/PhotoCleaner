@@ -28,7 +28,7 @@ import dev.photocleaner.domain.model.groupedByYear
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.stats.StatsUiState
@@ -82,7 +82,7 @@ fun MonthsScreen(
 @Composable
 private fun MonthRow(stat: MonthStat, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(PtBr.monthName(stat.month)) },
+        headlineContent = { Text(Fmt.monthName(stat.month)) },
         supportingContent = { Text(statLine(stat.total, stat.pending)) },
         trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
         modifier = Modifier.clickable(onClick = onClick),

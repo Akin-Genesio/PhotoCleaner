@@ -15,6 +15,7 @@ import dev.photocleaner.domain.repository.DEFAULT_GRID_COLUMNS
 import dev.photocleaner.domain.repository.AlbumRepository
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.GallerySettings
+import dev.photocleaner.domain.repository.SortPreference
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.repository.NoAlbumRepository
 import dev.photocleaner.domain.repository.NoFavorites
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,6 +85,7 @@ class GalleryViewModel(
     private val computation: CoroutineDispatcher = Dispatchers.Default,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
     private val albumRepository: AlbumRepository = NoAlbumRepository,
+    private val sortPreference: SortPreference = SortPreference(),
 ) : ViewModel() {
 
     /** The album this grid shows, when the choice is an album; its extra actions (take out, cover, rename) apply to it. */
@@ -151,12 +154,17 @@ class GalleryViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GalleryUiState())
 
+    init {
+        // The grid follows the order the user picks: read it again whenever it changes.
+        viewModelScope.launch { sortPreference.order.drop(1).collect { load() } }
+    }
+
     fun load() {
         // Keep showing the grid while it reloads, except after an error, where a spinner is clearer.
         if (loaded.value is Loaded.Failed) loaded.value = Loaded.Loading
         viewModelScope.launchCatching(onError = { loaded.value = Loaded.Failed }) {
             val items = repository.loadAll(filter)
-            val sections = withContext(computation) { sectionsByMonth(items, zone()) }
+            val sections = withContext(computation) { sectionsByMonth(items, zone(), sortPreference.order.value) }
             loaded.value = Loaded.Ready(items, sections)
         }
     }

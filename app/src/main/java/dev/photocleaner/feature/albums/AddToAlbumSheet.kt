@@ -39,7 +39,7 @@ import dev.photocleaner.R
 import dev.photocleaner.domain.model.AlbumNameProblem
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.ui.common.AlbumCover
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 
 /** The words for a name the rules turn down. */
 @Composable
@@ -99,7 +99,7 @@ fun AddToAlbumSheet(
                         Column(Modifier.weight(1f)) {
                             Text(album.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                             Text(
-                                pluralStringResource(R.plurals.gallery_count, album.total, PtBr.number(album.total)),
+                                pluralStringResource(R.plurals.gallery_count, album.total, Fmt.number(album.total)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

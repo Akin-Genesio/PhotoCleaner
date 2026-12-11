@@ -74,3 +74,11 @@ fun currentMediaAccess(context: Context): MediaAccess {
         legacyStorage = granted(Manifest.permission.READ_EXTERNAL_STORAGE),
     )
 }
+
+/**
+ * Whether the permission screen should open straight on "Open settings": access is denied, the system dialog was shown
+ * before ([askedBefore]) and Android will not show it again ([canAskAgain] false). Without this, the first tap would
+ * do nothing visible and only then turn into the settings button.
+ */
+fun startsBlocked(access: MediaAccess, askedBefore: Boolean, canAskAgain: Boolean): Boolean =
+    access == MediaAccess.DENIED && askedBefore && !canAskAgain

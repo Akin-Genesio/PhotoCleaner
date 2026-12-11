@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English translation. The Portuguese file (values/strings.xml) is the source: write new text there first, and keep
+     this file complete (StringsParityTest fails when a string, a plural or a placeholder is missing). -->
+<resources>
+    <string name="app_name">PhotoCleaner</string>
+
+    <string name="permission_title">Access to your photos</string>
+    <string name="permission_body">PhotoCleaner needs to read your gallery to show one photo or video at a time. Nothing leaves your phone.</string>
+    <string name="permission_blocked_body">Access to photos was denied. Open the app settings and allow access to photos and videos.</string>
+    <string name="permission_button_allow">Allow access</string>
+    <string name="permission_button_settings">Open settings</string>
+
+    <string name="partial_title">Partial access</string>
+    <string name="partial_body">You allowed only some photos, so only those will show up. To review the whole gallery, allow access to all photos.</string>
+    <string name="partial_button_all">Allow all</string>
+    <string name="partial_button_continue">Continue like this</string>
+
+    <string name="review_progress">%1$s of %2$s reviewed</string>
+    <string name="review_photo_description">Item %1$s of %2$s</string>
+    <string name="review_empty">No photos here</string>
+    <string name="review_error">Could not load the gallery.</string>
+    <string name="review_done_title">All reviewed!</string>
+    <string name="review_done_summary">%1$s kept, %2$s marked for deletion</string>
+
+    <string name="action_keep">Keep</string>
+    <string name="action_trash">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="review_undo_last">Undo last decision</string>
+    <string name="review_save_failed">Could not save. Your review may not be remembered.</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_retry">Try again</string>
+
+    <string name="home_title">What do you want to review?</string>
+    <string name="home_all">Everything</string>
+    <string name="home_months">Months</string>
+    <string name="home_categories">Categories</string>
+    <string name="stats_error">Could not read your photos and videos.</string>
+    <string name="stat_pending">%1$s items · %2$s to review</string>
+    <string name="stat_done">%1$s items · all reviewed</string>
+    <plurals name="months_count">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+
+    <plurals name="trash_button_description">
+        <item quantity="one">Trash, %d item</item>
+        <item quantity="other">Trash, %d items</item>
+    </plurals>
+    <string name="trash_title">Trash</string>
+    <plurals name="trash_summary">
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s items · %2$s</item>
+    </plurals>
+    <string name="trash_freed">%s freed so far</string>
+    <string name="trash_empty">The trash is empty</string>
+    <string name="trash_empty_hint">Items you mark with ✕ show up here.</string>
+    <plurals name="trash_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="trash_select_all">Select all</string>
+    <string name="trash_clear_selection">Clear</string>
+    <string name="trash_restore_all">Restore all</string>
+    <string name="trash_restore_selected">Restore %s</string>
+    <string name="trash_delete_all">Delete all</string>
+    <string name="trash_delete_selected">Delete %s</string>
+    <string name="trash_batch">Batch %1$d of %2$d</string>
+    <string name="trash_photo_description">Item %1$s of %2$s in the trash</string>
+    <string name="trash_video_description">Item %1$s of %2$s in the trash, video</string>
+    <plurals name="trash_msg_deleted">
+        <item quantity="one">%1$s item deleted · %2$s freed</item>
+        <item quantity="other">%1$s items deleted · %2$s freed</item>
+    </plurals>
+    <string name="trash_msg_partly">%1$s deleted. %2$s could not be deleted and are still in the trash.</string>
+    <plurals name="trash_msg_restored">
+        <item quantity="one">%1$s item restored. It goes back to the review.</item>
+        <item quantity="other">%1$s items restored. They go back to the review.</item>
+    </plurals>
+    <string name="trash_msg_not_deleted">Nothing was deleted.</string>
+    <string name="trash_msg_error">Could not finish. Try again.</string>
+
+    <string name="category_camera">Camera</string>
+    <string name="category_whatsapp">WhatsApp</string>
+    <string name="category_instagram">Instagram</string>
+    <string name="category_screenshots">Screenshots</string>
+    <string name="category_downloads">Downloads</string>
+    <string name="category_videos">Videos</string>
+
+    <string name="videos_title">Access to videos</string>
+    <string name="videos_body">To review videos, also allow access to videos. You can carry on with photos only.</string>
+    <string name="videos_button_allow">Allow videos</string>
+    <string name="videos_button_continue">Continue with photos only</string>
+
+    <string name="video_card_description">Item %1$s of %2$s, video of %3$s</string>
+    <string name="video_duration_description">Duration %s</string>
+    <string name="video_sound_on">Turn sound on</string>
+    <string name="video_sound_off">Turn sound off</string>
+    <string name="video_paused">Video paused. Tap to continue.</string>
+    <string name="video_error">Could not play this video.</string>
+
+    <string name="mode_selection">Review</string>
+    <string name="mode_gallery">Gallery</string>
+
+    <plurals name="gallery_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="gallery_selected">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
+    <string name="gallery_select_all">Select all</string>
+    <string name="gallery_action_trash">Delete</string>
+    <string name="gallery_action_keep">Keep</string>
+    <plurals name="gallery_msg_trashed">
+        <item quantity="one">%1$s item sent to the trash</item>
+        <item quantity="other">%1$s items sent to the trash</item>
+    </plurals>
+    <plurals name="gallery_msg_kept">
+        <item quantity="one">%1$s item kept</item>
+        <item quantity="other">%1$s items kept</item>
+    </plurals>
+    <string name="gallery_msg_error">Could not save. Try again.</string>
+    <string name="gallery_empty">Nothing here</string>
+    <string name="gallery_error">Could not read the gallery.</string>
+    <string name="gallery_item_description">Item %1$s of %2$s</string>
+    <string name="gallery_video_description">Item %1$s of %2$s, video of %3$s</string>
+    <string name="gallery_reviewed">Already reviewed and kept</string>
+    <string name="viewer_title">%1$s of %2$s</string>
+
+    <string name="home_similar_camera">Similar photos: camera</string>
+    <string name="home_similar_general">Similar photos: general</string>
+    <plurals name="similar_general_to_analyze">
+        <item quantity="one">Analyze %1$s photo</item>
+        <item quantity="other">Analyze %1$s photos</item>
+    </plurals>
+    <string name="similar_general_progress">%1$s of %2$s photos analyzed</string>
+    <plurals name="similar_count">
+        <item quantity="one">%1$s group · %2$s photos</item>
+        <item quantity="other">%1$s groups · %2$s photos</item>
+    </plurals>
+    <string name="similar_title_camera">Similar photos: camera</string>
+    <string name="similar_title_general">Similar photos: general</string>
+    <string name="similar_warning_title">Working out similarities</string>
+    <string name="similar_warning_body">Photos may take a while to load, because we are working out how similar they are from the image itself. The first time it can take several minutes; afterwards the result is saved.\n\nThe calculation is an estimate and may contain mistakes: check the groups before deleting.</string>
+    <string name="similar_warning_continue">Continue</string>
+    <string name="similar_warning_back">Back</string>
+    <string name="similar_hashing">Analyzing %1$s of %2$s photos</string>
+    <string name="similar_hashing_hint">Keep the app open. If you leave, what was already worked out is saved.</string>
+    <string name="similar_general_note">Similarity worked out from the image: it may contain mistakes. Check before deleting.</string>
+    <string name="similar_group_header">%1$s photos · %2$s</string>
+    <string name="similar_best">Best</string>
+    <string name="similar_select">Select all but the best</string>
+    <string name="similar_select_all">Select all but the best of each</string>
+    <string name="similar_clear_all">Clear selection</string>
+    <string name="similar_tick">Mark for deletion</string>
+    <string name="similar_analyzing">Analyzing %1$s of %2$s</string>
+    <string name="similar_analysis_failed">Could not analyze sharpness. Choose by hand.</string>
+    <plurals name="similar_exclude_group">
+        <item quantity="one">Delete %1$s</item>
+        <item quantity="other">Delete %1$s</item>
+    </plurals>
+    <plurals name="similar_exclude_all">
+        <item quantity="one">Delete %1$s photo</item>
+        <item quantity="other">Delete %1$s photos</item>
+    </plurals>
+    <plurals name="similar_msg_trashed">
+        <item quantity="one">%1$s photo sent to the trash</item>
+        <item quantity="other">%1$s photos sent to the trash</item>
+    </plurals>
+    <string name="similar_empty">No similar photos</string>
+    <string name="similar_error">Could not read the similar photos.</string>
+    <string name="similar_photo_description">Photo %1$s of %2$s in the group</string>
+
+    <string name="home_reviewed">Reviewed items</string>
+    <string name="reviewed_title">Reviewed items</string>
+    <plurals name="reviewed_summary">
+        <item quantity="one">%1$s item kept · %2$s</item>
+        <item quantity="other">%1$s items kept · %2$s</item>
+    </plurals>
+    <string name="reviewed_empty">No reviewed items</string>
+    <string name="reviewed_empty_hint">Items you mark with ✓ show up here.</string>
+    <string name="reviewed_error">Could not read the reviewed items.</string>
+    <string name="reviewed_item_description">Reviewed item %1$s of %2$s</string>
+    <string name="reviewed_video_description">Reviewed item %1$s of %2$s, video</string>
+    <plurals name="reviewed_msg_restored">
+        <item quantity="one">%1$s item went back to the review</item>
+        <item quantity="other">%1$s items went back to the review</item>
+    </plurals>
+    <plurals name="reviewed_msg_trashed">
+        <item quantity="one">%1$s item sent to the trash</item>
+        <item quantity="other">%1$s items sent to the trash</item>
+    </plurals>
+
+    <string name="home_favorites">Favorites</string>
+    <string name="favorite_add">Favorite</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="favorite_cell_description">Favorite</string>
+    <string name="gallery_action_favorite">Favorite</string>
+    <string name="gallery_action_unfavorite">Unfavorite</string>
+    <string name="home_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="access_title">Android confirmations</string>
+    <string name="access_body">With media management access, the app can favorite and organize your photos without asking Android to confirm each time. Deleting for good still asks for your confirmation.</string>
+    <string name="access_on">On: the app does not ask for confirmation when favoriting.</string>
+    <string name="access_off">Off: Android asks for confirmation on every action.</string>
+    <string name="access_allow">Allow</string>
+    <string name="access_open_settings">Open Android settings</string>
+    <string name="access_not_now">Not now</string>
+    <string name="access_prompt_title">Allow managing media?</string>
+    <string name="delete_forever_title">Delete for good?</string>
+    <plurals name="delete_forever_body">
+        <item quantity="one">%1$s item will be deleted for good. Android will not ask again.</item>
+        <item quantity="other">%1$s items will be deleted for good. Android will not ask again.</item>
+    </plurals>
+    <string name="delete_forever_confirm">Delete</string>
+    <string name="delete_forever_cancel">Cancel</string>
+
+    <string name="home_albums">Albums</string>
+    <string name="album_cover_description">Cover of the album %1$s</string>
+    <string name="album_action_add">Album</string>
+    <string name="album_action_remove">Remove from album</string>
+    <string name="album_action_cover">Album cover</string>
+    <string name="action_more">More actions</string>
+    <string name="widget_label">Photo of the day</string>
+    <string name="widget_description">One photo of yours a day, with buttons to change it or delete it</string>
+    <string name="widget_photo_description">Photo of the day</string>
+    <string name="widget_other_photo">Another photo</string>
+    <string name="widget_trash_photo">Send to the trash</string>
+    <string name="widget_empty">Open PhotoCleaner to choose the photos of the day</string>
+    <string name="home_photo_of_the_day">Photo of the day</string>
+    <string name="home_photo_of_the_day_subtitle">A widget with one photo of yours a day</string>
+    <string name="potd_title">Photo of the day</string>
+    <string name="potd_intro">Choose where the widget\'s photos come from. Videos and photos in the trash never show up.</string>
+    <string name="potd_all">All photos</string>
+    <string name="potd_all_hint">Takes every photo on the phone and ignores the other options</string>
+    <string name="potd_favorites">Favorites</string>
+    <string name="potd_only_kept">Only the ones I kept (✓)</string>
+    <string name="potd_categories">Categories</string>
+    <string name="potd_albums">Albums</string>
+    <string name="potd_count">%1$s photos in the set</string>
+    <string name="potd_count_zero">No photos in this set</string>
+    <string name="potd_today">Today\'s photo</string>
+    <string name="potd_add_widget">Add to home screen</string>
+    <string name="potd_add_hint">If nothing happens, press and hold the home screen, tap Widgets and choose PhotoCleaner. On Xiaomi phones you can also turn on “Home screen shortcuts” in the app\'s permissions.</string>
+    <string name="potd_xiaomi_help">On Xiaomi phones the widget\'s buttons only work if the app may start in the background: turn PhotoCleaner on in “Autostart”. For the button above, also turn on “Home screen shortcuts” in the permissions.</string>
+    <string name="potd_open_autostart">Autostart</string>
+    <string name="potd_added">Widget added to the home screen</string>
+    <string name="potd_pin_help_title">The launcher did not add the widget</string>
+    <string name="potd_pin_help_body">Your launcher turned the request down, which happens on Xiaomi phones without the \"Home screen shortcuts\" permission. Turn it on in the app\'s permissions and try again, or press and hold the home screen, tap Widgets and choose PhotoCleaner.</string>
+    <string name="potd_pin_help_open">Open permissions</string>
+    <string name="potd_pin_help_close">Close</string>
+    <string name="potd_add_unsupported">Your launcher does not let you add it from here. Press and hold the home screen and choose Widgets &gt; PhotoCleaner.</string>
+    <string name="home_vault">Vault</string>
+    <string name="home_vault_subtitle">Photos and videos protected by your phone\'s lock</string>
+    <string name="vault_title">Vault</string>
+    <string name="vault_locked">The vault is locked</string>
+    <string name="vault_unlock">Open with your phone\'s lock</string>
+    <string name="vault_empty">The vault is empty. Select photos or videos and use “Move to the vault” in the ⋮ menu.</string>
+    <string name="vault_action_move">Move to the vault</string>
+    <string name="vault_action_restore">Restore to the gallery</string>
+    <string name="vault_action_delete">Delete for good</string>
+    <string name="vault_item_photo">Photo in the vault</string>
+    <string name="vault_item_video">Video in the vault</string>
+    <string name="vault_auth_title">PhotoCleaner vault</string>
+    <string name="vault_auth_subtitle">Confirm with your phone\'s PIN, pattern, password or biometrics</string>
+    <string name="vault_cancel">Cancel</string>
+    <string name="vault_notice_title">Before using the vault</string>
+    <string name="vault_notice_body">PhotoCleaner copies the item to a private area of the app and then deletes the original from the phone. Only the app can see the vault, and it opens with your phone\'s lock.\n\nNote: uninstalling the app or clearing its data erases the vault for good. If Google Photos backs up your photos, the cloud copy stays there. The lock is the app\'s own: it does not protect against someone with full access to the device.</string>
+    <plurals name="vault_confirm_title">
+        <item quantity="one">Move %d item to the vault?</item>
+        <item quantity="other">Move %d items to the vault?</item>
+    </plurals>
+    <string name="vault_confirm_more">and %d more</string>
+    <string name="vault_confirm_body">The originals will be deleted from the phone (and from the app they came from, such as WhatsApp). Check the names before continuing.</string>
+    <string name="vault_confirm_ok">Move</string>
+    <string name="vault_notice_ok">Got it</string>
+    <string name="vault_moved">%1$d of %2$d items are in the vault</string>
+    <string name="vault_move_failed">Nothing was moved to the vault</string>
+    <string name="vault_no_screen_lock">Set a screen lock (PIN, pattern, password or biometrics) on your phone to use the vault</string>
+    <string name="vault_restored">%1$d of %2$d items went back to the gallery</string>
+    <string name="vault_error">Could not finish the operation in the vault</string>
+    <string name="vault_delete_title">Delete for good?</string>
+    <string name="vault_delete_body">The chosen items will be deleted from the vault for good. This cannot be undone.</string>
+    <string name="vault_delete_confirm">Delete</string>
+    <string name="sort_newest_first">Newest first (tap to reverse)</string>
+    <string name="sort_oldest_first">Oldest first (tap to reverse)</string>
+    <string name="share_action">Share</string>
+    <string name="share_chooser_title">Share with</string>
+    <string name="share_no_app">No app can receive this</string>
+    <string name="share_limit">Share up to %1$s at a time: the first ones were sent</string>
+    <string name="album_review_add">Add to album</string>
+    <string name="album_sheet_title">Add to album</string>
+    <string name="album_new">New album</string>
+    <string name="album_name_hint">Album name</string>
+    <string name="album_create">Create and add</string>
+    <string name="album_cover_pick">Album cover</string>
+    <string name="album_existing">Existing albums</string>
+    <string name="album_problem_empty">Choose a name.</string>
+    <string name="album_problem_too_long">Use up to 60 characters.</string>
+    <string name="album_problem_taken">An album with that name already exists.</string>
+    <string name="album_menu_rename">Rename album</string>
+    <string name="album_menu_description">More album options</string>
+    <string name="album_rename_title">Rename album</string>
+    <string name="album_rename_confirm">Rename</string>
+    <string name="album_cancel">Cancel</string>
+    <string name="album_menu_delete">Delete album</string>
+    <string name="album_delete_title">Delete the album?</string>
+    <string name="album_delete_body">Only the album\'s list is deleted. The photos and videos stay in the gallery, in the folders where they are.</string>
+    <string name="album_delete_confirm">Delete album</string>
+</resources>

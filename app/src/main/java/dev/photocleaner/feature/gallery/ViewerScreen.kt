@@ -50,7 +50,7 @@ import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
 
@@ -113,7 +113,7 @@ private fun ColumnScope.ViewerPager(
     val openAlbumSheet = rememberAddToAlbum(albumsViewModel, items = { listOf(current) })
 
     BackTitleRow(
-        title = stringResource(R.string.viewer_title, PtBr.number(pager.currentPage + 1), PtBr.number(items.size)),
+        title = stringResource(R.string.viewer_title, Fmt.number(pager.currentPage + 1), Fmt.number(items.size)),
         onBack = onBack,
     ) {
         if (decision == Decision.KEEP) {
@@ -181,9 +181,9 @@ private fun ViewerPage(
         ImageRequest.Builder(context).data(item.uri).size(screen.width, screen.height).build()
     }
     val description = if (item.isVideo) {
-        stringResource(R.string.gallery_video_description, PtBr.number(position), PtBr.number(total), PtBr.duration(item.durationMillis))
+        stringResource(R.string.gallery_video_description, Fmt.number(position), Fmt.number(total), Fmt.duration(item.durationMillis))
     } else {
-        stringResource(R.string.gallery_item_description, PtBr.number(position), PtBr.number(total))
+        stringResource(R.string.gallery_item_description, Fmt.number(position), Fmt.number(total))
     }
     Box(Modifier.fillMaxSize()) {
         if (item.isVideo) {

@@ -58,7 +58,7 @@ import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.SelectableThumbnail
 import dev.photocleaner.ui.common.ThumbnailAction
 import dev.photocleaner.ui.theme.TrashRed
@@ -132,7 +132,7 @@ fun SimilarScreen(
                             listOf(
                                 ActionSlot(
                                     Icons.Default.Close,
-                                    pluralStringResource(R.plurals.similar_exclude_all, count, PtBr.number(count)),
+                                    pluralStringResource(R.plurals.similar_exclude_all, count, Fmt.number(count)),
                                     viewModel::excludeSelected,
                                     color = TrashRed,
                                 ),
@@ -175,7 +175,7 @@ private fun HashingProgress(phase: SimilarPhase.Hashing) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.similar_hashing, PtBr.number(phase.done), PtBr.number(phase.total)),
+            text = stringResource(R.string.similar_hashing, Fmt.number(phase.done), Fmt.number(phase.total)),
             style = MaterialTheme.typography.titleMedium,
         )
         LinearProgressIndicator(
@@ -216,7 +216,7 @@ private fun GeneralNote() {
 @Composable
 private fun AnalysisLine(state: SimilarUiState) {
     val line = when {
-        state.analyzing -> stringResource(R.string.similar_analyzing, PtBr.number(state.analyzed), PtBr.number(state.totalGroups))
+        state.analyzing -> stringResource(R.string.similar_analyzing, Fmt.number(state.analyzed), Fmt.number(state.totalGroups))
         state.analysisFailed -> stringResource(R.string.similar_analysis_failed)
         else -> return
     }
@@ -249,7 +249,7 @@ private fun GroupList(
             for (month in year.months) {
                 item(key = "m-${month.month}") {
                     Text(
-                        text = PtBr.monthName(month.month),
+                        text = Fmt.monthName(month.month),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
@@ -258,7 +258,7 @@ private fun GroupList(
                 for (day in month.days) {
                     item(key = "d-${day.date}") {
                         Text(
-                            text = PtBr.day(day.date),
+                            text = Fmt.day(day.date),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),

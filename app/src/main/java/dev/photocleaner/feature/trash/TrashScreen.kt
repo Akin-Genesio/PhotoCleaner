@@ -67,7 +67,7 @@ import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.platform.WriteRequestEffect
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.title
 
 /**
@@ -114,7 +114,7 @@ fun TrashScreen(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.delete_forever_title)) },
-            text = { Text(pluralStringResource(R.plurals.delete_forever_body, count, PtBr.number(count))) },
+            text = { Text(pluralStringResource(R.plurals.delete_forever_body, count, Fmt.number(count))) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmingDelete = false
@@ -188,13 +188,13 @@ private fun TrashSummary(state: TrashUiState) {
         if (state.items.isNotEmpty()) {
             val count = state.items.size
             Text(
-                text = pluralStringResource(R.plurals.trash_summary, count, PtBr.number(count), PtBr.size(state.totalBytes)),
+                text = pluralStringResource(R.plurals.trash_summary, count, Fmt.number(count), Fmt.size(state.totalBytes)),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
         if (state.freedBytes > 0) {
             Text(
-                text = stringResource(R.string.trash_freed, PtBr.size(state.freedBytes)),
+                text = stringResource(R.string.trash_freed, Fmt.size(state.freedBytes)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -236,18 +236,18 @@ private fun messageText(message: TrashMessage): String = when (message) {
     is TrashMessage.Deleted -> pluralStringResource(
         R.plurals.trash_msg_deleted,
         message.count,
-        PtBr.number(message.count),
-        PtBr.size(message.bytes),
+        Fmt.number(message.count),
+        Fmt.size(message.bytes),
     )
     is TrashMessage.PartlyDeleted -> stringResource(
         R.string.trash_msg_partly,
-        PtBr.number(message.deleted),
-        PtBr.number(message.remaining),
+        Fmt.number(message.deleted),
+        Fmt.number(message.remaining),
     )
     is TrashMessage.Restored -> pluralStringResource(
         R.plurals.trash_msg_restored,
         message.count,
-        PtBr.number(message.count),
+        Fmt.number(message.count),
     )
     TrashMessage.NotDeleted -> stringResource(R.string.trash_msg_not_deleted)
     TrashMessage.Error -> stringResource(R.string.trash_msg_error)

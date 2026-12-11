@@ -1,5 +1,7 @@
 package dev.photocleaner.domain.repository
 
+import dev.photocleaner.domain.model.SortOrder
+
 /** Fewest and most columns the gallery grid can have; fewer columns mean bigger thumbnails. */
 const val MIN_GRID_COLUMNS = 2
 const val MAX_GRID_COLUMNS = 7
@@ -17,4 +19,7 @@ interface GallerySettings {
      * a value outside the range is brought inside it: read the property back to know what stuck.
      */
     var columns: Int
+
+    /** The order of the review and the grid; an unreadable saved value is newest first. */
+    var sortOrder: SortOrder
 }

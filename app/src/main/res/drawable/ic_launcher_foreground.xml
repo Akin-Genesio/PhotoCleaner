@@ -1,18 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder icon: white photo frame with a check mark. A proper icon comes in Phase 7. -->
+<!-- A photo with the two decisions: a green check (keep) and a red cross (delete). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- the photo -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,34h48a4,4 0 0 1 4,4v32a4,4 0 0 1 -4,4H30a4,4 0 0 1 -4,-4V38a4,4 0 0 1 4,-4z" />
+        android:pathData="M32,32h44a6,6 0 0 1 6,6v32a6,6 0 0 1 -6,6H32a6,6 0 0 1 -6,-6V38a6,6 0 0 1 6,-6z" />
+    <path
+        android:fillColor="#BBDEFB"
+        android:pathData="M45,45m-5,0a5,5 0 1 0 10,0a5,5 0 1 0 -10,0" />
+    <path
+        android:fillColor="#64B5F6"
+        android:pathData="M28,74l16,-18l11,12l9,-9l16,15v3a4,4 0 0 1 -4,4H32a4,4 0 0 1 -4,-4z" />
+    <!-- keep: green badge with a check -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M78,17a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M40,54l9,9l19,-19"
-        android:strokeColor="#2E7D32"
+        android:pathData="M72,30l4.5,4.5l8,-9"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="6" />
+        android:strokeWidth="3.2" />
+    <!-- delete: red badge with a cross -->
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M30,65a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24.5,73.5l11,11M35.5,73.5l-11,11"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.2" />
 </vector>

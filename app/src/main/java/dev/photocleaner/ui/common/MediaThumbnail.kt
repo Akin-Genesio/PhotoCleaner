@@ -146,7 +146,7 @@ fun SelectableThumbnail(
         }
         if (type == MediaType.VIDEO && durationMillis > 0) {
             Text(
-                text = PtBr.duration(durationMillis),
+                text = Fmt.duration(durationMillis),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 modifier = Modifier

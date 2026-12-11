@@ -6,8 +6,10 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
+import dev.photocleaner.domain.model.SortOrder
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.repository.SortPreference
 import dev.photocleaner.domain.repository.NoFavorites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -58,7 +60,13 @@ class ReviewViewModel(
     private val filter: MediaFilter = MediaFilter.All,
     writeScope: CoroutineScope? = null,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
+    private val sortPreference: SortPreference = SortPreference(),
 ) : ViewModel() {
+
+    /** The order the queue is shown in; the screen offers to switch it. */
+    val sortOrder: StateFlow<SortOrder> get() = sortPreference.order
+
+    fun toggleSort() = sortPreference.toggle()
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
 

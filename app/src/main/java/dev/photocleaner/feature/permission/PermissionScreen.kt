@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import dev.photocleaner.R
+import dev.photocleaner.platform.PermissionHistory
 
 /**
  * Explains why the gallery is needed and asks for it.
@@ -51,9 +52,13 @@ fun PermissionScreen(
     val activity = LocalActivity.current
 
     // Android stops showing the dialog after repeated denials; from then on only Settings can grant access.
-    var blocked by rememberSaveable { mutableStateOf(false) }
+    var blocked by rememberSaveable {
+        val canAskAgain = activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, mediaPermissions().first()) } ?: true
+        mutableStateOf(startsBlocked(access, PermissionHistory.asked(context), canAskAgain))
+    }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        PermissionHistory.markAsked(context)
         onAccessChanged()
         val stillDenied = currentMediaAccess(context) == MediaAccess.DENIED
         val canAskAgain = activity?.let {

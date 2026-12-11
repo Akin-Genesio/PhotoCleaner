@@ -42,7 +42,7 @@ import dev.photocleaner.ui.common.ActionSlotBar
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.SelectableThumbnail
 import dev.photocleaner.ui.common.ThumbnailAction
 import dev.photocleaner.ui.theme.TrashRed
@@ -63,8 +63,8 @@ fun ReviewedScreen(
 
     val message = state.message
     val text = when (message) {
-        is ReviewedMessage.Restored -> pluralStringResource(R.plurals.reviewed_msg_restored, message.count, PtBr.number(message.count))
-        is ReviewedMessage.Trashed -> pluralStringResource(R.plurals.reviewed_msg_trashed, message.count, PtBr.number(message.count))
+        is ReviewedMessage.Restored -> pluralStringResource(R.plurals.reviewed_msg_restored, message.count, Fmt.number(message.count))
+        is ReviewedMessage.Trashed -> pluralStringResource(R.plurals.reviewed_msg_trashed, message.count, Fmt.number(message.count))
         ReviewedMessage.Error -> stringResource(R.string.gallery_msg_error)
         null -> null
     }
@@ -103,7 +103,7 @@ fun ReviewedScreen(
             if (hasItems) {
                 val count = state.items.size
                 Text(
-                    text = pluralStringResource(R.plurals.reviewed_summary, count, PtBr.number(count), PtBr.size(state.totalBytes)),
+                    text = pluralStringResource(R.plurals.reviewed_summary, count, Fmt.number(count), Fmt.size(state.totalBytes)),
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
@@ -119,7 +119,7 @@ fun ReviewedScreen(
             }
 
             if (hasItems) {
-                val count = PtBr.number(selectedCount)
+                val count = Fmt.number(selectedCount)
                 ActionSlotBar(
                     listOf(
                         ActionSlot(
@@ -156,8 +156,8 @@ private fun ReviewedGrid(state: ReviewedUiState, onToggle: (Long) -> Unit) {
         itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
             val description = stringResource(
                 if (item.type == MediaType.VIDEO) R.string.reviewed_video_description else R.string.reviewed_item_description,
-                PtBr.number(index + 1),
-                PtBr.number(state.items.size),
+                Fmt.number(index + 1),
+                Fmt.number(state.items.size),
             )
             SelectableThumbnail(
                 type = item.type,

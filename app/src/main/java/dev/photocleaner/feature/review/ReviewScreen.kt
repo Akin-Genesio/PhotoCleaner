@@ -31,6 +31,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import dev.photocleaner.domain.model.SortOrder
 import androidx.compose.material3.Text
 import dev.photocleaner.feature.albums.text
 import dev.photocleaner.feature.albums.AlbumsViewModel
@@ -74,7 +77,7 @@ import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.platform.uri
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.TrashShortcut
 import dev.photocleaner.ui.common.title
 import kotlinx.coroutines.launch
@@ -105,7 +108,8 @@ fun ReviewScreen(
     // Every opening starts in the choice's default mode; the mode is only remembered through rotation.
     var mode by rememberSaveable { mutableStateOf(defaultReviewMode(filter)) }
     // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
-    LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
+    val sort by viewModel.sortOrder.collectAsStateWithLifecycle()
+    LaunchedEffect(access, mode, sort) { if (mode == ReviewMode.Selection) viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
     val gallery by galleryViewModel.state.collectAsStateWithLifecycle()
@@ -144,7 +148,7 @@ fun ReviewScreen(
     ) {
         BackTitleRow(
             title = if (selecting) {
-                pluralStringResource(R.plurals.gallery_selected, gallery.selected.size, PtBr.number(gallery.selected.size))
+                pluralStringResource(R.plurals.gallery_selected, gallery.selected.size, Fmt.number(gallery.selected.size))
             } else {
                 filter.title()
             },
@@ -166,6 +170,7 @@ fun ReviewScreen(
             }
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            if (!selecting) SortToggle(sort, viewModel::toggleSort, Modifier.align(Alignment.CenterStart))
             ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.align(Alignment.Center))
             if (!selecting) TrashShortcut(trashCount, onOpenTrash, Modifier.align(Alignment.CenterEnd))
         }
@@ -175,6 +180,18 @@ fun ReviewScreen(
                 ReviewMode.Gallery -> GalleryContent(galleryViewModel, albumsViewModel, vaultMoveViewModel, access, onOpenViewer)
             }
         }
+    }
+}
+
+/** Switches between newest first and oldest first; the arrow shows which one is on. */
+@Composable
+private fun SortToggle(order: SortOrder, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val newest = order == SortOrder.NewestFirst
+    IconButton(onClick = onToggle, modifier = modifier) {
+        Icon(
+            imageVector = if (newest) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+            contentDescription = stringResource(if (newest) R.string.sort_newest_first else R.string.sort_oldest_first),
+        )
     }
 }
 
@@ -228,8 +245,8 @@ private fun SwipeReview(
             title = stringResource(R.string.review_done_title),
             body = stringResource(
                 R.string.review_done_summary,
-                PtBr.number(s.kept),
-                PtBr.number(s.trashed),
+                Fmt.number(s.kept),
+                Fmt.number(s.trashed),
             ),
             actionLabel = if (s.canUndo) stringResource(R.string.review_undo_last) else null,
             onAction = viewModel::undo,
@@ -310,14 +327,14 @@ private fun ReviewContent(
                     val isTop = item.id == state.current.id
                     SwipeCard(swipe = swipe, isTop = isTop, onSwiped = onDecided) {
                         val poster = remember(item.id, screen) { request(item) }
-                        val position = PtBr.number(state.position)
-                        val total = PtBr.number(state.total)
+                        val position = Fmt.number(state.position)
+                        val total = Fmt.number(state.total)
                         if (item.isVideo) {
                             VideoCardContent(
                                 item = item,
                                 poster = poster,
                                 description = if (isTop) {
-                                    stringResource(R.string.video_card_description, position, total, PtBr.duration(item.durationMillis))
+                                    stringResource(R.string.video_card_description, position, total, Fmt.duration(item.durationMillis))
                                 } else {
                                     null
                                 },

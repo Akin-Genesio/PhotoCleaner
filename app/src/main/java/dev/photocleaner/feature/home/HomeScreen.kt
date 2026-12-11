@@ -47,7 +47,7 @@ import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
-import dev.photocleaner.ui.common.PtBr
+import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.label
 import dev.photocleaner.ui.common.statLine
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
@@ -150,8 +150,8 @@ private fun HomeContent(
                     subtitle = pluralStringResource(
                         R.plurals.similar_count,
                         stats.similarCamera.groups,
-                        PtBr.number(stats.similarCamera.groups),
-                        PtBr.number(stats.similarCamera.photos),
+                        Fmt.number(stats.similarCamera.groups),
+                        Fmt.number(stats.similarCamera.photos),
                     ),
                     onClick = { onOpenSimilar(SimilarKind.Camera) },
                 )
@@ -166,11 +166,11 @@ private fun HomeContent(
                         general.complete -> pluralStringResource(
                             R.plurals.similar_count,
                             general.groups.groups,
-                            PtBr.number(general.groups.groups),
-                            PtBr.number(general.groups.photos),
+                            Fmt.number(general.groups.groups),
+                            Fmt.number(general.groups.photos),
                         )
-                        general.analyzed == 0 -> pluralStringResource(R.plurals.similar_general_to_analyze, general.candidates, PtBr.number(general.candidates))
-                        else -> stringResource(R.string.similar_general_progress, PtBr.number(general.analyzed), PtBr.number(general.candidates))
+                        general.analyzed == 0 -> pluralStringResource(R.plurals.similar_general_to_analyze, general.candidates, Fmt.number(general.candidates))
+                        else -> stringResource(R.string.similar_general_progress, Fmt.number(general.analyzed), Fmt.number(general.candidates))
                     },
                     onClick = { onOpenSimilar(SimilarKind.General) },
                 )
@@ -180,7 +180,7 @@ private fun HomeContent(
             item {
                 HomeButton(
                     title = stringResource(R.string.home_reviewed),
-                    subtitle = pluralStringResource(R.plurals.gallery_count, stats.kept, PtBr.number(stats.kept)),
+                    subtitle = pluralStringResource(R.plurals.gallery_count, stats.kept, Fmt.number(stats.kept)),
                     onClick = onOpenReviewed,
                 )
             }

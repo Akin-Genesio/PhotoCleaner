@@ -64,7 +64,7 @@ Na primeira compilação o Gradle baixa o próprio Gradle, o plugin do Android e
    Havendo mais de um aparelho conectado, escolha com `ANDROID_SERIAL=<serial> ./gradlew installDebug`.
 5. Abra o **PhotoCleaner** e conceda o acesso a **fotos e vídeos**. Escolha "permitir todas": com a opção "selecionar fotos" o app vê só o que você compartilhar.
 
-Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/outputs/apk/debug/`). O build `release` (`./gradlew assembleRelease`) sai **sem assinatura**; assinar é um passo à parte.
+Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/outputs/apk/debug/`). O build `release` (`./gradlew assembleRelease`, com R8: cerca de 6 MB) sai **assinado** com a chave de `~/.photocleaner/keystore.properties` (linhas `storeFile`, `storePassword`, `keyAlias`, `keyPassword`; o arquivo e o `.jks` ficam **fora do repositório** e é preciso guardar uma cópia, porque sem a chave não dá para atualizar o app depois). Para criar a chave: `keytool -genkeypair -keystore ~/.photocleaner/release.jks -alias photocleaner -keyalg RSA -keysize 4096 -validity 36500`. Sem esse arquivo o release sai assinado com a chave de debug, e `-PsignWithDebug` força isso para testar o release por cima de um build debug sem perder os dados (uma chave diferente exige desinstalar, o que apaga o banco do app).
 
 ## Como testar
 
@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **480 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **500 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -133,7 +133,11 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 - **Cofre privado:** fotos e vídeos numa área só do app, que a galeria e outros apps não enxergam. "Mover para o cofre" (menu ⋮ da grade e do visualizador) **copia** o item, confere a cópia byte a byte (SHA-256) e só então **apaga o original**; isso funciona até para arquivos do WhatsApp, que o Android não deixa o app mover. O app confirma antes, com os nomes dos itens. O cofre abre com a senha, o padrão ou a digital do celular e tranca de novo depois de 30 s fora do app; a tela do cofre não aparece em capturas. "Restaurar" devolve o item à pasta original (ou a uma pasta do cofre, para pastas de outros apps) e "Excluir de vez" apaga. Desinstalar o app ou limpar os dados apaga o cofre; a cópia no Google Fotos, se houver, continua lá.
 
-Próximos passos: polimento, redesign e distribuição.
+- **Idiomas (português e inglês):** com o celular em inglês o app aparece em inglês, com números e datas no formato inglês (`11,451`, `December 2026`); em qualquer outro idioma ele fica em português (padrão). No Android 13 ou mais novo dá para escolher o idioma só do app nas configurações. O português é o texto original: escreva o texto novo em `res/values/strings.xml` e traduza no mesmo commit em `res/values-en/strings.xml`; o teste `StringsParityTest` falha se faltar uma tradução, um plural ou um marcador (`%1$s`). Nomes de produto (WhatsApp, PhotoCleaner) não se traduzem, e os textos das ferramentas só do build debug ficam em português. Números e datas passam por `Fmt`, nunca por formatação fixa.
+- **Datas:** o mês de cada item vem da data de captura; quando ela falta (o WhatsApp a apaga), vem da data escrita no nome do arquivo (`IMG-20200822-WA0002.jpg`, `PXL_20240105_...`, `Screenshot_2023...`), e só então da data em que o arquivo foi adicionado ao celular, que num aparelho restaurado cai toda no mês da restauração.
+- **Ordem e permissão:** um botão ao lado do seletor Revisão | Galeria escolhe recentes ou antigas primeiro (lembrado entre aberturas), e a tela de permissão já abre em "Abrir configurações" depois da última negação.
+
+Próximos passos: distribuição (Play Store, se fizer sentido).
 
 ## Licença
 
