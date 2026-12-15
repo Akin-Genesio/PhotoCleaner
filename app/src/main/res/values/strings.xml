@@ -285,6 +285,16 @@
     <string name="vault_delete_confirm">Excluir</string>
     <string name="sort_newest_first">Mais recentes primeiro (toque para inverter)</string>
     <string name="sort_oldest_first">Mais antigas primeiro (toque para inverter)</string>
+    <string name="reminder_channel">Lembretes</string>
+    <string name="reminder_text">Você acrescentou %1$s+ arquivos de mídia recentemente. Não esqueça de usar o PhotoCleaner para decidir quais devem ser mantidos.</string>
+    <string name="reminder_prompt_title">Lembrar de limpar?</string>
+    <string name="reminder_prompt_body">O PhotoCleaner pode avisar quando você adicionar 50 ou mais fotos e vídeos ao celular, para você lembrar de decidir quais manter.</string>
+    <string name="reminder_enable">Ativar</string>
+    <string name="reminder_not_now">Agora não</string>
+    <string name="reminder_title">Lembrete de novas mídias</string>
+    <string name="reminder_body">Avisa a cada 50 fotos ou vídeos adicionados ao celular. Abrir o app zera a contagem.</string>
+    <string name="reminder_blocked">As notificações do PhotoCleaner estão bloqueadas no Android. Permita-as nas configurações para receber o lembrete.</string>
+    <string name="reminder_open_settings">Abrir configurações de notificações</string>
     <string name="share_action">Compartilhar</string>
     <string name="share_chooser_title">Compartilhar com</string>
     <string name="share_no_app">Nenhum app pode receber isso</string>

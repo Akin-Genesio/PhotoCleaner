@@ -15,6 +15,9 @@ interface MediaSource {
     /** Which of [ids] still exist in the gallery; the rest were deleted, here or by another app. */
     suspend fun existingIds(ids: Collection<Long>): Set<Long>
 
+    /** How many photos and videos were added to the phone after [seconds] (epoch seconds), counted without loading them. */
+    suspend fun countAddedSince(seconds: Long): Int
+
     /** The bytes of a gallery file, to read once and close; null when it cannot be opened. */
     suspend fun open(type: MediaType, id: Long): InputStream?
 

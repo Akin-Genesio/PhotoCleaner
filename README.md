@@ -74,7 +74,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **511 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **526 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -135,6 +135,7 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 - **Idiomas (português e inglês):** com o celular em inglês o app aparece em inglês, com números e datas no formato inglês (`11,451`, `December 2026`); em qualquer outro idioma ele fica em português (padrão). No Android 13 ou mais novo dá para escolher o idioma só do app nas configurações. O português é o texto original: escreva o texto novo em `res/values/strings.xml` e traduza no mesmo commit em `res/values-en/strings.xml`; o teste `StringsParityTest` falha se faltar uma tradução, um plural ou um marcador (`%1$s`). Nomes de produto (WhatsApp, PhotoCleaner) não se traduzem, e os textos das ferramentas só do build debug ficam em português. Números e datas passam por `Fmt`, nunca por formatação fixa.
 - **Datas:** o mês de cada item vem da data de captura; quando ela falta (o WhatsApp a apaga), vem da data escrita no nome do arquivo (`IMG-20200822-WA0002.jpg`, `PXL_20240105_...`, `Screenshot_2023...`), e só então da data em que o arquivo foi adicionado ao celular, que num aparelho restaurado cai toda no mês da restauração.
+- **Lembrete de novas mídias:** a cada 50 fotos ou vídeos adicionados ao celular o app manda uma notificação ("Você acrescentou 50+ arquivos de mídia recentemente..."). Um trabalho do WorkManager confere de 6 em 6 horas, só com uma contagem (`DATE_ADDED` depois do último aviso ou da última vez que você abriu o app), sem carregar a galeria. Vem ligado: na primeira abertura um diálogo explica e pede a permissão de notificações (Android 13+), e um interruptor em Ajustes liga e desliga.
 - **Ordem e permissão:** um botão ao lado do seletor Revisão | Galeria escolhe recentes ou antigas primeiro (lembrado entre aberturas), e a tela de permissão já abre em "Abrir configurações" depois da última negação.
 
 Próximos passos: distribuição (Play Store, se fizer sentido).

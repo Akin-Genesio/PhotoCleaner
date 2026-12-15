@@ -114,6 +114,7 @@ fun AppNavHost(
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
                 access = viewModel(factory = accessViewModelFactory),
+                reminder = viewModel(factory = reminderViewModelFactory),
             )
         }
         composable(TRASH) {
@@ -185,6 +186,7 @@ fun AppNavHost(
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = accessViewModelFactory),
+                reminder = viewModel(factory = reminderViewModelFactory),
             )
         }
         composable(REVIEWED) {

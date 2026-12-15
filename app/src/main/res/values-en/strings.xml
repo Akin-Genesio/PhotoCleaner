@@ -286,6 +286,16 @@
     <string name="vault_delete_confirm">Delete</string>
     <string name="sort_newest_first">Newest first (tap to reverse)</string>
     <string name="sort_oldest_first">Oldest first (tap to reverse)</string>
+    <string name="reminder_channel">Reminders</string>
+    <string name="reminder_text">You added %1$s+ media files recently. Do not forget to use PhotoCleaner to decide which ones to keep.</string>
+    <string name="reminder_prompt_title">Remind you to clean up?</string>
+    <string name="reminder_prompt_body">PhotoCleaner can let you know when you add 50 or more photos and videos to the phone, so you remember to decide which ones to keep.</string>
+    <string name="reminder_enable">Turn on</string>
+    <string name="reminder_not_now">Not now</string>
+    <string name="reminder_title">New media reminder</string>
+    <string name="reminder_body">Lets you know for every 50 photos or videos added to the phone. Opening the app starts the count again.</string>
+    <string name="reminder_blocked">PhotoCleaner notifications are blocked in Android. Allow them in the settings to get the reminder.</string>
+    <string name="reminder_open_settings">Open notification settings</string>
     <string name="share_action">Share</string>
     <string name="share_chooser_title">Share with</string>
     <string name="share_no_app">No app can receive this</string>

@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import dev.photocleaner.feature.settings.openAccessSettings
+import dev.photocleaner.feature.reminder.ReminderPrompt
+import dev.photocleaner.feature.reminder.ReminderViewModel
 import dev.photocleaner.feature.settings.AccessViewModel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.TextButton
@@ -69,6 +71,7 @@ fun HomeScreen(
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
     access: AccessViewModel,
+    reminder: ReminderViewModel,
 ) {
     // Fires on first show and every time the user comes back from a review.
     LifecycleResumeEffect(viewModel) {
@@ -78,6 +81,7 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trashCount by trashBadge.count.collectAsStateWithLifecycle()
     AccessPrompt(access)
+    ReminderPrompt(reminder)
 
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()

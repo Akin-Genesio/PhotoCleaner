@@ -18,7 +18,10 @@ import dev.photocleaner.feature.review.ReviewViewModel
 import dev.photocleaner.feature.settings.AccessViewModel
 import dev.photocleaner.platform.canManageMedia
 import dev.photocleaner.platform.manageMediaAvailable
+import dev.photocleaner.feature.reminder.ReminderViewModel
 import dev.photocleaner.feature.reviewed.ReviewedViewModel
+import dev.photocleaner.reminder.MediaReminderWork
+import dev.photocleaner.reminder.ReminderNotification
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
@@ -100,6 +103,17 @@ internal val vaultViewModelFactory: ViewModelProvider.Factory = viewModelFactory
     initializer {
         val container = container()
         VaultViewModel(container.vaultRepository, container.vaultLock, container.applicationScope)
+    }
+}
+
+internal val reminderViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val app = this[APPLICATION_KEY] as PhotoCleanerApp
+        ReminderViewModel(
+            app.container.reminderSettings,
+            schedule = { on -> if (on) MediaReminderWork.schedule(app) else MediaReminderWork.cancel(app) },
+            notificationsAllowed = { ReminderNotification.allowed(app) },
+        )
     }
 }
 

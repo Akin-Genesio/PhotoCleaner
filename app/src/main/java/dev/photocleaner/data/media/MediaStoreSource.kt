@@ -124,6 +124,24 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
         } ?: emptyList()
     }
 
+    override suspend fun countAddedSince(seconds: Long): Int = withContext(Dispatchers.IO) {
+        var total = 0
+        for (type in MediaType.entries) {
+            try {
+                resolver.query(
+                    collection(type),
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    "${MediaStore.MediaColumns.DATE_ADDED} > ?",
+                    arrayOf(seconds.toString()),
+                    null,
+                )?.use { total += it.count }
+            } catch (e: SecurityException) {
+                // Without the video permission there are no videos to count; photos are still counted.
+            }
+        }
+        total
+    }
+
     override suspend fun open(type: MediaType, id: Long): InputStream? = withContext(Dispatchers.IO) {
         try {
             resolver.openInputStream(ContentUris.withAppendedId(collection(type), id))

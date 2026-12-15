@@ -84,6 +84,11 @@ class FakeMediaSource(var items: List<MediaItem> = emptyList()) : MediaSource {
         return items.mapNotNullTo(HashSet()) { it.id.takeIf { id -> id in wanted } }
     }
 
+    /** When each item was added to the phone, in epoch seconds; an item without a time was added at 0. */
+    val addedAtSeconds = HashMap<Long, Long>()
+
+    override suspend fun countAddedSince(seconds: Long): Int = items.count { (addedAtSeconds[it.id] ?: 0L) > seconds }
+
     /** What [open] hands out, by id; an id without bytes cannot be opened. */
     val bytes = HashMap<Long, ByteArray>()
 
@@ -337,3 +342,9 @@ class FakeVaultDao : dev.photocleaner.data.db.VaultDao {
         changes.value++
     }
 }
+
+class FakeReminderSettings(
+    override var enabled: Boolean = true,
+    override var baselineSeconds: Long = 0L,
+    override var promptAnswered: Boolean = false,
+) : dev.photocleaner.domain.repository.ReminderSettings

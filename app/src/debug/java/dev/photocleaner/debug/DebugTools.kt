@@ -58,6 +58,31 @@ fun DebugTools(modifier: Modifier = Modifier) {
                 scope.launch {
                     busy = true
                     status = try {
+                        // What the periodic worker does, on demand: count the new items and show the reminder.
+                        val container = (context.applicationContext as dev.photocleaner.PhotoCleanerApp).container
+                        val count = container.mediaReminder.check()
+                        if (count == null) {
+                            "Lembrete: ainda não há 50 mídias novas (ou está desligado)."
+                        } else {
+                            dev.photocleaner.reminder.ReminderNotification.show(context, count)
+                            "Lembrete mostrado para $count+ mídias novas."
+                        }
+                    } catch (e: Exception) {
+                        "Falhou: ${e.message}"
+                    }
+                    busy = false
+                }
+            },
+        ) {
+            Text("Verificar lembrete de mídias agora")
+        }
+        OutlinedButton(
+            enabled = !busy,
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = {
+                scope.launch {
+                    busy = true
+                    status = try {
                         val created = TestPhotoGenerator.generateBursts(context)
                         "$created fotos de teste criadas em DCIM/Camera: 3 em rajada e 2 a 30 s."
                     } catch (e: Exception) {

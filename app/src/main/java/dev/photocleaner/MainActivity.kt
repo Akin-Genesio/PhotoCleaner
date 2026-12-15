@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.photocleaner.feature.permission.MediaAccess
+import dev.photocleaner.reminder.MediaReminderWork
+import dev.photocleaner.reminder.ReminderNotification
 import dev.photocleaner.feature.permission.PermissionScreen
 import dev.photocleaner.feature.permission.currentMediaAccess
 import dev.photocleaner.feature.permission.isLimited
@@ -33,11 +35,19 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The reminder is on from the start; WorkManager keeps the schedule through updates and reboots, so asking again is harmless.
+        val container = (application as PhotoCleanerApp).container
+        if (container.reminderSettings.enabled) MediaReminderWork.schedule(this)
         // The vault closes once the app has been out of sight for a while (see VaultLock).
         val vaultLock = (application as PhotoCleanerApp).container.vaultLock
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) = vaultLock.onLeft()
-            override fun onStart(owner: LifecycleOwner) = vaultLock.onReturned()
+            override fun onStart(owner: LifecycleOwner) {
+                vaultLock.onReturned()
+                // In the app: what was added so far is about to be seen, so the reminder counts from now.
+                (application as PhotoCleanerApp).container.mediaReminder.markSeen()
+                ReminderNotification.cancel(this@MainActivity)
+            }
         })
         if (savedInstanceState == null) photoToOpen = photoIn(intent)
         setContent {

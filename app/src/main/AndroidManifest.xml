@@ -9,6 +9,7 @@
     <!-- Android 12+: special access the user grants in Settings; with it the system stops asking for confirmation
          on every favourite or move. The app asks for it with its own explanation. -->
     <uses-permission android:name="android.permission.MANAGE_MEDIA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 12 and older. -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"

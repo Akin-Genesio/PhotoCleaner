@@ -19,12 +19,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.R
+import dev.photocleaner.feature.reminder.ReminderSetting
+import dev.photocleaner.feature.reminder.ReminderViewModel
 import dev.photocleaner.platform.manageMediaSettingsIntent
 import dev.photocleaner.ui.common.BackTitleRow
 
 /** The one setting there is: the media-management access, so the user can grant it or take it back. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel) {
+fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: ReminderViewModel) {
     // The grant happens in the system's settings; read it again when the user comes back.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -49,6 +51,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = { openAccessSettings(context) }) { Text(stringResource(R.string.access_open_settings)) }
             }
+            Spacer(Modifier.height(24.dp))
+            ReminderSetting(reminder)
         }
     }
 }

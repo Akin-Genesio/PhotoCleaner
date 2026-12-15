@@ -13,6 +13,9 @@ import dev.photocleaner.domain.widget.WidgetPhotos
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
 import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
+import dev.photocleaner.data.SharedPreferencesReminderSettings
+import dev.photocleaner.domain.reminder.MediaReminderCheck
+import dev.photocleaner.domain.repository.ReminderSettings
 import dev.photocleaner.data.PhotoAnalysisRepositoryImpl
 import dev.photocleaner.data.analyzeThumbnail
 import dev.photocleaner.data.TrashRepositoryImpl
@@ -107,6 +110,10 @@ class AppContainer(context: Context) {
     )
 
     val vaultMover = VaultMover(vaultRepository)
+
+    val reminderSettings: ReminderSettings = SharedPreferencesReminderSettings(context)
+
+    val mediaReminder = MediaReminderCheck(mediaSource, reminderSettings)
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
         scores = database.photoScoreDao(),
