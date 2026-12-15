@@ -348,3 +348,18 @@ class FakeReminderSettings(
     override var baselineSeconds: Long = 0L,
     override var promptAnswered: Boolean = false,
 ) : dev.photocleaner.domain.repository.ReminderSettings
+
+class FakeNonPhotoDao : dev.photocleaner.data.db.NonPhotoDao {
+    val rows = LinkedHashMap<Long, dev.photocleaner.data.db.NonPhotoEntity>()
+    var largestIdListSeen = 0
+        private set
+
+    override suspend fun rowsOf(ids: List<Long>): List<dev.photocleaner.data.db.NonPhotoEntity> {
+        largestIdListSeen = maxOf(largestIdListSeen, ids.size)
+        return ids.mapNotNull { rows[it] }
+    }
+
+    override suspend fun upsertAll(rows: List<dev.photocleaner.data.db.NonPhotoEntity>) {
+        rows.forEach { this.rows[it.mediaId] = it }
+    }
+}

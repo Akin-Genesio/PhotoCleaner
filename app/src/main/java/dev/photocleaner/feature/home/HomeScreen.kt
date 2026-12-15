@@ -63,6 +63,7 @@ fun HomeScreen(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenSimilar: (SimilarKind) -> Unit,
+    onOpenNonPhotos: () -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -86,7 +87,7 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay, onOpenVault)
+        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay, onOpenVault)
     }
 }
 
@@ -97,6 +98,7 @@ private fun HomeContent(
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenSimilar: (SimilarKind) -> Unit,
+    onOpenNonPhotos: () -> Unit,
     onOpenReviewed: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -179,6 +181,13 @@ private fun HomeContent(
                     onClick = { onOpenSimilar(SimilarKind.General) },
                 )
             }
+        }
+        item {
+            HomeButton(
+                title = stringResource(R.string.home_nonphoto),
+                subtitle = stringResource(R.string.home_nonphoto_sub),
+                onClick = onOpenNonPhotos,
+            )
         }
         if (stats.kept > 0) {
             item {

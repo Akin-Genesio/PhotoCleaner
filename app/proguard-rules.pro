@@ -9,3 +9,10 @@
 
 # Keep line numbers in crash reports.
 -keepattributes SourceFile,LineNumberTable
+
+# ML Kit text recognition (Google Play Services, unbundled): its components are found by name at run time, so R8 must not
+# rename or remove them; otherwise the recognizer fails with a NullPointerException in the release build only.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
+-dontwarn com.google.mlkit.**

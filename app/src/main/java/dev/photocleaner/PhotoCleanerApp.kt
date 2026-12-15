@@ -12,7 +12,10 @@ import dev.photocleaner.domain.repository.WidgetSettings
 import dev.photocleaner.domain.widget.WidgetPhotos
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
+import dev.photocleaner.data.NonPhotoAnalyzer
+import dev.photocleaner.data.NonPhotoRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
+import dev.photocleaner.domain.repository.NonPhotoRepository
 import dev.photocleaner.data.SharedPreferencesReminderSettings
 import dev.photocleaner.domain.reminder.MediaReminderCheck
 import dev.photocleaner.domain.repository.ReminderSettings
@@ -114,6 +117,13 @@ class AppContainer(context: Context) {
     val reminderSettings: ReminderSettings = SharedPreferencesReminderSettings(context)
 
     val mediaReminder = MediaReminderCheck(mediaSource, reminderSettings)
+
+    private val nonPhotoAnalyzer = NonPhotoAnalyzer(context.contentResolver)
+
+    val nonPhotoRepository: NonPhotoRepository = NonPhotoRepositoryImpl(
+        dao = database.nonPhotoDao(),
+        analyze = nonPhotoAnalyzer::analyze,
+    )
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(
         scores = database.photoScoreDao(),

@@ -26,6 +26,8 @@ fun DebugTools(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var lab by remember { mutableStateOf(false) }
+    if (lab) NonPhotoLab(onClose = { lab = false })
 
     Column(modifier) {
         Text(
@@ -51,6 +53,7 @@ fun DebugTools(modifier: Modifier = Modifier) {
         ) {
             Text("Gerar 20 fotos de teste")
         }
+        OutlinedButton(modifier = Modifier.padding(top = 8.dp), onClick = { lab = true }) { Text("Laboratório de não-fotos") }
         OutlinedButton(
             enabled = !busy,
             modifier = Modifier.padding(top = 8.dp),

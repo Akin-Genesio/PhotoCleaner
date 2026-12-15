@@ -296,6 +296,30 @@
     <string name="reminder_body">Lets you know for every 50 photos or videos added to the phone. Opening the app starts the count again.</string>
     <string name="reminder_blocked">PhotoCleaner notifications are blocked in Android. Allow them in the settings to get the reminder.</string>
     <string name="reminder_open_settings">Open notification settings</string>
+    <string name="home_nonphoto">Not photos</string>
+    <string name="home_nonphoto_sub">Memes, screenshots, documents and artwork</string>
+    <string name="nonphoto_title">Not photos</string>
+    <string name="nonphoto_warning_title">Looking for what is not a photo</string>
+    <string name="nonphoto_warning_body">The app will look at every picture (format, colors, edges and text) to find memes, stickers, screenshots, documents and artwork. The first time it can take several minutes; afterwards the result is kept.\n\nIt is an estimate and can be wrong: check before deleting.</string>
+    <string name="nonphoto_progress">Analyzing %1$s of %2$s pictures</string>
+    <string name="nonphoto_note">Estimated from the picture: it can be wrong. Check before deleting.</string>
+    <string name="nonphoto_incomplete">Some pictures could not be read right now (text reading unavailable). They will be tried again next time.</string>
+    <string name="nonphoto_filter_all">All (%1$s)</string>
+    <string name="nonphoto_kind_screenshot">Screenshots (%1$s)</string>
+    <string name="nonphoto_kind_text">With text (%1$s)</string>
+    <string name="nonphoto_kind_graphic">Graphics (%1$s)</string>
+    <string name="nonphoto_select_all">Select all</string>
+    <string name="nonphoto_image_description">Picture %1$s</string>
+    <string name="nonphoto_empty">No pictures that are not photos</string>
+    <string name="nonphoto_error">The pictures could not be analyzed.</string>
+    <plurals name="nonphoto_exclude">
+        <item quantity="one">Delete %1$s picture</item>
+        <item quantity="other">Delete %1$s pictures</item>
+    </plurals>
+    <plurals name="nonphoto_msg_trashed">
+        <item quantity="one">%1$s picture sent to the trash</item>
+        <item quantity="other">%1$s pictures sent to the trash</item>
+    </plurals>
     <string name="share_action">Share</string>
     <string name="share_chooser_title">Share with</string>
     <string name="share_no_app">No app can receive this</string>

@@ -242,6 +242,27 @@ class MigrationTest {
         )
     }
 
+    @Test
+    fun `version 7 rows are untouched by version 8, which only adds the non-photo table`() {
+        helper.createDatabase(DB_NAME, 7).apply {
+            execSQL("INSERT INTO media_decision VALUES (1, 'KEEP', 100, 1000, 'Camera', 5000, 'IMAGE')")
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(DB_NAME, 8, true)
+
+        migrated.query("SELECT decision FROM media_decision WHERE mediaId = 1").use { c ->
+            c.moveToFirst()
+            assertEquals("KEEP", c.getString(0))
+        }
+        migrated.execSQL("INSERT INTO non_photo VALUES (5, 0.8, 'TEXT', 1)")
+        migrated.execSQL("INSERT INTO non_photo VALUES (6, 0.1, NULL, 1)")
+        migrated.query("SELECT COUNT(*) FROM non_photo").use { c ->
+            c.moveToFirst()
+            assertEquals(2, c.getInt(0))
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test"
     }

@@ -22,6 +22,7 @@ import dev.photocleaner.feature.reminder.ReminderViewModel
 import dev.photocleaner.feature.reviewed.ReviewedViewModel
 import dev.photocleaner.reminder.MediaReminderWork
 import dev.photocleaner.reminder.ReminderNotification
+import dev.photocleaner.feature.nonphoto.NonPhotoViewModel
 import dev.photocleaner.feature.similar.SimilarViewModel
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.trash.TrashViewModel
@@ -74,6 +75,13 @@ internal fun similarViewModelFactory(kind: SimilarKind): ViewModelProvider.Facto
     initializer {
         val container = container()
         SimilarViewModel(container.mediaRepository, container.photoAnalysisRepository, kind, container.applicationScope, favoriteRepository = container.favoriteRepository)
+    }
+}
+
+internal val nonPhotoViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val container = container()
+        NonPhotoViewModel(container.mediaRepository, container.nonPhotoRepository, container.applicationScope)
     }
 }
 

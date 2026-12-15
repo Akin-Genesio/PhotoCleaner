@@ -37,6 +37,7 @@ import dev.photocleaner.feature.vault.VaultMoveViewModel
 import dev.photocleaner.feature.vault.VaultScreen
 import dev.photocleaner.feature.widget.PhotoOfTheDayScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
+import dev.photocleaner.feature.nonphoto.NonPhotoScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +53,7 @@ private const val VIEWER_ID_ARG = "id"
 private const val VIEWER = "viewer/{$REVIEW_ARG}/{$VIEWER_ID_ARG}"
 private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
+private const val NON_PHOTOS = "non-photos"
 private const val REVIEWED = "reviewed"
 private const val SETTINGS = "settings"
 private const val VAULT = "vault"
@@ -106,6 +108,7 @@ fun AppNavHost(
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
                 onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
+                onOpenNonPhotos = { navController.navigate(NON_PHOTOS) },
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenSettings = { navController.navigate(SETTINGS) },
                 onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
@@ -205,6 +208,13 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 onOpenGroup = { ids, startId -> navController.navigate(groupViewerRoute(ids, startId)) },
                 viewModel = viewModel(factory = remember(kind) { similarViewModelFactory(kind) }),
+            )
+        }
+        composable(NON_PHOTOS) {
+            NonPhotoScreen(
+                onBack = { navController.popBackStack() },
+                onOpen = { ids, startId -> navController.navigate(groupViewerRoute(ids, startId)) },
+                viewModel = viewModel(factory = nonPhotoViewModelFactory),
             )
         }
         composable(
