@@ -23,13 +23,24 @@ class MediaReminderWorker(context: Context, params: WorkerParameters) : Coroutin
 object MediaReminderWork {
     private const val NAME = "media-reminder"
 
+    /** The periodic work exists if, and only if, the reminder is on; safe to call every time. */
+    fun sync(context: Context, enabled: Boolean) {
+        if (enabled) schedule(context) else cancel(context)
+    }
+
+    /** The app was opened: what arrived so far is about to be seen, so the count starts again and the reminder leaves the tray. */
+    fun onAppOpened(app: PhotoCleanerApp) {
+        app.container.mediaReminder.markSeen()
+        ReminderNotification.cancel(app)
+    }
+
     /** Every 6 hours; keeps the existing schedule when there already is one. */
-    fun schedule(context: Context) {
+    private fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<MediaReminderWorker>(6, TimeUnit.HOURS).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
-    fun cancel(context: Context) {
+    private fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(NAME)
     }
 }

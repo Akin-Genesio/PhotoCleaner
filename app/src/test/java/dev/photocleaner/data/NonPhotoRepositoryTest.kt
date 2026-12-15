@@ -1,6 +1,7 @@
 package dev.photocleaner.data
 
 import dev.photocleaner.data.db.NonPhotoEntity
+import dev.photocleaner.domain.model.Judgement
 import dev.photocleaner.domain.model.NonPhotoKind
 import dev.photocleaner.domain.model.NonPhotoResult
 import dev.photocleaner.testing.FakeNonPhotoDao
@@ -16,18 +17,18 @@ class NonPhotoRepositoryTest {
     private val dao = FakeNonPhotoDao()
     private val read = mutableListOf<Long>()
     private var unreadable = emptySet<Long>()
-    private var failing = emptySet<Long>()
+    private var postponing = emptySet<Long>()
 
     /** Picture n scores n / 10; ids 5 and up are text, the others photos. */
     private fun repository() = NonPhotoRepositoryImpl(
         dao = dao,
-        analyze = { item ->
+        judge = { item ->
             read += item.id
             when {
-                item.id in failing -> error("text reading unavailable")
-                item.id in unreadable -> null
-                item.id >= 5 -> NonPhotoResult(item.id / 10.0, NonPhotoKind.TEXT)
-                else -> NonPhotoResult(item.id / 10.0, null)
+                item.id in postponing -> Judgement.Postponed
+                item.id in unreadable -> Judgement.Unreadable
+                item.id >= 5 -> Judgement.Done(NonPhotoResult(item.id / 10.0, NonPhotoKind.TEXT))
+                else -> Judgement.Done(NonPhotoResult(item.id / 10.0, null))
             }
         },
         clock = { 123L },
@@ -38,7 +39,7 @@ class NonPhotoRepositoryTest {
 
     @Test
     fun `verdicts are worked out and remembered, a photo has no kind`() = runBlocking {
-        val found = repository().analyze(pictures(1, 5))
+        val found = repository().analyze(pictures(1, 5)).results
 
         assertEquals(mapOf(1L to NonPhotoResult(0.1, null), 5L to NonPhotoResult(0.5, NonPhotoKind.TEXT)), found)
         assertEquals(NonPhotoEntity(5, 0.5, "TEXT", 123), dao.rows[5])
@@ -50,7 +51,7 @@ class NonPhotoRepositoryTest {
         repository().analyze(pictures(1, 5))
         read.clear()
 
-        val found = repository().analyze(pictures(1, 5, 6))
+        val found = repository().analyze(pictures(1, 5, 6)).results
 
         assertEquals(listOf(6L), read)
         assertEquals(setOf(1L, 5L, 6L), found.keys)
@@ -69,7 +70,7 @@ class NonPhotoRepositoryTest {
     fun `a picture that cannot be decoded is remembered as a photo so it is not tried again`() = runBlocking {
         unreadable = setOf(2L)
 
-        val found = repository().analyze(pictures(2))
+        val found = repository().analyze(pictures(2)).results
         read.clear()
         repository().analyze(pictures(2))
 
@@ -78,16 +79,18 @@ class NonPhotoRepositoryTest {
     }
 
     @Test
-    fun `a picture that could not be judged now is left out and tried again next time`() = runBlocking {
-        failing = setOf(6L)
+    fun `a picture that could not be judged now is counted as postponed, not remembered, and tried again next time`() = runBlocking {
+        postponing = setOf(6L)
 
         val first = repository().analyze(pictures(5, 6))
-        assertEquals(setOf(5L), first.keys)
+        assertEquals(setOf(5L), first.results.keys)
+        assertEquals(1, first.postponed)
         assertNull(dao.rows[6])
 
-        failing = emptySet()
+        postponing = emptySet()
         val second = repository().analyze(pictures(5, 6))
-        assertEquals(setOf(5L, 6L), second.keys)
+        assertEquals(setOf(5L, 6L), second.results.keys)
+        assertEquals(0, second.postponed)
     }
 
     @Test

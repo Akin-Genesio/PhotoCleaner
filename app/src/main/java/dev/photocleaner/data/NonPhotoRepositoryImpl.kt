@@ -2,7 +2,9 @@ package dev.photocleaner.data
 
 import dev.photocleaner.data.db.NonPhotoDao
 import dev.photocleaner.data.db.NonPhotoEntity
+import dev.photocleaner.domain.model.Judgement
 import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.NonPhotoBatch
 import dev.photocleaner.domain.model.NonPhotoResult
 import dev.photocleaner.domain.repository.NonPhotoRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -12,17 +14,15 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Reads the pictures a few at a time and remembers each verdict in Room.
  *
- * @param analyze reads one picture: its verdict, null when it cannot be decoded, or throws when it could not be judged
- *   right now (the text recognition is not available), in which case nothing is remembered for it.
+ * @param judge reads one picture, see [Judgement]; see [NonPhotoAnalyzer.analyze].
  */
 class NonPhotoRepositoryImpl(
     private val dao: NonPhotoDao,
-    private val analyze: suspend (MediaItem) -> NonPhotoResult?,
+    private val judge: suspend (MediaItem) -> Judgement,
     private val clock: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : NonPhotoRepository {
@@ -32,28 +32,26 @@ class NonPhotoRepositoryImpl(
             .flatMap { dao.rowsOf(it) }
             .associate { it.mediaId to it.result() }
 
-    override suspend fun analyze(items: List<MediaItem>): Map<Long, NonPhotoResult> {
+    override suspend fun analyze(items: List<MediaItem>): NonPhotoBatch {
         val saved = cachedOf(items)
         val missing = items.filter { it.id !in saved }
-        if (missing.isEmpty()) return saved
+        if (missing.isEmpty()) return NonPhotoBatch(saved, postponed = 0)
         val gate = Semaphore(PARALLEL_READS)
-        val outcomes = coroutineScope {
-            missing.map { item -> async(io) { gate.withPermit { item to attempt(item) } } }.awaitAll()
+        val judged = coroutineScope {
+            missing.map { item -> async(io) { gate.withPermit { item.id to judge(item) } } }.awaitAll()
+        }
+        val fresh = HashMap<Long, NonPhotoResult>()
+        var postponed = 0
+        for ((id, judgement) in judged) {
+            when (judgement) {
+                is Judgement.Done -> fresh[id] = judgement.result
+                Judgement.Unreadable -> fresh[id] = NonPhotoResult(0.0, null) // remembered as a photo, so it is not tried over and over
+                Judgement.Postponed -> postponed++
+            }
         }
         val now = clock()
-        // A picture that cannot be decoded is remembered as a photo, so it is not tried over and over.
-        val fresh = outcomes.filter { it.second.isSuccess }
-            .associate { (item, outcome) -> item.id to (outcome.getOrNull() ?: NonPhotoResult(0.0, null)) }
         dao.upsertAll(fresh.map { (id, result) -> NonPhotoEntity.of(id, result, now) })
-        return saved + fresh
-    }
-
-    private suspend fun attempt(item: MediaItem): Result<NonPhotoResult?> = try {
-        Result.success(analyze(item))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
+        return NonPhotoBatch(saved + fresh, postponed)
     }
 }
 

@@ -4,6 +4,7 @@ import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.db.DecisionEntity
 import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.NonPhotoBatch
 import dev.photocleaner.domain.model.NonPhotoKind
 import dev.photocleaner.domain.model.NonPhotoResult
 import dev.photocleaner.domain.repository.NonPhotoRepository
@@ -44,11 +45,12 @@ private class FakeNonPhotos(
 
     override suspend fun cachedOf(items: List<MediaItem>) = items.mapNotNull { i -> remembered[i.id]?.let { i.id to it } }.toMap()
 
-    override suspend fun analyze(items: List<MediaItem>): Map<Long, NonPhotoResult> {
+    override suspend fun analyze(items: List<MediaItem>): NonPhotoBatch {
         if (blocks.size >= freeBlocks) gate.await()
         blocks += items.map { it.id }
         items.filter { it.id !in unreadable }.forEach { remembered[it.id] = verdicts[it.id] ?: NonPhotoResult(0.0, null) }
-        return items.mapNotNull { i -> remembered[i.id]?.let { i.id to it } }.toMap()
+        val results = items.mapNotNull { i -> remembered[i.id]?.let { i.id to it } }.toMap()
+        return NonPhotoBatch(results, postponed = items.size - results.size)
     }
 }
 

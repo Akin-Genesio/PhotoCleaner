@@ -1,6 +1,7 @@
 package dev.photocleaner.domain.repository
 
 import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.domain.model.NonPhotoBatch
 import dev.photocleaner.domain.model.NonPhotoResult
 
 /** Which pictures are not photographs. Reading them takes minutes, so what is learned is remembered between runs. */
@@ -10,7 +11,8 @@ interface NonPhotoRepository {
 
     /**
      * The verdict of each of [items], reading the ones not remembered yet. A picture that cannot be read counts as a
-     * photo (and is remembered). One whose text could not be read right now is left out of the answer, so it is tried again.
+     * photo (and is remembered). One that could not be judged right now is not in the results and is counted in
+     * [NonPhotoBatch.postponed], so it is tried again next time.
      */
-    suspend fun analyze(items: List<MediaItem>): Map<Long, NonPhotoResult>
+    suspend fun analyze(items: List<MediaItem>): NonPhotoBatch
 }

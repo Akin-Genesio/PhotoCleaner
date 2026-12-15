@@ -1,7 +1,5 @@
 package dev.photocleaner.domain.reminder
 
-import dev.photocleaner.domain.model.reminderCount
-import dev.photocleaner.domain.model.shouldRemind
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.FakeReminderSettings
 import dev.photocleaner.testing.photos
@@ -28,18 +26,16 @@ class MediaReminderCheckTest {
     }
 
     @Test
-    fun `fifty new items or more are worth a reminder, fewer are not`() {
-        assertFalse(shouldRemind(49))
-        assertTrue(shouldRemind(50))
-        assertTrue(shouldRemind(51))
-    }
+    fun `the number shown is a whole number of fifties, so 62 reads 50 and 130 reads 100`() = runBlocking {
+        for ((added, shown) in listOf(50 to 50, 51 to 50, 62 to 50, 100 to 100, 130 to 100)) {
+            val fresh = FakeMediaSource()
+            val check = MediaReminderCheck(fresh, FakeReminderSettings(baselineSeconds = 1_000L), now = { 2_000L })
+            val items = photos(*LongArray(added) { it + 1L })
+            fresh.items = items
+            items.forEach { fresh.addedAtSeconds[it.id] = 1_500L }
 
-    @Test
-    fun `the number shown is a whole number of steps, so 62 reads 50 and 130 reads 100`() {
-        assertEquals(50, reminderCount(50))
-        assertEquals(50, reminderCount(62))
-        assertEquals(100, reminderCount(100))
-        assertEquals(100, reminderCount(130))
+            assertEquals("$added new", shown, check.check())
+        }
     }
 
     @Test

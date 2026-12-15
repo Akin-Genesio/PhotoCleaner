@@ -119,7 +119,7 @@ internal val reminderViewModelFactory: ViewModelProvider.Factory = viewModelFact
         val app = this[APPLICATION_KEY] as PhotoCleanerApp
         ReminderViewModel(
             app.container.reminderSettings,
-            schedule = { on -> if (on) MediaReminderWork.schedule(app) else MediaReminderWork.cancel(app) },
+            schedule = { on -> MediaReminderWork.sync(app, on) },
             notificationsAllowed = { ReminderNotification.allowed(app) },
         )
     }

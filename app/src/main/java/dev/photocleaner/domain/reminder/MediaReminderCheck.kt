@@ -1,7 +1,5 @@
 package dev.photocleaner.domain.reminder
 
-import dev.photocleaner.domain.model.reminderCount
-import dev.photocleaner.domain.model.shouldRemind
 import dev.photocleaner.domain.repository.MediaSource
 import dev.photocleaner.domain.repository.ReminderSettings
 
@@ -30,13 +28,18 @@ class MediaReminderCheck(
             return null
         }
         val added = source.countAddedSince(settings.baselineSeconds)
-        if (!shouldRemind(added)) return null
+        if (added < STEP) return null
         settings.baselineSeconds = now()
-        return reminderCount(added)
+        return added / STEP * STEP
     }
 
     /** The user is in the app: whatever was added so far is about to be seen, so counting starts again from now. */
     fun markSeen() {
         settings.baselineSeconds = now()
+    }
+
+    private companion object {
+        /** The reminder fires for every this-many photos and videos added to the phone, and shows a whole number of them: 62 reads 50, 130 reads 100. */
+        const val STEP = 50
     }
 }

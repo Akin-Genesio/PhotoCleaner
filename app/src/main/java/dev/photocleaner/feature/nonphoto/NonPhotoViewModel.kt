@@ -6,7 +6,6 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.NonPhotoKind
-import dev.photocleaner.domain.model.NonPhotoResult
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.nonPhotoCandidates
 import dev.photocleaner.domain.model.pendingInOrder
@@ -91,14 +90,7 @@ class NonPhotoViewModel(
 
     private val writeScope: CoroutineScope = writeScope ?: viewModelScope
 
-    private class Source(
-        val phase: NonPhotoPhase,
-        val entries: List<NonPhotoEntry> = emptyList(),
-        val progress: AnalysisProgress? = null,
-        val incomplete: Boolean = false,
-    )
-
-    private val source = MutableStateFlow(Source(NonPhotoPhase.Loading))
+    private val source = MutableStateFlow(NonPhotoSource(NonPhotoPhase.Loading))
     private val filter = MutableStateFlow<NonPhotoKind?>(null)
     private val ticked = MutableStateFlow<Set<Long>>(emptySet())
     private val message = MutableStateFlow<NonPhotoMessage?>(null)
@@ -135,48 +127,21 @@ class NonPhotoViewModel(
     /** Lists what is already known and analyses the rest in the background, resuming from what was saved. */
     fun load() {
         analysis?.cancel()
-        source.value = Source(NonPhotoPhase.Loading)
-        analysis = viewModelScope.launchCatching(onError = { source.value = Source(NonPhotoPhase.Failed) }) {
+        source.value = NonPhotoSource(NonPhotoPhase.Loading)
+        analysis = viewModelScope.launchCatching(onError = { source.value = NonPhotoSource(NonPhotoPhase.Failed) }) {
             val items = repository.loadAll(MediaFilter.All)
             val decisions = repository.observeDecisions().first()
             val candidates = nonPhotoCandidates(items, decisions)
-            val results = HashMap(nonPhotos.cachedOf(candidates))
-            val queue = pendingInOrder(candidates, results)
-            val target = minOf(firstResultsAt, candidates.size)
+            val list = GrowingNonPhotoList(candidates, nonPhotos.cachedOf(candidates), firstResultsAt)
 
-            // What is saved comes first, most "drawn" first; what is found now is added after it.
-            val shown = ArrayList(
-                candidates.mapNotNull { item -> results[item.id]?.let { entryOf(item, it) } }.sortedByDescending { it.score },
-            )
-            var skipped = 0
-            var listed = false
-
-            fun publish(final: Boolean) {
-                val done = results.size + skipped
-                if (!listed && done < target) {
-                    source.value = Source(NonPhotoPhase.Analyzing(done, target))
-                    return
-                }
-                if (!listed) shown.sortByDescending { it.score } // the first list is the best of what has been analysed so far
-                listed = true
-                val progress = if (final) null else AnalysisProgress(done, candidates.size)
-                source.value = Source(NonPhotoPhase.Ready, shown.toList(), progress, incomplete = skipped > 0)
+            source.value = list.snapshot(finished = list.queue.isEmpty())
+            for (block in list.queue.chunked(blockSize)) {
+                list.add(block, nonPhotos.analyze(block))
+                source.value = list.snapshot(finished = false)
             }
-
-            publish(final = queue.isEmpty())
-            for (block in queue.chunked(blockSize)) {
-                val found = nonPhotos.analyze(block)
-                results.putAll(found)
-                skipped += block.count { it.id !in found }
-                shown += block.mapNotNull { item -> found[item.id]?.let { entryOf(item, it) } }.sortedByDescending { it.score }
-                publish(final = false)
-            }
-            if (queue.isNotEmpty()) publish(final = true)
+            if (list.queue.isNotEmpty()) source.value = list.snapshot(finished = true)
         }
     }
-
-    private fun entryOf(item: MediaItem, result: NonPhotoResult): NonPhotoEntry? =
-        result.kind?.let { NonPhotoEntry(item, result.score, it) }
 
     fun setFilter(kind: NonPhotoKind?) {
         filter.value = kind
@@ -218,7 +183,7 @@ class NonPhotoViewModel(
 }
 
 /** The list is shown once this many pictures have been analysed. */
-const val FIRST_RESULTS_AT = 1000
+const val FIRST_RESULTS_AT = 500
 
 /** Pictures read between two updates of the screen, and the unit that is kept if the user leaves midway. */
 private const val BLOCK = 50

@@ -1,9 +1,6 @@
 package dev.photocleaner.debug
 
-import android.content.ContentResolver
 import android.content.Context
-import android.media.ExifInterface
-import android.util.Size
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,28 +41,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import com.google.android.gms.tasks.Task
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import dev.photocleaner.data.NonPhotoAnalyzer
 import dev.photocleaner.data.media.MediaStoreSource
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.domain.model.MetadataHint
 import dev.photocleaner.domain.model.NonPhotoSignals
-import dev.photocleaner.domain.model.metadataHint
 import dev.photocleaner.domain.model.nonPhotoKind
 import dev.photocleaner.domain.model.nonPhotoScore
-import dev.photocleaner.domain.model.nonPhotoSignals
 import dev.photocleaner.platform.mediaUri
 import java.io.File
 import java.util.Locale
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 
 /** One measured image of the sample. [textFraction] is -1 when the text recognition could not run. */
 data class LabRow(
@@ -79,9 +66,6 @@ data class LabRow(
     val kind = nonPhotoKind(score, textFraction.coerceAtLeast(0.0), hint)
     val predictedNonPhoto: Boolean get() = kind != null
 }
-
-private const val SIGNAL_PX = 256
-private const val TEXT_PX = 640
 
 /** A sample of the gallery: every screenshot/download/non-JPEG (up to 120), plus WhatsApp, camera and Instagram pictures. */
 private fun sample(all: List<MediaItem>): List<MediaItem> {
@@ -97,42 +81,11 @@ private fun sample(all: List<MediaItem>): List<MediaItem> {
         pick(rest.filter { "instagram" in path(it) }, 50)
 }
 
-private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { c ->
-    addOnSuccessListener { c.resume(it) }.addOnFailureListener { c.resumeWithException(it) }
-}
-
-private fun hasCameraExif(resolver: ContentResolver, item: MediaItem): Boolean = try {
-    resolver.openInputStream(mediaUri(MediaType.IMAGE, item.id))?.use { ExifInterface(it).getAttribute(ExifInterface.TAG_MAKE) != null } ?: false
+/** Measures [item] with the app's own analyzer, reading the text on every picture (it is the data the weights are tuned on). */
+private suspend fun measure(analyzer: NonPhotoAnalyzer, item: MediaItem): Pair<LabRow?, String?> = try {
+    analyzer.measure(item, alwaysReadText = true)?.let { LabRow(item, it.hint, it.signals, it.textFraction, it.textChars) } to null
 } catch (e: Exception) {
-    false
-}
-
-/** Measures [item]: pixel signals on a 256 px thumbnail, text on a 640 px one. */
-private suspend fun measure(resolver: ContentResolver, item: MediaItem, recognizer: com.google.mlkit.vision.text.TextRecognizer): Pair<LabRow?, String?> {
-    val uri = mediaUri(MediaType.IMAGE, item.id)
-    val (signals, hint) = withContext(Dispatchers.IO) {
-        val bmp = try { resolver.loadThumbnail(uri, Size(SIGNAL_PX, SIGNAL_PX), null) } catch (e: Exception) { return@withContext null to MetadataHint.NONE }
-        val px = IntArray(bmp.width * bmp.height)
-        bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-        val s = nonPhotoSignals(px, bmp.width, bmp.height)
-        bmp.recycle()
-        s to metadataHint(item, hasCameraExif(resolver, item))
-    }
-    if (signals == null) return null to null
-    var fraction = -1.0
-    var chars = 0
-    var error: String? = null
-    try {
-        val bmp = withContext(Dispatchers.IO) { resolver.loadThumbnail(uri, Size(TEXT_PX, TEXT_PX), null) }
-        val text = recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
-        val area = text.textBlocks.sumOf { (it.boundingBox?.let { r -> r.width().toLong() * r.height() } ?: 0L) }
-        fraction = (area.toDouble() / (bmp.width.toLong() * bmp.height)).coerceIn(0.0, 1.0)
-        chars = text.text.length
-        bmp.recycle()
-    } catch (e: Exception) {
-        error = e.javaClass.simpleName + ": " + (e.message ?: "")
-    }
-    return LabRow(item, hint, signals, fraction, chars) to error
+    null to (e.javaClass.simpleName + ": " + (e.message ?: ""))
 }
 
 private fun csvHeader() = "id,folder,name,mime,width,height,hint,flat,colors,dominant,hard,saturation,rows,textFraction,textChars,score,kind,predictedNonPhoto,markedPhoto"
@@ -174,16 +127,15 @@ fun NonPhotoLab(onClose: () -> Unit) {
                             wrong.clear()
                             val resolver = context.contentResolver
                             val picked = sample(MediaStoreSource(resolver).loadMedia())
-                            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                            val analyzer = NonPhotoAnalyzer(resolver)
                             val out = ArrayList<LabRow>()
                             var firstError: String? = null
                             picked.forEachIndexed { index, item ->
-                                val (row, error) = measure(resolver, item, recognizer)
+                                val (row, error) = measure(analyzer, item)
                                 if (row != null) out += row
                                 if (firstError == null) firstError = error
                                 if (index % 10 == 0) status = "Medindo ${index + 1} de ${picked.size}..."
                             }
-                            recognizer.close()
                             rows = out
                             saveCsv(context, "nonphoto_scores.csv", out, emptySet())
                             status = "${out.size} imagens medidas." + (firstError?.let { " Texto indisponível: $it" } ?: " Toque em TODAS as que são fotos (em qualquer seção); as sem marca contam como não-foto.")

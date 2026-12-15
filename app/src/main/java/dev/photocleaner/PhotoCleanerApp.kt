@@ -122,7 +122,7 @@ class AppContainer(context: Context) {
 
     val nonPhotoRepository: NonPhotoRepository = NonPhotoRepositoryImpl(
         dao = database.nonPhotoDao(),
-        analyze = nonPhotoAnalyzer::analyze,
+        judge = nonPhotoAnalyzer::analyze,
     )
 
     val photoAnalysisRepository: PhotoAnalysisRepository = PhotoAnalysisRepositoryImpl(

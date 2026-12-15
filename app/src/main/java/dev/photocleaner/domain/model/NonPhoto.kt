@@ -173,3 +173,26 @@ fun nonPhotoCandidates(items: List<MediaItem>, decisions: Map<Long, Decision>): 
  */
 fun pendingInOrder(candidates: List<MediaItem>, known: Map<Long, NonPhotoResult>): List<MediaItem> =
     candidates.filter { it.id !in known }.sortedBy { it.id }
+
+/** Everything measured about one picture before the verdict: pixel signals, what the file's metadata says, and the text. */
+data class NonPhotoMeasure(
+    val signals: NonPhotoSignals,
+    val hint: MetadataHint,
+    /** Share of the picture covered by text; 0 when the text was not read. */
+    val textFraction: Double,
+    val textChars: Int = 0,
+)
+
+/** How the judging of one picture ended. */
+sealed interface Judgement {
+    data class Done(val result: NonPhotoResult) : Judgement
+
+    /** The picture cannot be decoded: it counts as a photo, and is not tried again. */
+    data object Unreadable : Judgement
+
+    /** It could not be judged right now (the text recognition is not available): nothing is remembered, so it is tried again. */
+    data object Postponed : Judgement
+}
+
+/** The outcome of analysing a block: the verdicts known for it, and how many pictures were left for later. */
+data class NonPhotoBatch(val results: Map<Long, NonPhotoResult>, val postponed: Int)
