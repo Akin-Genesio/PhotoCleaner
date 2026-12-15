@@ -10,6 +10,7 @@ import dev.photocleaner.domain.repository.NonPhotoRepository
 import dev.photocleaner.testing.FakeDecisionDao
 import dev.photocleaner.testing.FakeMediaSource
 import dev.photocleaner.testing.burstPhoto
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -19,23 +20,32 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.ZoneOffset
 
-/** What the detector says, by picture id; [cached] are the ones remembered, [unreadable] cannot be judged now. */
+/**
+ * What the detector says, by picture id; [cached] are the ones remembered, [unreadable] cannot be judged now. After
+ * [freeBlocks] blocks the analysis waits for [release], so a test can look at the screen in the middle of it.
+ */
 private class FakeNonPhotos(
     private val verdicts: Map<Long, NonPhotoResult>,
     cached: Set<Long> = emptySet(),
     private val unreadable: Set<Long> = emptySet(),
+    private val freeBlocks: Int = Int.MAX_VALUE,
 ) : NonPhotoRepository {
     private val remembered = verdicts.filterKeys { it in cached }.toMutableMap()
+    private val gate = CompletableDeferred<Unit>()
     val blocks = mutableListOf<List<Long>>()
+
+    fun release() = gate.complete(Unit)
 
     override suspend fun cachedOf(items: List<MediaItem>) = items.mapNotNull { i -> remembered[i.id]?.let { i.id to it } }.toMap()
 
     override suspend fun analyze(items: List<MediaItem>): Map<Long, NonPhotoResult> {
+        if (blocks.size >= freeBlocks) gate.await()
         blocks += items.map { it.id }
         items.filter { it.id !in unreadable }.forEach { remembered[it.id] = verdicts[it.id] ?: NonPhotoResult(0.0, null) }
         return items.mapNotNull { i -> remembered[i.id]?.let { i.id to it } }.toMap()
@@ -68,9 +78,12 @@ class NonPhotoViewModelTest {
         Dispatchers.resetMain()
     }
 
+    /** The list shows from 3 pictures analysed, in blocks of 2, so a six-picture gallery has a middle to look at. */
     private fun viewModel(nonPhotos: NonPhotoRepository = FakeNonPhotos(verdicts, cached = verdicts.keys)) = NonPhotoViewModel(
         repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
         nonPhotos = nonPhotos,
+        firstResultsAt = 3,
+        blockSize = 2,
     )
 
     private fun decided(id: Long, decision: Decision) = runBlocking {
@@ -154,25 +167,98 @@ class NonPhotoViewModelTest {
     }
 
     @Test
-    fun `when something is not remembered the screen waits for the user before reading anything`() {
-        val analysis = FakeNonPhotos(verdicts, cached = setOf(1L, 2L))
+    fun `nothing is listed until enough pictures are analysed, and the screen says how far it is`() {
+        val analysis = FakeNonPhotos(verdicts, freeBlocks = 1)
         val vm = viewModel(analysis)
 
-        assertEquals(NonPhotoPhase.Analyzing(done = 2, total = 6, started = false), vm.state.value.phase)
-        assertTrue(analysis.blocks.isEmpty())
+        assertEquals(NonPhotoPhase.Analyzing(done = 2, target = 3), vm.state.value.phase)
+        assertTrue(vm.state.value.entries.isEmpty())
     }
 
     @Test
-    fun `after the go-ahead the pictures are read and the list shown`() {
-        val analysis = FakeNonPhotos(verdicts, cached = setOf(1L, 2L))
+    fun `the list appears once enough are analysed while the rest goes on in the background`() {
+        val analysis = FakeNonPhotos(verdicts, freeBlocks = 2)
         val vm = viewModel(analysis)
 
-        vm.startAnalysis()
+        assertEquals(NonPhotoPhase.Ready, vm.state.value.phase)
+        assertEquals(listOf(3L, 4L), vm.shown())
+        assertEquals(AnalysisProgress(done = 4, total = 6), vm.state.value.progress)
+
+        analysis.release()
+
+        assertEquals(listOf(3L, 4L, 6L, 5L), vm.shown()) // what was shown stays where it was; new findings join at the end
+        assertNull(vm.state.value.progress)
+    }
+
+    @Test
+    fun `the first list puts the most drawn first, whatever order the blocks were analysed in`() {
+        val mixed = mapOf(
+            1L to NonPhotoResult(0.5, NonPhotoKind.GRAPHIC),
+            2L to NonPhotoResult(0.9, NonPhotoKind.TEXT),
+            3L to NonPhotoResult(0.7, NonPhotoKind.TEXT),
+        )
+
+        val vm = viewModel(FakeNonPhotos(mixed))
+
+        assertEquals(listOf(2L, 3L, 1L), vm.shown())
+    }
+
+    @Test
+    fun `a ticked picture stays ticked when new results arrive`() {
+        val analysis = FakeNonPhotos(verdicts, freeBlocks = 2)
+        val vm = viewModel(analysis)
+        vm.toggle(3)
+
+        analysis.release()
+
+        assertEquals(setOf(3L), vm.state.value.selected)
+    }
+
+    @Test
+    fun `reopening with saved results lists them at once and only analyses what is left`() {
+        val analysis = FakeNonPhotos(verdicts, cached = setOf(1L, 2L, 3L, 4L), freeBlocks = 0)
+        val vm = viewModel(analysis)
 
         assertEquals(NonPhotoPhase.Ready, vm.state.value.phase)
-        assertEquals(listOf(listOf(3L, 4L, 5L, 6L)), analysis.blocks)
-        assertEquals(listOf(3L, 4L, 6L, 5L), vm.shown())
-        assertFalse(vm.state.value.incomplete)
+        assertEquals(listOf(3L, 4L), vm.shown())
+        assertEquals(AnalysisProgress(done = 4, total = 6), vm.state.value.progress)
+        assertTrue(analysis.blocks.isEmpty())
+
+        analysis.release()
+
+        assertEquals(listOf(listOf(5L, 6L)), analysis.blocks)
+    }
+
+    @Test
+    fun `what was analysed before the screen was left counts the next time`() {
+        // The first visit saved the pictures 1 and 2 and was left; the next one starts from them, not from scratch.
+        val analysis = FakeNonPhotos(verdicts, cached = setOf(1L, 2L), freeBlocks = 0)
+        val vm = viewModel(analysis)
+
+        assertEquals(NonPhotoPhase.Analyzing(done = 2, target = 3), vm.state.value.phase)
+
+        analysis.release()
+
+        assertEquals(listOf(listOf(3L, 4L), listOf(5L, 6L)), analysis.blocks)
+        assertEquals(NonPhotoPhase.Ready, vm.state.value.phase)
+    }
+
+    @Test
+    fun `the pictures to analyse go lowest id first, so what was added since the last visit comes last`() {
+        val analysis = FakeNonPhotos(verdicts, cached = setOf(5L, 6L))
+
+        viewModel(analysis)
+
+        assertEquals(listOf(listOf(1L, 2L), listOf(3L, 4L)), analysis.blocks)
+    }
+
+    @Test
+    fun `nothing left to analyse shows the list without a progress bar`() {
+        val analysis = FakeNonPhotos(verdicts, cached = verdicts.keys)
+        val vm = viewModel(analysis)
+
+        assertNull(vm.state.value.progress)
+        assertTrue(analysis.blocks.isEmpty())
     }
 
     @Test
@@ -180,9 +266,21 @@ class NonPhotoViewModelTest {
         val analysis = FakeNonPhotos(verdicts, cached = setOf(1L, 2L), unreadable = setOf(4L))
         val vm = viewModel(analysis)
 
-        vm.startAnalysis()
-
         assertEquals(listOf(3L, 6L, 5L), vm.shown())
         assertTrue(vm.state.value.incomplete)
+        assertNull(vm.state.value.progress)
+    }
+
+    @Test
+    fun `a gallery smaller than the first-results line is listed when it is done`() {
+        val vm = NonPhotoViewModel(
+            repository = MediaRepositoryImpl(FakeMediaSource(gallery.take(2)), dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
+            nonPhotos = FakeNonPhotos(verdicts),
+            firstResultsAt = 1000,
+            blockSize = 2,
+        )
+
+        assertEquals(NonPhotoPhase.Ready, vm.state.value.phase)
+        assertNull(vm.state.value.progress)
     }
 }

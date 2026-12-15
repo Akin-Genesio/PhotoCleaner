@@ -166,3 +166,10 @@ fun nonPhotoResult(signals: NonPhotoSignals, textFraction: Double, hint: Metadat
 /** The pictures worth looking at: images nobody decided about yet (kept ones, trashed ones and deleted ones are settled). */
 fun nonPhotoCandidates(items: List<MediaItem>, decisions: Map<Long, Decision>): List<MediaItem> =
     items.filter { it.type == MediaType.IMAGE && it.id !in decisions }
+
+/**
+ * The pictures still to analyse, in the order to do it: lowest id first. A media id only grows, so what was added to the
+ * phone after the last visit has a higher id and comes last, and an interrupted analysis resumes right where it stopped.
+ */
+fun pendingInOrder(candidates: List<MediaItem>, known: Map<Long, NonPhotoResult>): List<MediaItem> =
+    candidates.filter { it.id !in known }.sortedBy { it.id }

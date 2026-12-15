@@ -298,8 +298,7 @@
     <string name="home_nonphoto">Não são fotos</string>
     <string name="home_nonphoto_sub">Memes, prints, documentos e artes</string>
     <string name="nonphoto_title">Não são fotos</string>
-    <string name="nonphoto_warning_title">Procurando o que não é foto</string>
-    <string name="nonphoto_warning_body">O app vai olhar cada imagem (formato, cores, bordas e texto) para achar memes, figurinhas, prints, documentos e artes. Na primeira vez pode levar vários minutos; depois o resultado fica guardado.\n\nÉ uma estimativa e pode errar: confira antes de excluir.</string>
+    <string name="nonphoto_preparing">Preparando as primeiras imagens: %1$s de %2$s</string>
     <string name="nonphoto_progress">Analisando %1$s de %2$s imagens</string>
     <string name="nonphoto_note">Estimativa pela imagem: pode errar. Confira antes de excluir.</string>
     <string name="nonphoto_incomplete">Algumas imagens não puderam ser lidas agora (leitura de texto indisponível). Elas serão tentadas de novo na próxima vez.</string>

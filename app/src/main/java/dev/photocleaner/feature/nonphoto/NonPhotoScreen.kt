@@ -1,12 +1,12 @@
 package dev.photocleaner.feature.nonphoto
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyRow
@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -81,23 +80,18 @@ fun NonPhotoScreen(
     }
 
     val phase = state.phase
-    if (phase is NonPhotoPhase.Analyzing && !phase.started) {
-        BackHandler(onBack = onBack)
-        AnalysisWarning(onContinue = viewModel::startAnalysis, onBack = onBack)
-    }
-
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(Modifier.fillMaxSize()) {
             BackTitleRow(title = stringResource(R.string.nonphoto_title), onBack = onBack)
             when {
-                phase is NonPhotoPhase.Analyzing && !phase.started -> Box(Modifier.weight(1f).fillMaxWidth()) // the warning dialog is over it
-                phase is NonPhotoPhase.Analyzing -> AnalysisProgress(phase)
+                phase is NonPhotoPhase.Analyzing -> FirstAnalysis(phase)
                 phase == NonPhotoPhase.Loading -> LoadingState()
                 phase == NonPhotoPhase.Failed -> ErrorState(stringResource(R.string.nonphoto_error), onRetry = viewModel::load)
                 state.entries.isEmpty() -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.nonphoto_empty), style = MaterialTheme.typography.bodyLarge)
                 }
                 else -> {
+                    state.progress?.let { BackgroundProgress(it) }
                     Note(R.string.nonphoto_note)
                     if (state.incomplete) Note(R.string.nonphoto_incomplete)
                     Filters(state, viewModel::setFilter)
@@ -125,36 +119,21 @@ fun NonPhotoScreen(
     }
 }
 
+/** Before there is anything to list: the first pictures are analysed. The screen stays on, since a locked phone would pause it. */
 @Composable
-private fun AnalysisWarning(onContinue: () -> Unit, onBack: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onBack,
-        title = { Text(stringResource(R.string.nonphoto_warning_title)) },
-        text = { Text(stringResource(R.string.nonphoto_warning_body)) },
-        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.similar_warning_continue)) } },
-        dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.similar_warning_back)) } },
-    )
-}
-
-/** Progress of the long analysis. The screen stays on, since a locked phone would pause it. */
-@Composable
-private fun AnalysisProgress(phase: NonPhotoPhase.Analyzing) {
-    val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
-    }
+private fun FirstAnalysis(phase: NonPhotoPhase.Analyzing) {
+    KeepScreenOn()
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = stringResource(R.string.nonphoto_progress, Fmt.number(phase.done), Fmt.number(phase.total)),
+            text = stringResource(R.string.nonphoto_preparing, Fmt.number(phase.done), Fmt.number(phase.target)),
             style = MaterialTheme.typography.titleMedium,
         )
         LinearProgressIndicator(
-            progress = { phase.done.toFloat() / phase.total.coerceAtLeast(1) },
+            progress = { phase.done.toFloat() / phase.target.coerceAtLeast(1) },
             modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
         )
         Text(
@@ -163,6 +142,33 @@ private fun AnalysisProgress(phase: NonPhotoPhase.Analyzing) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** The rest of the pictures are still being analysed behind the list: a thin bar and how far it has got. */
+@Composable
+private fun BackgroundProgress(progress: AnalysisProgress) {
+    KeepScreenOn()
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        LinearProgressIndicator(
+            progress = { progress.done.toFloat() / progress.total.coerceAtLeast(1) },
+            modifier = Modifier.fillMaxWidth().height(4.dp),
+        )
+        Text(
+            text = stringResource(R.string.nonphoto_progress, Fmt.number(progress.done), Fmt.number(progress.total)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
 }
 

@@ -299,8 +299,7 @@
     <string name="home_nonphoto">Not photos</string>
     <string name="home_nonphoto_sub">Memes, screenshots, documents and artwork</string>
     <string name="nonphoto_title">Not photos</string>
-    <string name="nonphoto_warning_title">Looking for what is not a photo</string>
-    <string name="nonphoto_warning_body">The app will look at every picture (format, colors, edges and text) to find memes, stickers, screenshots, documents and artwork. The first time it can take several minutes; afterwards the result is kept.\n\nIt is an estimate and can be wrong: check before deleting.</string>
+    <string name="nonphoto_preparing">Preparing the first pictures: %1$s of %2$s</string>
     <string name="nonphoto_progress">Analyzing %1$s of %2$s pictures</string>
     <string name="nonphoto_note">Estimated from the picture: it can be wrong. Check before deleting.</string>
     <string name="nonphoto_incomplete">Some pictures could not be read right now (text reading unavailable). They will be tried again next time.</string>

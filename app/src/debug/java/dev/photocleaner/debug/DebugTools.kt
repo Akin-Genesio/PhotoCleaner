@@ -55,6 +55,14 @@ fun DebugTools(modifier: Modifier = Modifier) {
         }
         OutlinedButton(modifier = Modifier.padding(top = 8.dp), onClick = { lab = true }) { Text("Laboratório de não-fotos") }
         OutlinedButton(
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { status = nonPhotoRows(context, delete = false) },
+        ) { Text("Contar análise de não-fotos gravada") }
+        OutlinedButton(
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { status = nonPhotoRows(context, delete = true) },
+        ) { Text("Apagar análise de não-fotos") }
+        OutlinedButton(
             enabled = !busy,
             modifier = Modifier.padding(top = 8.dp),
             onClick = {
@@ -119,4 +127,22 @@ fun DebugTools(modifier: Modifier = Modifier) {
             Text(text = it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         }
     }
+}
+
+/**
+ * The saved "not photos" verdicts, counted or forgotten, straight on the database file: lets a test start the first
+ * analysis again without touching the decisions (kept, trashed) that the app also keeps there.
+ */
+private fun nonPhotoRows(context: android.content.Context, delete: Boolean): String = try {
+    android.database.sqlite.SQLiteDatabase.openDatabase(
+        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
+    ).use { db ->
+        if (delete) db.execSQL("DELETE FROM non_photo")
+        db.rawQuery("SELECT COUNT(*) FROM non_photo", null).use { c ->
+            c.moveToFirst()
+            (if (delete) "Análise apagada. " else "") + "Análises gravadas: ${c.getInt(0)}"
+        }
+    }
+} catch (e: Exception) {
+    "Falhou: ${e.message}"
 }

@@ -136,4 +136,12 @@ class NonPhotoTest {
 
         assertEquals(listOf(1L, 4L), found.map { it.id })
     }
+
+    @Test
+    fun `the pictures still to analyse go lowest id first and skip the known ones`() {
+        val all = listOf(7L, 3L, 9L, 1L, 5L).map { item().copy(id = it) }
+        val known = mapOf(3L to NonPhotoResult(0.1, null), 7L to NonPhotoResult(0.9, NonPhotoKind.TEXT))
+
+        assertEquals(listOf(1L, 5L, 9L), pendingInOrder(all, known).map { it.id })
+    }
 }
