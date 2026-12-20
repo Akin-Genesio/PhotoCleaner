@@ -46,6 +46,8 @@ import dev.photocleaner.R
 import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.debug.DebugTools
 import dev.photocleaner.domain.model.MediaFilter
+import dev.photocleaner.domain.model.ReviewerStatus
+import dev.photocleaner.feature.review.reviewerLevelName
 import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState
@@ -87,13 +89,14 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay, onOpenVault)
+        is StatsUiState.Ready -> HomeContent(s.stats, s.reviewer, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay, onOpenVault)
     }
 }
 
 @Composable
 private fun HomeContent(
     stats: GalleryStats,
+    reviewer: ReviewerStatus,
     trashCount: Int,
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
@@ -113,14 +116,23 @@ private fun HomeContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
+            // The app's name on the left and, in the same line, the reviewer's level on the right.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.reviewer_level_short, reviewerLevelName(reviewer.level)),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.home_title),
                         style = MaterialTheme.typography.headlineMedium,

@@ -7,9 +7,9 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Keeps the translation complete, like the dashboard's `lingui:check`: Portuguese (`values/`) is the source and the
- * English file (`values-en/`) must have every string and plural, with the same placeholders, and no empty text.
- * Write new text in Portuguese first, then translate it in the same change.
+ * Keeps the translation complete, like the dashboard's `lingui:check`: English (`values/`, the default language) is the
+ * source and the Portuguese file (`values-pt/`, used for any Portuguese) must have every string and plural, with the
+ * same placeholders, and no empty text. Write new text in English first, then translate it in the same change.
  */
 class StringsParityTest {
 
@@ -39,16 +39,16 @@ class StringsParityTest {
         return entries
     }
 
-    private val portuguese = read("values/strings.xml")
-    private val english = read("values-en/strings.xml")
+    private val english = read("values/strings.xml")
+    private val portuguese = read("values-pt/strings.xml")
 
     /** `%1$s`, `%2$d`, `%s`, `%d` and `\n` in the order they appear. */
     private fun markers(text: String) = Regex("%(\\d+\\$)?[sd]|\\\\n").findAll(text).map { it.value }.toList().sorted()
 
     @Test
-    fun `every Portuguese text has an English one, and no English text is left over`() {
-        assertEquals("missing in English", emptyList<String>(), (portuguese.keys - english.keys).sorted())
-        assertEquals("not in Portuguese", emptyList<String>(), (english.keys - portuguese.keys).sorted())
+    fun `every English text has a Portuguese one, and no Portuguese text is left over`() {
+        assertEquals("missing in Portuguese", emptyList<String>(), (english.keys - portuguese.keys).sorted())
+        assertEquals("not in English", emptyList<String>(), (portuguese.keys - english.keys).sorted())
     }
 
     @Test
@@ -61,23 +61,23 @@ class StringsParityTest {
     }
 
     @Test
-    fun `English texts are filled in and plurals have their one and other`() {
-        val empty = english.filter { (_, entry) -> entry.texts.any { it.isBlank() } }.keys
-        assertEquals("empty English text", emptyList<String>(), empty.sorted())
-        val shortPlurals = english.filter { (name, entry) -> portuguese[name]?.texts?.size?.let { it > 1 } == true && entry.texts.size != 2 }.keys
+    fun `Portuguese texts are filled in and plurals have their one and other`() {
+        val empty = (english + portuguese).filter { (_, entry) -> entry.texts.any { it.isBlank() } }.keys
+        assertEquals("empty text", emptyList<String>(), empty.sorted())
+        val shortPlurals = portuguese.filter { (name, entry) -> english[name]?.texts?.size?.let { it > 1 } == true && entry.texts.size != 2 }.keys
         assertEquals("plurals must have one and other", emptyList<String>(), shortPlurals.sorted())
     }
 
     @Test
-    fun `an English text identical to the Portuguese one is on purpose`() {
+    fun `a Portuguese text identical to the English one is on purpose`() {
         // Names of products and words that are the same in both languages; anything else is probably an untranslated copy.
         val allowed = setOf(
-            "app_name", "category_whatsapp", "category_instagram", "category_screenshots", "category_downloads",
+            "app_name", "category_whatsapp", "category_instagram", "category_screenshots", "category_downloads", "reviewer_level_master",
         )
         val untranslated = portuguese.filter { (name, pt) ->
             val en = english[name] ?: return@filter false
             name !in allowed && pt.texts == en.texts && pt.texts.any { text -> text.any { it.isLetter() } }
         }.keys
-        assertEquals("same as Portuguese", emptyList<String>(), untranslated.sorted())
+        assertEquals("same as English", emptyList<String>(), untranslated.sorted())
     }
 }

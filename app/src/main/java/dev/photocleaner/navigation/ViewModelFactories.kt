@@ -39,7 +39,7 @@ import dev.photocleaner.feature.widget.PhotoOfTheDayViewModel
 private fun CreationExtras.container(): AppContainer = (this[APPLICATION_KEY] as PhotoCleanerApp).container
 
 internal val statsViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
-    initializer { GalleryStatsViewModel(container().mediaRepository) }
+    initializer { container().let { GalleryStatsViewModel(it.mediaRepository, it.reviewerProgress) } }
 }
 
 internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
@@ -49,7 +49,7 @@ internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFa
 internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference)
+        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference, container.reviewerProgress)
     }
 }
 

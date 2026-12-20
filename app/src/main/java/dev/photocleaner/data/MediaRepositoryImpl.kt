@@ -93,6 +93,7 @@ class MediaRepositoryImpl(
                 total = inFilter.size,
                 kept = kept,
                 trashed = trashed,
+                reviewed = decidedSet.size,
             )
         }
     }
@@ -112,6 +113,7 @@ class MediaRepositoryImpl(
                 similarCamera = findSimilarGroups(items, decided).stat(),
                 similarGeneral = generalSimilarStat(items, decided, hashes),
                 kept = items.count { decided[it.id] == Decision.KEEP },
+                reviewed = decided.size,
             )
         }
     }

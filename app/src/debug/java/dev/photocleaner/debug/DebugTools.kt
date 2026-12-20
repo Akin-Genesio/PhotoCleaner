@@ -53,6 +53,22 @@ fun DebugTools(modifier: Modifier = Modifier) {
         ) {
             Text("Gerar 20 fotos de teste")
         }
+        OutlinedButton(
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = {
+                // Forgets the levels and congratulations already shown, so the dialogs can be seen again.
+                (context.applicationContext as dev.photocleaner.PhotoCleanerApp).container.reviewerLog.reset()
+                status = "Conquistas de revisão zeradas."
+            },
+        ) { Text("Zerar conquistas de revisão") }
+        OutlinedButton(
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { status = forgetTestDecisions(context) },
+        ) { Text("Esquecer decisões das fotos de teste de 2001") }
+        OutlinedButton(
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { status = forgetOrphanDecisions(context) },
+        ) { Text("Esquecer decisões de itens que não existem mais") }
         OutlinedButton(modifier = Modifier.padding(top = 8.dp), onClick = { lab = true }) { Text("Laboratório de não-fotos") }
         OutlinedButton(
             modifier = Modifier.padding(top = 8.dp),
@@ -142,6 +158,55 @@ private fun nonPhotoRows(context: android.content.Context, delete: Boolean): Str
             c.moveToFirst()
             (if (delete) "Análise apagada. " else "") + "Análises gravadas: ${c.getInt(0)}"
         }
+    }
+} catch (e: Exception) {
+    "Falhou: ${e.message}"
+}
+
+/**
+ * Forgets the decisions made on the test pictures named `IMG-2001*-WA*`, found in MediaStore, so testing the
+ * congratulations does not leave decisions behind in the user's progress. Run it before deleting the files.
+ */
+private fun forgetTestDecisions(context: android.content.Context): String = try {
+    val ids = ArrayList<Long>()
+    context.contentResolver.query(
+        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        arrayOf(android.provider.MediaStore.Images.Media._ID),
+        "${android.provider.MediaStore.Images.Media.DISPLAY_NAME} LIKE ?",
+        arrayOf("IMG-2001%-WA%"),
+        null,
+    )?.use { while (it.moveToNext()) ids += it.getLong(0) }
+    android.database.sqlite.SQLiteDatabase.openDatabase(
+        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
+    ).use { db ->
+        var removed = 0
+        ids.chunked(500).forEach { chunk ->
+            removed += db.delete("media_decision", "mediaId IN (${chunk.joinToString(",")})", null)
+        }
+        "Fotos de teste: ${ids.size}; decisões esquecidas: $removed"
+    }
+} catch (e: Exception) {
+    "Falhou: ${e.message}"
+}
+
+/**
+ * Forgets the kept and trashed decisions about items that are no longer in MediaStore (test pictures deleted from the
+ * phone). Decisions marked as deleted for good stay: those items are gone on purpose.
+ */
+private fun forgetOrphanDecisions(context: android.content.Context): String = try {
+    val existing = HashSet<Long>()
+    for (uri in listOf(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI)) {
+        context.contentResolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns._ID), null, null, null)?.use { while (it.moveToNext()) existing += it.getLong(0) }
+    }
+    android.database.sqlite.SQLiteDatabase.openDatabase(
+        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
+    ).use { db ->
+        val orphans = ArrayList<Long>()
+        db.rawQuery("SELECT mediaId FROM media_decision WHERE decision != 'DELETED'", null).use { c ->
+            while (c.moveToNext()) if (c.getLong(0) !in existing) orphans += c.getLong(0)
+        }
+        orphans.chunked(500).forEach { chunk -> db.delete("media_decision", "mediaId IN (${chunk.joinToString(",")})", null) }
+        "Decisões esquecidas de itens que não existem mais: ${orphans.size}"
     }
 } catch (e: Exception) {
     "Falhou: ${e.message}"

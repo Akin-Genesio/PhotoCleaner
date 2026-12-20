@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The languages the app is translated into; Android 13+ offers them as the app's own language in its settings. -->
+<!-- The languages the app is translated into (English is the default); Android 13+ offers them as the app's own language in its settings. Any Portuguese (Brazil, Portugal...) uses the Portuguese texts. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
-    <locale android:name="pt-BR" />
     <locale android:name="en" />
+    <locale android:name="pt" />
 </locale-config>

@@ -67,4 +67,13 @@ class FmtTest {
         assertEquals("0:07", Fmt.duration(7_999))
         assertEquals("0:00", Fmt.duration(-5))
     }
+
+    @Test
+    fun `the app speaks Portuguese for any Portuguese phone, the phone's English, and English for any other language`() {
+        assertEquals("pt", Fmt.appLocale(Locale.forLanguageTag("pt-PT")).language)
+        assertEquals("pt-BR", Fmt.appLocale(Locale.forLanguageTag("pt-BR")).toLanguageTag())
+        assertEquals("en-GB", Fmt.appLocale(Locale.forLanguageTag("en-GB")).toLanguageTag())
+        assertEquals(Locale.ENGLISH, Fmt.appLocale(Locale.forLanguageTag("es-ES")))
+        assertEquals(Locale.ENGLISH, Fmt.appLocale(Locale.forLanguageTag("ja-JP")))
+    }
 }

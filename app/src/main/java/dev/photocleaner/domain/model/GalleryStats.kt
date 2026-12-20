@@ -33,6 +33,8 @@ data class GalleryStats(
     val favorites: Stat = Stat(0, 0),
     /** The albums, by name, for the "Álbuns" buttons. */
     val albums: List<AlbumSummary> = emptyList(),
+    /** Every decision recorded (kept, trashed or deleted for good): how many items the user has reviewed in all. */
+    val reviewed: Int = 0,
 )
 
 /**

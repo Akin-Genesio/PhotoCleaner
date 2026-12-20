@@ -112,6 +112,8 @@ fun ReviewScreen(
     LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
+    val celebrations by viewModel.celebrations.collectAsStateWithLifecycle()
+    celebrations.firstOrNull()?.let { CelebrationDialog(it, onDismiss = viewModel::celebrationShown) }
     val gallery by galleryViewModel.state.collectAsStateWithLifecycle()
     val selecting = mode == ReviewMode.Gallery && gallery.selecting
     var renaming by remember { mutableStateOf(false) }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -26,7 +27,7 @@ import dev.photocleaner.ui.common.BackTitleRow
 
 /** The one setting there is: the media-management access, so the user can grant it or take it back. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: ReminderViewModel) {
+fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: ReminderViewModel, onOpenFaq: () -> Unit, onOpenAbout: () -> Unit) {
     // The grant happens in the system's settings; read it again when the user comes back.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -53,6 +54,9 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: Rem
             }
             Spacer(Modifier.height(24.dp))
             ReminderSetting(reminder)
+            Spacer(Modifier.height(24.dp))
+            TextButton(onClick = onOpenFaq) { Text(stringResource(R.string.settings_faq)) }
+            TextButton(onClick = onOpenAbout) { Text(stringResource(R.string.settings_about)) }
         }
     }
 }

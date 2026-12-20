@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhotoCleaner</string>
+
+    <string name="permission_title">Acesso às suas fotos</string>
+    <string name="permission_body">O PhotoCleaner precisa ler a sua galeria para mostrar uma foto ou vídeo por vez. Nada sai do seu celular.</string>
+    <string name="permission_blocked_body">O acesso às fotos foi negado. Abra as configurações do app e permita o acesso a fotos e vídeos.</string>
+    <string name="permission_button_allow">Permitir acesso</string>
+    <string name="permission_button_settings">Abrir configurações</string>
+
+    <string name="partial_title">Acesso parcial</string>
+    <string name="partial_body">Você liberou só algumas fotos, então só elas vão aparecer. Para revisar a galeria toda, permita o acesso a todas as fotos.</string>
+    <string name="partial_button_all">Permitir todas</string>
+    <string name="partial_button_continue">Continuar assim</string>
+
+    <!-- Numbers arrive already formatted for the phone language (see Fmt), hence %s and not %d. -->
+    <string name="review_progress">%1$s de %2$s revisadas</string>
+    <string name="review_photo_description">Item %1$s de %2$s</string>
+    <string name="review_empty">Nenhuma foto aqui</string>
+    <string name="review_error">Não foi possível carregar a galeria.</string>
+    <string name="review_done_title">Tudo revisado!</string>
+    <string name="review_done_summary">%1$s mantidos, %2$s marcados para excluir</string>
+
+    <string name="action_keep">Manter</string>
+    <string name="action_trash">Excluir</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="review_undo_last">Desfazer última decisão</string>
+    <string name="review_save_failed">Não foi possível salvar. Sua revisão pode não ser lembrada.</string>
+
+    <string name="action_back">Voltar</string>
+    <string name="action_retry">Tentar de novo</string>
+
+    <string name="home_title">O que você quer revisar?</string>
+    <string name="home_all">Tudo</string>
+    <string name="home_months">Meses</string>
+    <string name="home_categories">Categorias</string>
+    <string name="stats_error">Não foi possível ler as suas fotos e vídeos.</string>
+    <string name="stat_pending">%1$s itens · %2$s por revisar</string>
+    <string name="stat_done">%1$s itens · tudo revisado</string>
+    <plurals name="months_count">
+        <item quantity="one">%d mês</item>
+        <item quantity="other">%d meses</item>
+    </plurals>
+
+    <plurals name="trash_button_description">
+        <item quantity="one">Lixeira, %d item</item>
+        <item quantity="other">Lixeira, %d itens</item>
+    </plurals>
+    <string name="trash_title">Lixeira</string>
+    <plurals name="trash_summary">
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s itens · %2$s</item>
+    </plurals>
+    <string name="trash_freed">%s liberados até agora</string>
+    <string name="trash_empty">A lixeira está vazia</string>
+    <string name="trash_empty_hint">Os itens que você marcar com ✕ aparecem aqui.</string>
+    <plurals name="trash_selected">
+        <item quantity="one">%d selecionada</item>
+        <item quantity="other">%d selecionadas</item>
+    </plurals>
+    <string name="trash_select_all">Selecionar tudo</string>
+    <string name="trash_clear_selection">Limpar</string>
+    <string name="trash_restore_all">Restaurar tudo</string>
+    <string name="trash_restore_selected">Restaurar %s</string>
+    <string name="trash_delete_all">Excluir tudo</string>
+    <string name="trash_delete_selected">Excluir %s</string>
+    <string name="trash_batch">Lote %1$d de %2$d</string>
+    <string name="trash_photo_description">Item %1$s de %2$s na lixeira</string>
+    <string name="trash_video_description">Item %1$s de %2$s na lixeira, vídeo</string>
+    <plurals name="trash_msg_deleted">
+        <item quantity="one">%1$s item excluído · %2$s liberados</item>
+        <item quantity="other">%1$s itens excluídos · %2$s liberados</item>
+    </plurals>
+    <string name="trash_msg_partly">%1$s excluídos. %2$s não puderam ser excluídos e continuam na lixeira.</string>
+    <plurals name="trash_msg_restored">
+        <item quantity="one">%1$s item restaurado. Ele volta para a revisão.</item>
+        <item quantity="other">%1$s itens restaurados. Eles voltam para a revisão.</item>
+    </plurals>
+    <string name="trash_msg_not_deleted">Nada foi excluído.</string>
+    <string name="trash_msg_error">Não foi possível concluir. Tente de novo.</string>
+
+    <string name="category_camera">Câmera</string>
+    <string name="category_whatsapp">WhatsApp</string>
+    <string name="category_instagram">Instagram</string>
+    <string name="category_screenshots">Screenshots</string>
+    <string name="category_downloads">Downloads</string>
+    <string name="category_videos">Vídeos</string>
+
+    <string name="videos_title">Acesso a vídeos</string>
+    <string name="videos_body">Para revisar vídeos, permita também o acesso aos vídeos. Você pode continuar só com as fotos.</string>
+    <string name="videos_button_allow">Permitir vídeos</string>
+    <string name="videos_button_continue">Continuar só com fotos</string>
+
+    <string name="video_card_description">Item %1$s de %2$s, vídeo de %3$s</string>
+    <string name="video_duration_description">Duração %s</string>
+    <string name="video_sound_on">Ligar o som</string>
+    <string name="video_sound_off">Desligar o som</string>
+    <string name="video_paused">Vídeo pausado. Toque para continuar.</string>
+    <string name="video_error">Não foi possível reproduzir este vídeo.</string>
+
+    <string name="mode_selection">Seleção</string>
+    <string name="mode_gallery">Galeria</string>
+
+    <plurals name="gallery_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s itens</item>
+    </plurals>
+    <plurals name="gallery_selected">
+        <item quantity="one">%1$s selecionado</item>
+        <item quantity="other">%1$s selecionados</item>
+    </plurals>
+    <string name="gallery_select_all">Selecionar tudo</string>
+    <string name="gallery_action_trash">Excluir</string>
+    <string name="gallery_action_keep">Manter</string>
+    <plurals name="gallery_msg_trashed">
+        <item quantity="one">%1$s item enviado para a lixeira</item>
+        <item quantity="other">%1$s itens enviados para a lixeira</item>
+    </plurals>
+    <plurals name="gallery_msg_kept">
+        <item quantity="one">%1$s item mantido</item>
+        <item quantity="other">%1$s itens mantidos</item>
+    </plurals>
+    <string name="gallery_msg_error">Não foi possível salvar. Tente de novo.</string>
+    <string name="gallery_empty">Nada por aqui</string>
+    <string name="gallery_error">Não foi possível ler a galeria.</string>
+    <string name="gallery_item_description">Item %1$s de %2$s</string>
+    <string name="gallery_video_description">Item %1$s de %2$s, vídeo de %3$s</string>
+    <string name="gallery_reviewed">Já revisado e mantido</string>
+    <string name="viewer_title">%1$s de %2$s</string>
+
+    <string name="home_similar_camera">Fotos parecidas câmera</string>
+    <string name="home_similar_general">Fotos parecidas gerais</string>
+    <plurals name="similar_general_to_analyze">
+        <item quantity="one">Analisar %1$s foto</item>
+        <item quantity="other">Analisar %1$s fotos</item>
+    </plurals>
+    <string name="similar_general_progress">%1$s de %2$s fotos analisadas</string>
+    <plurals name="similar_count">
+        <item quantity="one">%1$s grupo · %2$s fotos</item>
+        <item quantity="other">%1$s grupos · %2$s fotos</item>
+    </plurals>
+    <string name="similar_title_camera">Fotos parecidas câmera</string>
+    <string name="similar_title_general">Fotos parecidas gerais</string>
+    <string name="similar_warning_title">Calculando semelhanças</string>
+    <string name="similar_warning_body">As fotos podem demorar para carregar, pois estamos calculando a semelhança entre elas pela imagem. Na primeira vez pode levar vários minutos; depois o resultado fica guardado.\n\nO cálculo é uma estimativa e pode conter erros: confira os grupos antes de excluir.</string>
+    <string name="similar_warning_continue">Continuar</string>
+    <string name="similar_warning_back">Voltar</string>
+    <string name="similar_hashing">Analisando %1$s de %2$s fotos</string>
+    <string name="similar_hashing_hint">Mantenha o app aberto. Se você sair, o que já foi calculado fica guardado.</string>
+    <string name="similar_general_note">Semelhança calculada pela imagem: pode conter erros. Confira antes de excluir.</string>
+    <string name="similar_group_header">%1$s fotos · %2$s</string>
+    <string name="similar_best">Melhor</string>
+    <string name="similar_select">Selecionar todas, menos a melhor</string>
+    <string name="similar_select_all">Selecionar todas, menos as melhores</string>
+    <string name="similar_clear_all">Limpar seleção</string>
+    <string name="similar_tick">Marcar para excluir</string>
+    <string name="similar_analyzing">Analisando %1$s de %2$s</string>
+    <string name="similar_analysis_failed">Não foi possível analisar a nitidez. Escolha à mão.</string>
+    <plurals name="similar_exclude_group">
+        <item quantity="one">Excluir %1$s</item>
+        <item quantity="other">Excluir %1$s</item>
+    </plurals>
+    <plurals name="similar_exclude_all">
+        <item quantity="one">Excluir %1$s foto</item>
+        <item quantity="other">Excluir %1$s fotos</item>
+    </plurals>
+    <plurals name="similar_msg_trashed">
+        <item quantity="one">%1$s foto enviada para a lixeira</item>
+        <item quantity="other">%1$s fotos enviadas para a lixeira</item>
+    </plurals>
+    <string name="similar_empty">Nenhuma foto parecida</string>
+    <string name="similar_error">Não foi possível ler as fotos parecidas.</string>
+    <string name="similar_photo_description">Foto %1$s de %2$s do grupo</string>
+
+    <string name="home_reviewed">Itens revisados</string>
+    <string name="reviewed_title">Itens revisados</string>
+    <plurals name="reviewed_summary">
+        <item quantity="one">%1$s item mantido · %2$s</item>
+        <item quantity="other">%1$s itens mantidos · %2$s</item>
+    </plurals>
+    <string name="reviewed_empty">Nenhum item revisado</string>
+    <string name="reviewed_empty_hint">Os itens que você marcar com ✓ aparecem aqui.</string>
+    <string name="reviewed_error">Não foi possível ler os itens revisados.</string>
+    <string name="reviewed_item_description">Item %1$s de %2$s revisados</string>
+    <string name="reviewed_video_description">Item %1$s de %2$s revisados, vídeo</string>
+    <plurals name="reviewed_msg_restored">
+        <item quantity="one">%1$s item voltou para revisão</item>
+        <item quantity="other">%1$s itens voltaram para revisão</item>
+    </plurals>
+    <plurals name="reviewed_msg_trashed">
+        <item quantity="one">%1$s item enviado para a lixeira</item>
+        <item quantity="other">%1$s itens enviados para a lixeira</item>
+    </plurals>
+
+    <string name="home_favorites">Favoritas</string>
+    <string name="favorite_add">Favoritar</string>
+    <string name="favorite_remove">Tirar das favoritas</string>
+    <string name="favorite_cell_description">Favorita</string>
+    <string name="gallery_action_favorite">Favoritar</string>
+    <string name="gallery_action_unfavorite">Desfavoritar</string>
+    <string name="home_settings">Ajustes</string>
+    <string name="settings_title">Ajustes</string>
+    <string name="access_title">Confirmações do Android</string>
+    <string name="access_body">Com o acesso de gerenciamento de mídia, o app favorita e organiza suas fotos sem pedir a confirmação do Android a cada vez. Excluir de vez continua pedindo a sua confirmação.</string>
+    <string name="access_on">Ligado: o app não pede confirmação ao favoritar.</string>
+    <string name="access_off">Desligado: o Android pede a confirmação a cada ação.</string>
+    <string name="access_allow">Permitir</string>
+    <string name="access_open_settings">Abrir ajustes do Android</string>
+    <string name="access_not_now">Agora não</string>
+    <string name="access_prompt_title">Permitir gerenciar mídia?</string>
+    <string name="delete_forever_title">Excluir para sempre?</string>
+    <plurals name="delete_forever_body">
+        <item quantity="one">%1$s item será excluído de vez. O Android não vai perguntar de novo.</item>
+        <item quantity="other">%1$s itens serão excluídos de vez. O Android não vai perguntar de novo.</item>
+    </plurals>
+    <string name="delete_forever_confirm">Excluir</string>
+    <string name="delete_forever_cancel">Cancelar</string>
+
+    <string name="home_albums">Álbuns</string>
+    <string name="album_cover_description">Capa do álbum %1$s</string>
+    <string name="album_action_add">Álbum</string>
+    <string name="album_action_remove">Tirar do álbum</string>
+    <string name="album_action_cover">Capa do álbum</string>
+    <string name="action_more">Mais ações</string>
+    <string name="widget_label">Foto do dia</string>
+    <string name="widget_description">Uma foto sua por dia, com botão para trocar ou excluir</string>
+    <string name="widget_photo_description">Foto do dia</string>
+    <string name="widget_other_photo">Outra foto</string>
+    <string name="widget_trash_photo">Enviar para a lixeira</string>
+    <string name="widget_empty">Abra o PhotoCleaner para escolher as fotos do dia</string>
+    <string name="home_photo_of_the_day">Foto do dia</string>
+    <string name="home_photo_of_the_day_subtitle">Um widget com uma foto sua por dia</string>
+    <string name="potd_title">Foto do dia</string>
+    <string name="potd_intro">Escolha de onde vêm as fotos do widget. Vídeos e fotos na lixeira nunca entram.</string>
+    <string name="potd_all">Todas as fotos</string>
+    <string name="potd_all_hint">Pega todas as fotos do aparelho e ignora as outras opções</string>
+    <string name="potd_favorites">Favoritas</string>
+    <string name="potd_only_kept">Só as que mantive (✓)</string>
+    <string name="potd_categories">Categorias</string>
+    <string name="potd_albums">Álbuns</string>
+    <string name="potd_count">%1$s fotos no conjunto</string>
+    <string name="potd_count_zero">Nenhuma foto neste conjunto</string>
+    <string name="potd_today">Foto de hoje</string>
+    <string name="potd_add_widget">Adicionar à tela inicial</string>
+    <string name="potd_add_hint">Se nada acontecer, segure a tela inicial, toque em Widgets e escolha PhotoCleaner. Em celulares Xiaomi, também dá para ligar “Atalhos na tela inicial” nas permissões do app.</string>
+    <string name="potd_xiaomi_help">Em celulares Xiaomi, os botões do widget só funcionam se o app puder iniciar em segundo plano: ligue o PhotoCleaner em “Inicialização automática”. Para o botão acima, ligue também “Atalhos na tela inicial” nas permissões.</string>
+    <string name="potd_open_autostart">Inicialização automática</string>
+    <string name="potd_added">Widget adicionado à tela inicial</string>
+    <string name="potd_pin_help_title">O launcher não adicionou o widget</string>
+    <string name="potd_pin_help_body">Seu launcher recusou o pedido, o que acontece em celulares Xiaomi sem a permissão \"Atalhos na tela inicial\". Ligue-a nas permissões do app e tente de novo, ou segure a tela inicial, toque em Widgets e escolha PhotoCleaner.</string>
+    <string name="potd_pin_help_open">Abrir permissões</string>
+    <string name="potd_pin_help_close">Fechar</string>
+    <string name="potd_add_unsupported">Seu launcher não deixa adicionar por aqui. Segure a tela inicial e escolha Widgets &gt; PhotoCleaner.</string>
+    <string name="home_vault">Cofre</string>
+    <string name="home_vault_subtitle">Fotos e vídeos protegidos pela senha do celular</string>
+    <string name="vault_title">Cofre</string>
+    <string name="vault_locked">O cofre está trancado</string>
+    <string name="vault_unlock">Abrir com a senha do celular</string>
+    <string name="vault_empty">O cofre está vazio. Selecione fotos ou vídeos e use “Mover para o cofre” no menu ⋮.</string>
+    <string name="vault_action_move">Mover para o cofre</string>
+    <string name="vault_action_restore">Restaurar para a galeria</string>
+    <string name="vault_action_delete">Excluir de vez</string>
+    <string name="vault_item_photo">Foto no cofre</string>
+    <string name="vault_item_video">Vídeo no cofre</string>
+    <string name="vault_auth_title">Cofre do PhotoCleaner</string>
+    <string name="vault_auth_subtitle">Confirme com a senha, o padrão ou a biometria do celular</string>
+    <string name="vault_cancel">Cancelar</string>
+    <string name="vault_notice_title">Antes de usar o cofre</string>
+    <string name="vault_notice_body">O PhotoCleaner copia o item para uma área privada do app e depois apaga o original do celular. Só o app enxerga o cofre, e ele abre com a senha do celular.\n\nAtenção: desinstalar o app ou limpar os dados dele apaga o cofre para sempre. Se o Google Fotos faz backup, a cópia na nuvem continua lá. A trava é a do app: não protege contra quem tem acesso total ao aparelho.</string>
+    <plurals name="vault_confirm_title">
+        <item quantity="one">Mover %d item para o cofre?</item>
+        <item quantity="other">Mover %d itens para o cofre?</item>
+    </plurals>
+    <string name="vault_confirm_more">e mais %d</string>
+    <string name="vault_confirm_body">Os originais serão apagados do celular (e do app de onde vieram, como o WhatsApp). Confira os nomes antes de continuar.</string>
+    <string name="vault_confirm_ok">Mover</string>
+    <string name="vault_notice_ok">Entendi</string>
+    <string name="vault_moved">%1$d de %2$d itens estão no cofre</string>
+    <string name="vault_move_failed">Nada foi movido para o cofre</string>
+    <string name="vault_no_screen_lock">Defina uma senha, padrão ou biometria de tela no celular para usar o cofre</string>
+    <string name="vault_restored">%1$d de %2$d itens voltaram para a galeria</string>
+    <string name="vault_error">Não foi possível concluir a operação no cofre</string>
+    <string name="vault_delete_title">Excluir de vez?</string>
+    <string name="vault_delete_body">Os itens escolhidos serão apagados do cofre para sempre. Não há como desfazer.</string>
+    <string name="vault_delete_confirm">Excluir</string>
+    <string name="sort_newest_first">Mais recentes primeiro (toque para inverter)</string>
+    <string name="sort_oldest_first">Mais antigas primeiro (toque para inverter)</string>
+    <string name="reminder_channel">Lembretes</string>
+    <string name="reminder_text">Você acrescentou %1$s+ arquivos de mídia recentemente. Não esqueça de usar o PhotoCleaner para decidir quais devem ser mantidos.</string>
+    <string name="reminder_prompt_title">Lembrar de limpar?</string>
+    <string name="reminder_prompt_body">O PhotoCleaner pode avisar quando você adicionar 50 ou mais fotos e vídeos ao celular, para você lembrar de decidir quais manter.</string>
+    <string name="reminder_enable">Ativar</string>
+    <string name="reminder_not_now">Agora não</string>
+    <string name="reminder_title">Lembrete de novas mídias</string>
+    <string name="reminder_body">Avisa a cada 50 fotos ou vídeos adicionados ao celular. Abrir o app zera a contagem.</string>
+    <string name="reminder_blocked">As notificações do PhotoCleaner estão bloqueadas no Android. Permita-as nas configurações para receber o lembrete.</string>
+    <string name="reminder_open_settings">Abrir configurações de notificações</string>
+    <string name="home_nonphoto">Não são fotos</string>
+    <string name="home_nonphoto_sub">Memes, prints, documentos e artes</string>
+    <string name="nonphoto_title">Não são fotos</string>
+    <string name="nonphoto_preparing">Preparando as primeiras imagens: %1$s de %2$s</string>
+    <string name="nonphoto_progress">Analisando %1$s de %2$s imagens</string>
+    <string name="nonphoto_note">Estimativa pela imagem: pode errar. Confira antes de excluir.</string>
+    <string name="nonphoto_incomplete">Algumas imagens não puderam ser lidas agora (leitura de texto indisponível). Elas serão tentadas de novo na próxima vez.</string>
+    <string name="nonphoto_filter_all">Todas (%1$s)</string>
+    <string name="nonphoto_kind_screenshot">Prints (%1$s)</string>
+    <string name="nonphoto_kind_text">Com texto (%1$s)</string>
+    <string name="nonphoto_kind_graphic">Gráficos (%1$s)</string>
+    <string name="nonphoto_select_all">Selecionar todas</string>
+    <string name="nonphoto_image_description">Imagem %1$s</string>
+    <string name="nonphoto_empty">Nenhuma imagem que não seja foto</string>
+    <string name="nonphoto_error">Não foi possível analisar as imagens.</string>
+    <plurals name="nonphoto_exclude">
+        <item quantity="one">Excluir %1$s imagem</item>
+        <item quantity="other">Excluir %1$s imagens</item>
+    </plurals>
+    <plurals name="nonphoto_msg_trashed">
+        <item quantity="one">%1$s imagem enviada para a lixeira</item>
+        <item quantity="other">%1$s imagens enviadas para a lixeira</item>
+    </plurals>
+    <string name="share_action">Compartilhar</string>
+    <string name="share_chooser_title">Compartilhar com</string>
+    <string name="share_no_app">Nenhum app pode receber isso</string>
+    <string name="share_limit">Compartilhe até %1$s por vez: os primeiros foram enviados</string>
+    <string name="album_review_add">Adicionar a álbum</string>
+    <string name="album_sheet_title">Adicionar a álbum</string>
+    <string name="album_new">Novo álbum</string>
+    <string name="album_name_hint">Nome do álbum</string>
+    <string name="album_create">Criar e adicionar</string>
+    <string name="album_cover_pick">Capa do álbum</string>
+    <string name="album_existing">Álbuns que já existem</string>
+    <string name="album_problem_empty">Escolha um nome.</string>
+    <string name="album_problem_too_long">Use até 60 caracteres.</string>
+    <string name="album_problem_taken">Já existe um álbum com esse nome.</string>
+    <string name="album_menu_rename">Renomear álbum</string>
+    <string name="album_menu_description">Mais opções do álbum</string>
+    <string name="album_rename_title">Renomear álbum</string>
+    <string name="album_rename_confirm">Renomear</string>
+    <string name="album_cancel">Cancelar</string>
+    <string name="album_menu_delete">Apagar álbum</string>
+    <string name="album_delete_title">Apagar o álbum?</string>
+    <string name="album_delete_body">Só a lista do álbum é apagada. As fotos e os vídeos continuam na galeria, nas pastas onde estão.</string>
+    <string name="album_delete_confirm">Apagar álbum</string>
+
+    <!-- Nível de revisor e parabéns -->
+    <string name="reviewer_level_beginner">Iniciante</string>
+    <string name="reviewer_level_intermediate">Médio</string>
+    <string name="reviewer_level_advanced">Avançado</string>
+    <string name="reviewer_level_master">Master</string>
+    <string name="reviewer_level_short">Nível: %1$s</string>
+    <string name="reviewer_level_line">Nível de revisor: %1$s</string>
+    <string name="celebration_title">Parabéns!</string>
+    <plurals name="celebration_reviewed">
+        <item quantity="one">Parabéns por ter revisado %1$s item!</item>
+        <item quantity="other">Parabéns por ter revisado %1$s itens!</item>
+    </plurals>
+    <plurals name="celebration_month">
+        <item quantity="one">Parabéns por ter revisado %1$s item de %2$s!</item>
+        <item quantity="other">Parabéns por ter revisado todos os %1$s itens de %2$s!</item>
+    </plurals>
+    <plurals name="celebration_all">
+        <item quantity="one">Parabéns por ter revisado %1$s item, tudo o que há no seu celular!</item>
+        <item quantity="other">Parabéns por ter revisado todos os %1$s itens do seu celular!</item>
+    </plurals>
+    <string name="celebration_thanks">Estamos felizes que o PhotoCleaner está sendo útil. Não esqueça de nos dar uma nota na Play Store.</string>
+    <string name="celebration_rate">Avaliar na Play Store</string>
+    <string name="celebration_close">Fechar</string>
+
+    <!-- Sobre e perguntas frequentes -->
+    <string name="settings_faq">Perguntas frequentes</string>
+    <string name="settings_about">Sobre o PhotoCleaner</string>
+    <string name="about_title">Sobre o PhotoCleaner</string>
+    <string name="about_story">O PhotoCleaner foi feito por um desenvolvedor que queria um aplicativo para organizar as próprias fotos, mas não queria que ele fosse pago. Por isso criou este aplicativo e o disponibilizou de graça.</string>
+    <string name="about_free">Este aplicativo sempre terá como objetivo continuar sendo um software livre. Qualquer funcionalidade extra que ele ganhar continuará sendo disponibilizada gratuitamente.</string>
+    <string name="about_feedback">Quer sugerir uma funcionalidade? Deixe um comentário na Play Store e vamos considerar. Quer que este desenvolvedor crie outro aplicativo para outro propósito? Mande a ideia lá também.</string>
+    <string name="about_code">Quer contribuir com o aplicativo ou ver como ele foi feito? Confira o código no GitHub.</string>
+    <string name="about_github">Abrir no GitHub</string>
+    <string name="about_version">Versão %1$s</string>
+    <string name="faq_title">Perguntas frequentes</string>
+    <string name="faq_q_google_photos">O aplicativo também apaga fotos do Google Fotos?</string>
+    <string name="faq_a_google_photos">Não. O aplicativo não tem nenhuma conexão com o Google Fotos. Recomendamos desativar o backup do Google Fotos, fazer a limpeza das fotos indesejadas e reativar o backup quando quiser salvar no Google Fotos as fotos já revisadas.</string>
+    <string name="faq_q_similar">Por que existem fotos parecidas da câmera e fotos parecidas gerais?</string>
+    <string name="faq_a_similar">Porque o algoritmo de identificação é diferente nos dois casos. Na câmera usamos a data de criação das fotos; nas gerais usamos uma aproximação com tabelas de cores.</string>
+    <string name="faq_q_ai">O aplicativo usa IA?</string>
+    <string name="faq_a_ai">Quase nada. Datas, cores e a comparação de imagens são calculadas com algoritmos tradicionais. Só o “Não são fotos” usa o reconhecimento de texto do Google (ML Kit) para ler o texto das imagens. Ele roda no seu celular, sem internet, e nada é enviado para fora.</string>
+    <string name="faq_q_delete">Como apagar fotos e vídeos do meu celular?</string>
+    <string name="faq_a_delete">Marque o item como excluir (arraste para a esquerda ou use o botão vermelho) e depois limpe a lixeira do aplicativo.</string>
+    <string name="faq_q_vault">Fotos e vídeos adicionados ao cofre do aplicativo podem ser acessados por outros aplicativos, como galeria, Google Fotos ou WhatsApp?</string>
+    <string name="faq_a_vault">Não. Esses itens só podem ser acessados pelo cofre do PhotoCleaner. Se decidir desinstalar o aplicativo, lembre-se de retirar os itens do cofre antes, para não perdê-los junto com o aplicativo.</string>
+</resources>

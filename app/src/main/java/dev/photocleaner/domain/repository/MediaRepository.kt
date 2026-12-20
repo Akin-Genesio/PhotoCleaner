@@ -14,12 +14,15 @@ import kotlinx.coroutines.flow.Flow
  *   that no longer exist are not counted.
  * @property kept decisions recorded as keep, over all sessions and all filters.
  * @property trashed decisions recorded as trash, over all sessions and all filters.
+ * @property reviewed every decision recorded (kept, trashed or deleted for good), over all sessions and filters: how many
+ *   items the user has reviewed in all.
  */
 data class MediaQueue(
     val pending: List<MediaItem>,
     val total: Int,
     val kept: Int,
     val trashed: Int,
+    val reviewed: Int = kept + trashed,
 )
 
 /** The gallery joined with the saved decisions. */

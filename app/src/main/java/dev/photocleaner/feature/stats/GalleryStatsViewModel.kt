@@ -3,7 +3,11 @@ package dev.photocleaner.feature.stats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.photocleaner.domain.model.GalleryStats
+import dev.photocleaner.domain.model.ReviewerLevel
+import dev.photocleaner.domain.model.ReviewerStatus
+import dev.photocleaner.domain.repository.InMemoryReviewerLog
 import dev.photocleaner.domain.repository.MediaRepository
+import dev.photocleaner.domain.reviewer.ReviewerProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +18,7 @@ import kotlinx.coroutines.launch
 sealed interface StatsUiState {
     data object Loading : StatsUiState
     data object Error : StatsUiState
-    data class Ready(val stats: GalleryStats) : StatsUiState
+    data class Ready(val stats: GalleryStats, val reviewer: ReviewerStatus = ReviewerStatus(ReviewerLevel.Beginner, 0)) : StatsUiState
 }
 
 /**
@@ -22,7 +26,10 @@ sealed interface StatsUiState {
  * Call [refresh] every time the screen becomes visible, so the counts reflect what was decided
  * on the review screen in the meantime.
  */
-class GalleryStatsViewModel(private val repository: MediaRepository) : ViewModel() {
+class GalleryStatsViewModel(
+    private val repository: MediaRepository,
+    private val reviewer: ReviewerProgress = ReviewerProgress(InMemoryReviewerLog()),
+) : ViewModel() {
 
     private val _state = MutableStateFlow<StatsUiState>(StatsUiState.Loading)
     val state: StateFlow<StatsUiState> = _state.asStateFlow()
@@ -36,7 +43,9 @@ class GalleryStatsViewModel(private val repository: MediaRepository) : ViewModel
         if (_state.value is StatsUiState.Error) _state.value = StatsUiState.Loading
         job = viewModelScope.launch {
             try {
-                _state.value = StatsUiState.Ready(repository.loadStats())
+                val stats = repository.loadStats()
+                val status = reviewer.status(stats.reviewed, allReviewed = stats.all.total > 0 && stats.all.pending == 0)
+                _state.value = StatsUiState.Ready(stats, status)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

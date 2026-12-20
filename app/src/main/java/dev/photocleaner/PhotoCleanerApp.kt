@@ -17,6 +17,8 @@ import dev.photocleaner.data.NonPhotoRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
 import dev.photocleaner.domain.repository.NonPhotoRepository
 import dev.photocleaner.data.SharedPreferencesReminderSettings
+import dev.photocleaner.data.SharedPreferencesReviewerLog
+import dev.photocleaner.domain.reviewer.ReviewerProgress
 import dev.photocleaner.domain.reminder.MediaReminderCheck
 import dev.photocleaner.domain.repository.ReminderSettings
 import dev.photocleaner.data.PhotoAnalysisRepositoryImpl
@@ -113,6 +115,10 @@ class AppContainer(context: Context) {
     )
 
     val vaultMover = VaultMover(vaultRepository)
+
+    val reviewerLog = SharedPreferencesReviewerLog(context)
+
+    val reviewerProgress = ReviewerProgress(reviewerLog)
 
     val reminderSettings: ReminderSettings = SharedPreferencesReminderSettings(context)
 

@@ -37,6 +37,8 @@ import dev.photocleaner.feature.vault.VaultMoveViewModel
 import dev.photocleaner.feature.vault.VaultScreen
 import dev.photocleaner.feature.widget.PhotoOfTheDayScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
+import dev.photocleaner.feature.about.AboutScreen
+import dev.photocleaner.feature.faq.FaqScreen
 import dev.photocleaner.feature.nonphoto.NonPhotoScreen
 import dev.photocleaner.feature.similar.SimilarScreen
 import dev.photocleaner.feature.trash.TrashScreen
@@ -56,6 +58,8 @@ private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val NON_PHOTOS = "non-photos"
 private const val REVIEWED = "reviewed"
 private const val SETTINGS = "settings"
+private const val FAQ = "faq"
+private const val ABOUT = "about"
 private const val VAULT = "vault"
 private const val PHOTO_OF_THE_DAY = "photo-of-the-day"
 private const val GROUP_IDS_ARG = "ids"
@@ -190,8 +194,12 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = accessViewModelFactory),
                 reminder = viewModel(factory = reminderViewModelFactory),
+                onOpenFaq = { navController.navigate(FAQ) },
+                onOpenAbout = { navController.navigate(ABOUT) },
             )
         }
+        composable(FAQ) { FaqScreen(onBack = { navController.popBackStack() }) }
+        composable(ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
         composable(REVIEWED) {
             ReviewedScreen(
                 onBack = { navController.popBackStack() },
