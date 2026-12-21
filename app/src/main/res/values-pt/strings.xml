@@ -194,7 +194,7 @@
 
     <string name="home_favorites">Favoritas</string>
     <string name="favorite_add">Favoritar</string>
-    <string name="favorite_remove">Tirar das favoritas</string>
+    <string name="favorite_remove">Desfavoritar</string>
     <string name="favorite_cell_description">Favorita</string>
     <string name="gallery_action_favorite">Favoritar</string>
     <string name="gallery_action_unfavorite">Desfavoritar</string>

@@ -5,6 +5,7 @@ package dev.photocleaner.feature.review
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,10 +76,10 @@ internal fun ReviewActions(
 /** A named secondary action, 48 dp tall to touch. */
 @Composable
 private fun SmallAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, iconTint: Color? = null) {
-    FilledTonalButton(onClick = onClick, enabled = enabled) {
+    FilledTonalButton(onClick = onClick, enabled = enabled, contentPadding = PaddingValues(horizontal = 12.dp)) {
         Icon(icon, contentDescription = null, tint = iconTint ?: androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
     }
 }
 
