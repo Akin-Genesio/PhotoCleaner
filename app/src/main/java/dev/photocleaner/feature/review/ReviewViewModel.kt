@@ -7,9 +7,7 @@ import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
-import dev.photocleaner.domain.model.MonthStat
 import dev.photocleaner.domain.model.SortOrder
-import dev.photocleaner.domain.model.yearMonth
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.InMemoryReviewerLog
 import dev.photocleaner.domain.repository.MediaRepository
@@ -24,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
-import java.time.ZoneId
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -62,7 +59,7 @@ sealed interface ReviewUiState {
  * @param filter what the user chose on the home screen; only those photos are queued.
  * @param writeScope where saves run. It should outlive this ViewModel, which is discarded as soon as
  *   the user goes back; defaults to the ViewModel's own scope for tests.
- * @param reviewer the user's level as a reviewer; after each decision it says what deserves a congratulation.
+ * @param celebrationCheck says, after each decision, what deserves a congratulation (a milestone, a month, everything).
  */
 class ReviewViewModel(
     private val repository: MediaRepository,
@@ -70,8 +67,7 @@ class ReviewViewModel(
     writeScope: CoroutineScope? = null,
     private val favoriteRepository: FavoriteRepository = NoFavorites,
     private val sortPreference: SortPreference = SortPreference(),
-    private val reviewer: ReviewerProgress = ReviewerProgress(InMemoryReviewerLog()),
-    private val zone: () -> ZoneId = ZoneId::systemDefault,
+    private val celebrationCheck: ReviewCelebrations = ReviewCelebrations(repository, ReviewerProgress(InMemoryReviewerLog())),
 ) : ViewModel() {
 
     /** The order the queue is shown in; the screen offers to switch it. */
@@ -183,26 +179,13 @@ class ReviewViewModel(
         celebrate(item)
     }
 
-    /**
-     * Asks whether the decision just made deserves a congratulation. When [item] was the last of its month in the
-     * queue, the month or even the whole gallery may be done, which only the repository's totals can tell. A
-     * congratulation is a bonus: a failure here is ignored.
-     */
+    /** Asks whether the decision just made deserves a congratulation; a congratulation is a bonus, so a failure is ignored. */
     private fun celebrate(item: MediaItem) {
         val reviewedNow = baseReviewed + decisions.size
-        val month = item.yearMonth(zone())
-        val monthMayBeDone = queue.getOrNull(index)?.yearMonth(zone()) != month
+        val next = queue.getOrNull(index)
         viewModelScope.launch {
             try {
-                var finishedMonth: MonthStat? = null
-                var allDoneItems: Int? = null
-                if (monthMayBeDone) {
-                    flushWrites()
-                    val stats = repository.loadStats()
-                    finishedMonth = stats.months.firstOrNull { it.month == month && it.pending == 0 }
-                    allDoneItems = stats.all.total.takeIf { it > 0 && stats.all.pending == 0 }
-                }
-                val found = reviewer.onProgress(reviewedNow, finishedMonth, allDoneItems)
+                val found = celebrationCheck.after(item, next, reviewedNow, ::flushWrites)
                 if (found.isNotEmpty()) _celebrations.update { it + found }
             } catch (e: CancellationException) {
                 throw e

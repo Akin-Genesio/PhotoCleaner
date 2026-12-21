@@ -9,20 +9,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.Celebration
-import dev.photocleaner.domain.model.ReviewerLevel
 import dev.photocleaner.platform.openPlayStorePage
 import dev.photocleaner.ui.common.Fmt
-
-/** The name of a reviewer level, as shown on the home screen and in the congratulations. */
-@Composable
-fun reviewerLevelName(level: ReviewerLevel): String = stringResource(
-    when (level) {
-        ReviewerLevel.Beginner -> R.string.reviewer_level_beginner
-        ReviewerLevel.Intermediate -> R.string.reviewer_level_intermediate
-        ReviewerLevel.Advanced -> R.string.reviewer_level_advanced
-        ReviewerLevel.Master -> R.string.reviewer_level_master
-    },
-)
+import dev.photocleaner.ui.common.reviewerLevelName
 
 /** A congratulation for a milestone, a finished month or a finished gallery, with the count of items and the level, and the ask for a Play Store rating. */
 @Composable

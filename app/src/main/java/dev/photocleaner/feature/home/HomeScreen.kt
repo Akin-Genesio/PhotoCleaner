@@ -47,7 +47,7 @@ import dev.photocleaner.domain.model.GalleryStats
 import dev.photocleaner.debug.DebugTools
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.ReviewerStatus
-import dev.photocleaner.feature.review.reviewerLevelName
+import dev.photocleaner.ui.common.reviewerLevelName
 import dev.photocleaner.domain.model.SimilarKind
 import dev.photocleaner.ui.common.ErrorState
 import dev.photocleaner.ui.common.LoadingState

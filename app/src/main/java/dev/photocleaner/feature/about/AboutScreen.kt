@@ -1,7 +1,5 @@
 package dev.photocleaner.feature.about
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,8 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import dev.photocleaner.R
+import dev.photocleaner.platform.openUrl
 import dev.photocleaner.ui.common.BackTitleRow
 
 /** Where the code is; the repository is private for now and opens to pull requests later. */
@@ -38,13 +36,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Paragraph(R.string.about_free)
             Paragraph(R.string.about_feedback)
             Paragraph(R.string.about_code)
-            Button(onClick = {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, GITHUB_URL.toUri()))
-                } catch (e: ActivityNotFoundException) {
-                    // A phone without a browser has nothing to open the link with.
-                }
-            }) { Text(stringResource(R.string.about_github)) }
+            Button(onClick = { openUrl(context, GITHUB_URL) }) { Text(stringResource(R.string.about_github)) }
             if (version.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
                 Text(

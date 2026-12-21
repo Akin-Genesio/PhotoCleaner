@@ -42,11 +42,13 @@ class ReviewViewModelCelebrationTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(gallery: List<MediaItem>) = ReviewViewModel(
-        MediaRepositoryImpl(FakeMediaSource(gallery), dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
-        reviewer = ReviewerProgress(InMemoryReviewerLog()),
-        zone = { ZoneOffset.UTC },
-    ).also { it.load() }
+    private fun viewModel(gallery: List<MediaItem>): ReviewViewModel {
+        val repository = MediaRepositoryImpl(FakeMediaSource(gallery), dao, clock = { 50L }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined)
+        return ReviewViewModel(
+            repository,
+            celebrationCheck = ReviewCelebrations(repository, ReviewerProgress(InMemoryReviewerLog()), zone = { ZoneOffset.UTC }),
+        ).also { it.load() }
+    }
 
     /** Photos 1 and 2 are in January 1970, 10 and 11 in February (the queue starts with the oldest: 1, 2, 10, 11). */
     private val twoMonths = listOf(

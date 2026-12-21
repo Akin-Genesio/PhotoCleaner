@@ -14,6 +14,7 @@ import dev.photocleaner.feature.gallery.GalleryViewModel
 import dev.photocleaner.feature.gallery.ViewerSource
 import dev.photocleaner.feature.gallery.ViewerViewModel
 import dev.photocleaner.feature.home.TrashBadgeViewModel
+import dev.photocleaner.feature.review.ReviewCelebrations
 import dev.photocleaner.feature.review.ReviewViewModel
 import dev.photocleaner.feature.settings.AccessViewModel
 import dev.photocleaner.platform.canManageMedia
@@ -49,7 +50,10 @@ internal val trashBadgeViewModelFactory: ViewModelProvider.Factory = viewModelFa
 internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Factory = viewModelFactory {
     initializer {
         val container = container()
-        ReviewViewModel(container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference, container.reviewerProgress)
+        ReviewViewModel(
+            container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference,
+            ReviewCelebrations(container.mediaRepository, container.reviewerProgress),
+        )
     }
 }
 

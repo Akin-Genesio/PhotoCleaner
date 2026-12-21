@@ -1,5 +1,7 @@
 package dev.photocleaner.debug
 
+import android.content.Context
+import android.provider.MediaStore
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -149,58 +151,46 @@ fun DebugTools(modifier: Modifier = Modifier) {
  * The saved "not photos" verdicts, counted or forgotten, straight on the database file: lets a test start the first
  * analysis again without touching the decisions (kept, trashed) that the app also keeps there.
  */
-private fun nonPhotoRows(context: android.content.Context, delete: Boolean): String = try {
-    android.database.sqlite.SQLiteDatabase.openDatabase(
-        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
-    ).use { db ->
-        if (delete) db.execSQL("DELETE FROM non_photo")
-        db.rawQuery("SELECT COUNT(*) FROM non_photo", null).use { c ->
-            c.moveToFirst()
-            (if (delete) "Análise apagada. " else "") + "Análises gravadas: ${c.getInt(0)}"
-        }
+private fun nonPhotoRows(context: Context, delete: Boolean): String = withAppDatabase(context) { db ->
+    if (delete) db.execSQL("DELETE FROM non_photo")
+    db.rawQuery("SELECT COUNT(*) FROM non_photo", null).use { c ->
+        c.moveToFirst()
+        (if (delete) "Análise apagada. " else "") + "Análises gravadas: ${c.getInt(0)}"
     }
-} catch (e: Exception) {
-    "Falhou: ${e.message}"
+}
+
+/** The ids of the pictures in MediaStore whose file name matches [like] (SQL `LIKE`), or of all of them when null. */
+private fun imageIds(context: Context, like: String? = null): List<Long> {
+    val ids = ArrayList<Long>()
+    context.contentResolver.query(
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        arrayOf(MediaStore.Images.Media._ID),
+        like?.let { "${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?" },
+        like?.let { arrayOf(it) },
+        null,
+    )?.use { while (it.moveToNext()) ids += it.getLong(0) }
+    return ids
 }
 
 /**
  * Forgets the decisions made on the test pictures named `IMG-2001*-WA*`, found in MediaStore, so testing the
  * congratulations does not leave decisions behind in the user's progress. Run it before deleting the files.
  */
-private fun forgetTestDecisions(context: android.content.Context): String = try {
-    val ids = ArrayList<Long>()
-    context.contentResolver.query(
-        android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-        arrayOf(android.provider.MediaStore.Images.Media._ID),
-        "${android.provider.MediaStore.Images.Media.DISPLAY_NAME} LIKE ?",
-        arrayOf("IMG-2001%-WA%"),
-        null,
-    )?.use { while (it.moveToNext()) ids += it.getLong(0) }
-    android.database.sqlite.SQLiteDatabase.openDatabase(
-        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
-    ).use { db ->
-        var removed = 0
-        ids.chunked(500).forEach { chunk ->
-            removed += db.delete("media_decision", "mediaId IN (${chunk.joinToString(",")})", null)
-        }
+private fun forgetTestDecisions(context: Context): String {
+    val ids = imageIds(context, "IMG-2001%-WA%")
+    return withAppDatabase(context) { db ->
+        val removed = ids.chunked(500).sumOf { chunk -> db.delete("media_decision", "mediaId IN (${chunk.joinToString(",")})", null) }
         "Fotos de teste: ${ids.size}; decisões esquecidas: $removed"
     }
-} catch (e: Exception) {
-    "Falhou: ${e.message}"
 }
 
 /**
  * Forgets the kept and trashed decisions about items that are no longer in MediaStore (test pictures deleted from the
  * phone). Decisions marked as deleted for good stay: those items are gone on purpose.
  */
-private fun forgetOrphanDecisions(context: android.content.Context): String = try {
-    val existing = HashSet<Long>()
-    for (uri in listOf(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI)) {
-        context.contentResolver.query(uri, arrayOf(android.provider.MediaStore.MediaColumns._ID), null, null, null)?.use { while (it.moveToNext()) existing += it.getLong(0) }
-    }
-    android.database.sqlite.SQLiteDatabase.openDatabase(
-        context.getDatabasePath("photocleaner.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
-    ).use { db ->
+private fun forgetOrphanDecisions(context: Context): String {
+    val existing = (imageIds(context) + videoIds(context)).toHashSet()
+    return withAppDatabase(context) { db ->
         val orphans = ArrayList<Long>()
         db.rawQuery("SELECT mediaId FROM media_decision WHERE decision != 'DELETED'", null).use { c ->
             while (c.moveToNext()) if (c.getLong(0) !in existing) orphans += c.getLong(0)
@@ -208,6 +198,11 @@ private fun forgetOrphanDecisions(context: android.content.Context): String = tr
         orphans.chunked(500).forEach { chunk -> db.delete("media_decision", "mediaId IN (${chunk.joinToString(",")})", null) }
         "Decisões esquecidas de itens que não existem mais: ${orphans.size}"
     }
-} catch (e: Exception) {
-    "Falhou: ${e.message}"
+}
+
+private fun videoIds(context: Context): List<Long> {
+    val ids = ArrayList<Long>()
+    context.contentResolver.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+        ?.use { while (it.moveToNext()) ids += it.getLong(0) }
+    return ids
 }
