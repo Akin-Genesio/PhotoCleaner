@@ -206,6 +206,12 @@ class GalleryViewModel(
         writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.setCover(album, item.id) }
     }
 
+    /** Makes [mediaId], an item of this album, its cover. */
+    fun setCover(mediaId: Long) {
+        val album = albumName ?: return
+        writeScope.launchCatching(onError = { message.value = GalleryMessage.Error }) { albumRepository.setCover(album, mediaId) }
+    }
+
     /** Gives this album a new name; its items and cover stay. */
     fun renameAlbum(newName: String) {
         val album = albumName ?: return

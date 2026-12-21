@@ -433,4 +433,24 @@
     <string name="home_tile_to_analyze">photos to analyze</string>
     <string name="explore_title">Explore</string>
     <string name="explore_more">More</string>
+    <!-- Redesign: navigation and gallery -->
+    <string name="nav_home">Home</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_trash">Trash</string>
+    <string name="nav_settings">Settings</string>
+    <string name="chip_all">All</string>
+    <string name="chip_videos">Videos</string>
+    <string name="chip_screenshots">Screenshots</string>
+    <string name="chip_favorites">Favorites</string>
+    <string name="explore_new_album">New album</string>
+    <string name="explore_new_album_hint">Select photos in the gallery, then tap Album</string>
+    <string name="gallery_hint_select">Press and hold a photo to select</string>
+    <plurals name="gallery_selection_summary">
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s items · %2$s</item>
+    </plurals>
+    <string name="album_menu_cover">Change cover</string>
+    <string name="album_cover_title">Choose cover</string>
+    <string name="album_cover_save">Save cover</string>
+    <string name="album_cover_hint">Tap a photo to choose the cover</string>
 </resources>

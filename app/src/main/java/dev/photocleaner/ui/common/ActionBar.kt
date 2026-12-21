@@ -68,20 +68,21 @@ fun ActionSlotBar(slots: List<ActionSlot>, modifier: Modifier = Modifier, showLa
                 onClick = slot.onClick,
                 enabled = slot.enabled,
                 modifier = Modifier.weight(1f).semantics { contentDescription = slot.label },
-                colors = if (slot.color != null) ButtonDefaults.buttonColors(containerColor = slot.color) else ButtonDefaults.buttonColors(),
+                colors = if (slot.color != null) ButtonDefaults.buttonColors(containerColor = slot.color, contentColor = Color.White) else ButtonDefaults.buttonColors(),
                 // The default padding would squeeze an icon out of a narrow button.
-                contentPadding = if (showLabels) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 4.dp),
+                contentPadding = if (showLabels) PaddingValues(horizontal = 8.dp) else PaddingValues(horizontal = 4.dp),
             ) {
                 Icon(slot.icon, contentDescription = null, modifier = Modifier.size(if (showLabels) 18.dp else 24.dp))
                 if (showLabels) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(slot.label, maxLines = 1)
+                    Spacer(Modifier.width(4.dp))
+                    Text(slot.label, maxLines = 1, softWrap = false)
                 }
             }
         }
         if (more.isNotEmpty()) {
             var open by remember { mutableStateOf(false) }
-            Box(Modifier.weight(1f)) {
+            // With labels the main buttons need the room: the menu button is only as wide as its icon.
+            Box(if (showLabels) Modifier.width(56.dp) else Modifier.weight(1f)) {
                 Button(
                     onClick = { open = true },
                     modifier = Modifier.fillMaxWidth(),

@@ -45,6 +45,7 @@ fun ExploreScreen(
     onOpenReviewed: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenPhotoOfTheDay: () -> Unit,
+    onNewAlbum: () -> Unit,
     viewModel: GalleryStatsViewModel,
 ) {
     LifecycleResumeEffect(viewModel) {
@@ -65,8 +66,16 @@ fun ExploreScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    item { SectionTitle(stringResource(R.string.home_albums)) }
+                    item {
+                        // An album starts from photos: pick them in the gallery, then tap Album.
+                        ListRow(
+                            title = stringResource(R.string.explore_new_album),
+                            subtitle = stringResource(R.string.explore_new_album_hint),
+                            onClick = onNewAlbum,
+                        )
+                    }
                     if (stats.albums.isNotEmpty()) {
-                        item { SectionTitle(stringResource(R.string.home_albums)) }
                         items(stats.albums, key = { "album-${it.name.lowercase()}" }) { album ->
                             ListRow(
                                 title = album.name,

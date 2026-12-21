@@ -70,10 +70,7 @@ fun HomeScreen(
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenNonPhotos: () -> Unit,
     onOpenExplore: () -> Unit,
-    onOpenTrash: () -> Unit,
-    onOpenSettings: () -> Unit,
     viewModel: GalleryStatsViewModel,
-    trashBadge: TrashBadgeViewModel,
     access: AccessViewModel,
     reminder: ReminderViewModel,
 ) {
@@ -83,14 +80,13 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val trashCount by trashBadge.count.collectAsStateWithLifecycle()
     AccessPrompt(access)
     ReminderPrompt(reminder)
 
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, s.reviewer, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenExplore, onOpenTrash, onOpenSettings)
+        is StatsUiState.Ready -> HomeContent(s.stats, s.reviewer, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenExplore)
     }
 }
 
@@ -98,14 +94,11 @@ fun HomeScreen(
 private fun HomeContent(
     stats: GalleryStats,
     reviewer: ReviewerStatus,
-    trashCount: Int,
     onOpen: (MediaFilter) -> Unit,
     onOpenMonths: () -> Unit,
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenNonPhotos: () -> Unit,
     onOpenExplore: () -> Unit,
-    onOpenTrash: () -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -130,18 +123,10 @@ private fun HomeContent(
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.home_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.home_settings))
-                }
-                TrashShortcut(count = trashCount, onClick = onOpenTrash)
-            }
+            Text(
+                text = stringResource(R.string.home_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
         }
         item { ReviewHero(pending = stats.all.pending, total = stats.all.total, onReview = { onOpen(MediaFilter.All) }) }
 

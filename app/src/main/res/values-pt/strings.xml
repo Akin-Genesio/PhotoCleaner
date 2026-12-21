@@ -432,4 +432,24 @@
     <string name="home_tile_to_analyze">fotos para analisar</string>
     <string name="explore_title">Explorar</string>
     <string name="explore_more">Mais</string>
+    <!-- Redesign: navegação e galeria -->
+    <string name="nav_home">Início</string>
+    <string name="nav_gallery">Galeria</string>
+    <string name="nav_trash">Lixeira</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="chip_all">Tudo</string>
+    <string name="chip_videos">Vídeos</string>
+    <string name="chip_screenshots">Prints</string>
+    <string name="chip_favorites">Favoritas</string>
+    <string name="explore_new_album">Novo álbum</string>
+    <string name="explore_new_album_hint">Selecione fotos na galeria e toque em Álbum</string>
+    <string name="gallery_hint_select">Segure uma foto para selecionar</string>
+    <plurals name="gallery_selection_summary">
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s itens · %2$s</item>
+    </plurals>
+    <string name="album_menu_cover">Alterar capa</string>
+    <string name="album_cover_title">Escolher capa</string>
+    <string name="album_cover_save">Salvar capa</string>
+    <string name="album_cover_hint">Toque em uma foto para escolher a capa</string>
 </resources>

@@ -154,6 +154,16 @@ class GalleryAlbumActionsTest {
     }
 
     @Test
+    fun `a cover can be chosen from the album's own items without selecting`() {
+        val vm = grid()
+
+        vm.setCover(3)
+
+        assertEquals(3L, albums.albums.value.single().coverId)
+        assertEquals(emptySet<Long>(), vm.state.value.selected)
+    }
+
+    @Test
     fun `the album actions do nothing outside an album`() {
         val vm = grid(MediaFilter.All)
 
@@ -161,6 +171,7 @@ class GalleryAlbumActionsTest {
         vm.deleteAlbum()
         vm.toggle(4)
         vm.setCoverOfSelected()
+        vm.setCover(4)
 
         assertEquals(listOf("Viagem"), albums.albums.value.map { it.name })
     }

@@ -74,6 +74,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import dev.photocleaner.R
+import dev.photocleaner.feature.albums.CoverSheet
 import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.feature.permission.MediaAccess
@@ -99,7 +100,7 @@ import kotlinx.coroutines.launch
 fun ReviewScreen(
     access: MediaAccess,
     filter: MediaFilter,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     viewModel: ReviewViewModel,
     galleryViewModel: GalleryViewModel,
     albumsViewModel: AlbumsViewModel,
@@ -107,9 +108,13 @@ fun ReviewScreen(
     onOpenViewer: (MediaItem) -> Unit,
     trashCount: Int,
     onOpenTrash: () -> Unit,
+    /** The Gallery tab of the bottom bar: no back arrow, opens in the grid, and shows [chips] to narrow it. */
+    topLevel: Boolean = false,
+    chips: (@Composable () -> Unit)? = null,
 ) {
+    val back: () -> Unit = onBack ?: {}
     // Every opening starts in the choice's default mode; the mode is only remembered through rotation.
-    var mode by rememberSaveable { mutableStateOf(defaultReviewMode(filter)) }
+    var mode by rememberSaveable { mutableStateOf(if (topLevel) ReviewMode.Gallery else defaultReviewMode(filter)) }
     // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
     val sort by viewModel.sortOrder.collectAsStateWithLifecycle()
     LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
@@ -121,14 +126,25 @@ fun ReviewScreen(
     val selecting = mode == ReviewMode.Gallery && gallery.selecting
     var renaming by remember { mutableStateOf(false) }
     var disbanding by remember { mutableStateOf(false) }
+    var changingCover by remember { mutableStateOf(false) }
     val albumName = galleryViewModel.albumName
+    if (albumName != null && changingCover) {
+        CoverSheet(
+            items = gallery.items,
+            onSave = {
+                galleryViewModel.setCover(it)
+                changingCover = false
+            },
+            onDismiss = { changingCover = false },
+        )
+    }
     if (albumName != null && renaming) {
         RenameAlbumDialog(
             album = albumName,
             viewModel = albumsViewModel,
             onRename = { newName ->
                 galleryViewModel.renameAlbum(newName)
-                onBack() // this screen is about the old name, which is gone
+                back() // this screen is about the old name, which is gone
             },
             onDismiss = { renaming = false },
         )
@@ -137,7 +153,7 @@ fun ReviewScreen(
         DeleteAlbumDialog(
             onConfirm = {
                 galleryViewModel.deleteAlbum()
-                onBack()
+                back()
             },
             onDismiss = { disbanding = false },
         )
@@ -154,6 +170,8 @@ fun ReviewScreen(
         BackTitleRow(
             title = if (selecting) {
                 pluralStringResource(R.plurals.gallery_selected, gallery.selected.size, Fmt.number(gallery.selected.size))
+            } else if (topLevel) {
+                stringResource(R.string.nav_gallery)
             } else {
                 filter.title()
             },
@@ -171,7 +189,7 @@ fun ReviewScreen(
                 }
             }
             if (!selecting && albumName != null) {
-                AlbumMenu(onRename = { renaming = true }, onDelete = { disbanding = true })
+                AlbumMenu(onCover = { changingCover = true }, onRename = { renaming = true }, onDelete = { disbanding = true })
             }
         }
         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
@@ -179,9 +197,10 @@ fun ReviewScreen(
             ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.align(Alignment.Center))
             if (!selecting) TrashShortcut(trashCount, onOpenTrash, Modifier.align(Alignment.CenterEnd))
         }
+        if (chips != null && mode == ReviewMode.Gallery && !selecting) chips()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
-                ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, albumsViewModel, onBack)
+                ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, albumsViewModel, back)
                 ReviewMode.Gallery -> GalleryContent(galleryViewModel, albumsViewModel, vaultMoveViewModel, access, onOpenViewer)
             }
         }
@@ -393,13 +412,14 @@ private fun ReviewContent(
 
 /** The album's own actions, at the right edge of the title bar. */
 @Composable
-private fun AlbumMenu(onRename: () -> Unit, onDelete: () -> Unit) {
+private fun AlbumMenu(onCover: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.album_menu_description))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.album_menu_cover)) }, onClick = { open = false; onCover() })
             DropdownMenuItem(text = { Text(stringResource(R.string.album_menu_rename)) }, onClick = { open = false; onRename() })
             DropdownMenuItem(text = { Text(stringResource(R.string.album_menu_delete)) }, onClick = { open = false; onDelete() })
         }

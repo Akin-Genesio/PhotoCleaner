@@ -15,7 +15,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import dev.photocleaner.feature.review.GalleryChip
+import dev.photocleaner.feature.review.GalleryChips
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -50,10 +60,11 @@ import androidx.compose.ui.platform.LocalContext
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.platform.WriteRequestEffect
 
-private const val HOME = "home"
+internal const val HOME = "home"
 private const val MONTHS = "months"
 private const val EXPLORE = "explore"
-private const val TRASH = "trash"
+internal const val GALLERY = "gallery"
+internal const val TRASH = "trash"
 private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
 private const val VIEWER_ID_ARG = "id"
@@ -62,7 +73,7 @@ private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val NON_PHOTOS = "non-photos"
 private const val REVIEWED = "reviewed"
-private const val SETTINGS = "settings"
+internal const val SETTINGS = "settings"
 private const val FAQ = "faq"
 private const val ABOUT = "about"
 private const val VAULT = "vault"
@@ -103,10 +114,31 @@ fun AppNavHost(
     // The default cross-fade is slow enough to feel like lag; keep it short.
     val fastFade = tween<Float>(durationMillis = 180)
 
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+    val trashBadge: TrashBadgeViewModel = viewModel(factory = trashBadgeViewModelFactory)
+    val trashCount by trashBadge.count.collectAsStateWithLifecycle()
+
+    // The bar belongs to the four places of the app; the review and every list inside them are full screen.
+    Scaffold(
+        modifier = modifier,
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (currentRoute in topLevelRoutes) {
+                AppNavigationBar(currentRoute, trashCount) { place ->
+                    navController.navigate(place.route) {
+                        popUpTo(HOME) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
+        },
+    ) { padding ->
     NavHost(
         navController = navController,
         startDestination = HOME,
-        modifier = modifier,
+        modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         enterTransition = { fadeIn(fastFade) },
         exitTransition = { fadeOut(fastFade) },
         popEnterTransition = { fadeIn(fastFade) },
@@ -119,10 +151,7 @@ fun AppNavHost(
                 onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
                 onOpenNonPhotos = { navController.navigate(NON_PHOTOS) },
                 onOpenExplore = { navController.navigate(EXPLORE) },
-                onOpenSettings = { navController.navigate(SETTINGS) },
-                onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
-                trashBadge = viewModel(factory = trashBadgeViewModelFactory),
                 access = viewModel(factory = accessViewModelFactory),
                 reminder = viewModel(factory = reminderViewModelFactory),
             )
@@ -137,6 +166,25 @@ fun AppNavHost(
                 viewModel = viewModel(factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) }),
             )
         }
+        composable(GALLERY) {
+            var chip by rememberSaveable { mutableStateOf(GalleryChip.All) }
+            val filter = chip.filter
+            val key = filter.toRouteArg()
+            ReviewScreen(
+                access = access,
+                filter = filter,
+                onBack = null,
+                topLevel = true,
+                chips = { GalleryChips(selected = chip, onSelect = { chip = it }) },
+                viewModel = viewModel(key = "review-$key", factory = remember(filter) { reviewViewModelFactory(filter) }),
+                galleryViewModel = viewModel(key = "gallery-$key", factory = remember(filter) { galleryViewModelFactory(filter) }),
+                albumsViewModel = viewModel(factory = albumsViewModelFactory),
+                vaultMoveViewModel = vaultMove,
+                onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
+                trashCount = trashCount,
+                onOpenTrash = { navController.navigate(TRASH) },
+            )
+        }
         composable(EXPLORE) {
             ExploreScreen(
                 onBack = { navController.popBackStack() },
@@ -144,6 +192,7 @@ fun AppNavHost(
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenVault = { navController.navigate(VAULT) },
                 onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
+                onNewAlbum = { navController.navigate(GALLERY) },
                 viewModel = viewModel(factory = statsViewModelFactory),
             )
         }
@@ -159,8 +208,6 @@ fun AppNavHost(
             arguments = listOf(navArgument(REVIEW_ARG) { type = NavType.StringType }),
         ) { entry ->
             val filter = mediaFilterFromRoute(entry.arguments?.getString(REVIEW_ARG))
-            val trashBadge: TrashBadgeViewModel = viewModel(factory = trashBadgeViewModelFactory)
-            val trashCount by trashBadge.count.collectAsStateWithLifecycle()
             ReviewScreen(
                 access = access,
                 filter = filter,
@@ -254,5 +301,5 @@ fun AppNavHost(
                 vaultMoveViewModel = vaultMove,
             )
         }
-    }
+    }    }
 }

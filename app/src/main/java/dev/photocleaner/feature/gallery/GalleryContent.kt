@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.MonthSection
@@ -117,22 +118,31 @@ internal fun GalleryContent(
                 }
             }
             if (state.selecting) {
-                // Icons only for the main buttons; what only an album offers sits in the "more" menu, named.
+                val selectedBytes = remember(state.items, state.selected) { state.items.sumOf { if (it.id in state.selected) it.sizeBytes else 0L } }
+                Text(
+                    text = pluralStringResource(R.plurals.gallery_selection_summary, state.selected.size, Fmt.number(state.selected.size), Fmt.size(selectedBytes)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                // Three main actions with their names, as wide as the thumb needs; the rest sits in the "more" menu, named.
+                val favoriteSlot = if (state.selected.all { it in favorites }) {
+                    // They all are favourites: the heart takes them out; otherwise it adds them.
+                    ActionSlot(Icons.Default.Favorite, stringResource(R.string.gallery_action_unfavorite), viewModel::favoriteSelected)
+                } else {
+                    ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), viewModel::favoriteSelected)
+                }
                 ActionSlotBar(
-                    showLabels = false,
+                    showLabels = true,
                     slots = listOf(
                         ActionSlot(Icons.Default.Close, stringResource(R.string.gallery_action_trash), viewModel::trashSelected, color = TrashRed),
-                        // They all are favourites: the heart takes them out; otherwise it adds them.
-                        if (state.selected.all { it in favorites }) {
-                            ActionSlot(Icons.Default.Favorite, stringResource(R.string.gallery_action_unfavorite), viewModel::favoriteSelected)
-                        } else {
-                            ActionSlot(Icons.Default.FavoriteBorder, stringResource(R.string.gallery_action_favorite), viewModel::favoriteSelected)
-                        },
                         ActionSlot(Icons.Default.Check, stringResource(R.string.gallery_action_keep), viewModel::keepSelected, color = KeepGreen),
                         ActionSlot(Icons.Default.Add, stringResource(R.string.album_action_add), openAlbumSheet),
                     ),
-                    // Only inside an album: take the selection out, or make the one selected item the cover.
+                    // Inside an album there are two more: take the selection out, or make the one selected item the cover.
                     more = listOf(
+                        favoriteSlot,
                         shareSlot,
                         vaultSlot(vaultMoveViewModel, items = viewModel::selectedItems, onRequested = viewModel::clearSelection),
                     ) + if (viewModel.albumName != null) {
@@ -184,11 +194,17 @@ private fun GalleryGrid(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = pluralStringResource(R.plurals.gallery_count, total, Fmt.number(total)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = pluralStringResource(R.plurals.gallery_count, total, Fmt.number(total)),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.gallery_hint_select),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 TextButton(onClick = onSelectAll) { Text(stringResource(R.string.gallery_select_all)) }
             }
         }
