@@ -56,6 +56,7 @@ internal fun reviewViewModelFactory(filter: MediaFilter): ViewModelProvider.Fact
         ReviewViewModel(
             container.mediaRepository, filter, container.applicationScope, container.favoriteRepository, container.sortPreference,
             ReviewCelebrations(container.mediaRepository, container.reviewerProgress),
+            freed = container.trashRepository.observeFreedBytes(),
         )
     }
 }

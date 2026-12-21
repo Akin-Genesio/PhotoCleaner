@@ -62,7 +62,7 @@
     <string name="trash_clear_selection">Limpar</string>
     <string name="trash_restore_all">Restaurar tudo</string>
     <string name="trash_restore_selected">Restaurar %s</string>
-    <string name="trash_delete_all">Excluir tudo</string>
+    <string name="trash_delete_all">Excluir de vez</string>
     <string name="trash_delete_selected">Excluir %s</string>
     <string name="trash_batch">Lote %1$d de %2$d</string>
     <string name="trash_photo_description">Item %1$s de %2$s na lixeira</string>
@@ -388,4 +388,31 @@
     <string name="faq_a_delete">Marque o item como excluir (arraste para a esquerda ou use o botão vermelho) e depois limpe a lixeira do aplicativo.</string>
     <string name="faq_q_vault">Fotos e vídeos adicionados ao cofre do aplicativo podem ser acessados por outros aplicativos, como galeria, Google Fotos ou WhatsApp?</string>
     <string name="faq_a_vault">Não. Esses itens só podem ser acessados pelo cofre do PhotoCleaner. Se decidir desinstalar o aplicativo, lembre-se de retirar os itens do cofre antes, para não perdê-los junto com o aplicativo.</string>
+
+    <!-- Redesign: tela de revisão -->
+    <string name="review_counter">%1$s / %2$s</string>
+    <string name="review_freed">%s liberados</string>
+    <string name="review_action_album">Álbum</string>
+    <string name="review_hint_trash">← Deslize para excluir</string>
+    <string name="review_hint_keep">Deslize para manter →</string>
+    <plurals name="review_similar">
+        <item quantity="one">Tem %1$s foto parecida</item>
+        <item quantity="other">Tem %1$s fotos parecidas</item>
+    </plurals>
+
+    <!-- Redesign: fotos parecidas -->
+    <string name="similar_select_suggested">Selecionar sugeridas</string>
+    <string name="similar_delete_bar">Excluir %1$s · %2$s</string>
+    <string name="similar_delete_none">Excluir</string>
+    <string name="similar_keep_best">Manter melhor</string>
+    <!-- Redesign: trash -->
+    <string name="trash_note">Só saem do celular quando você confirmar.</string>
+    <string name="trash_back_to_review">Voltar a revisar</string>
+    <string name="reviewed_back_to_review">Voltar para a revisão</string>
+    <!-- Redesign: settings -->
+    <string name="access_status_on">Ativado</string>
+    <string name="access_status_off">Desativado</string>
+    <string name="access_summary_on">O app favorita e organiza sem pedir ao Android para confirmar a cada vez. Excluir de vez ainda pede.</string>
+    <string name="access_summary_off">O Android pede para você confirmar cada favorito ou movimento. Permita para pular isso. Excluir de vez ainda pede.</string>
+    <string name="settings_help">Ajuda</string>
 </resources>

@@ -38,6 +38,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import dev.photocleaner.domain.model.Decision
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaType
 import dev.photocleaner.ui.common.ActionSlot
@@ -122,22 +128,25 @@ fun ReviewedScreen(
             }
 
             if (hasItems) {
-                val count = Fmt.number(selectedCount)
-                ActionSlotBar(
-                    listOf(
-                        ActionSlot(
-                            Icons.Default.Refresh,
-                            if (selectedCount == 0) stringResource(R.string.trash_restore_all) else stringResource(R.string.trash_restore_selected, count),
-                            viewModel::restore,
+                if (selectedCount == 0) {
+                    // Nothing ticked: one calm action. Deleting everything that was kept is not offered at all.
+                    FilledTonalButton(
+                        onClick = viewModel::restore,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.reviewed_back_to_review))
+                    }
+                } else {
+                    val count = Fmt.number(selectedCount)
+                    ActionSlotBar(
+                        listOf(
+                            ActionSlot(Icons.Default.Refresh, stringResource(R.string.trash_restore_selected, count), viewModel::restore),
+                            ActionSlot(Icons.Default.Close, stringResource(R.string.trash_delete_selected, count), viewModel::trash, color = TrashRed),
                         ),
-                        ActionSlot(
-                            Icons.Default.Close,
-                            if (selectedCount == 0) stringResource(R.string.trash_delete_all) else stringResource(R.string.trash_delete_selected, count),
-                            viewModel::trash,
-                            color = TrashRed,
-                        ),
-                    ),
-                )
+                    )
+                }
             }
         }
         SnackbarHost(
@@ -167,6 +176,7 @@ private fun ReviewedGrid(state: ReviewedUiState, onToggle: (Long) -> Unit) {
                 id = item.id,
                 description = description,
                 action = ThumbnailAction.Tick(selected = item.id in state.selected) { onToggle(item.id) },
+                decision = Decision.KEEP,
                 durationMillis = item.durationMillis,
             )
         }

@@ -63,7 +63,7 @@
     <string name="trash_clear_selection">Clear</string>
     <string name="trash_restore_all">Restore all</string>
     <string name="trash_restore_selected">Restore %s</string>
-    <string name="trash_delete_all">Delete all</string>
+    <string name="trash_delete_all">Delete for good</string>
     <string name="trash_delete_selected">Delete %s</string>
     <string name="trash_batch">Batch %1$d of %2$d</string>
     <string name="trash_photo_description">Item %1$s of %2$s in the trash</string>
@@ -389,4 +389,31 @@
     <string name="faq_a_delete">Mark the item as delete (swipe left or use the red button) and then empty the app\'s trash.</string>
     <string name="faq_q_vault">Can photos and videos in the app\'s vault be opened by other apps, such as Gallery, Google Photos or WhatsApp?</string>
     <string name="faq_a_vault">No. Those items can only be opened through the PhotoCleaner vault. If you decide to uninstall the app, remember to take your items out of the vault first, so you do not lose them along with the app.</string>
+
+    <!-- Redesign: review screen -->
+    <string name="review_counter">%1$s / %2$s</string>
+    <string name="review_freed">%s freed</string>
+    <string name="review_action_album">Album</string>
+    <string name="review_hint_trash">← Swipe to delete</string>
+    <string name="review_hint_keep">Swipe to keep →</string>
+    <plurals name="review_similar">
+        <item quantity="one">Has %1$s similar shot</item>
+        <item quantity="other">Has %1$s similar shots</item>
+    </plurals>
+
+    <!-- Redesign: similar photos -->
+    <string name="similar_select_suggested">Select suggested</string>
+    <string name="similar_delete_bar">Delete %1$s · %2$s</string>
+    <string name="similar_delete_none">Delete</string>
+    <string name="similar_keep_best">Keep best</string>
+    <!-- Redesign: trash -->
+    <string name="trash_note">They leave the phone only when you confirm.</string>
+    <string name="trash_back_to_review">Back to review</string>
+    <string name="reviewed_back_to_review">Back to review</string>
+    <!-- Redesign: settings -->
+    <string name="access_status_on">On</string>
+    <string name="access_status_off">Off</string>
+    <string name="access_summary_on">The app favorites and organizes without asking Android to confirm each time. Deleting for good still asks.</string>
+    <string name="access_summary_off">Android asks you to confirm every favorite or move. Allow it to skip that. Deleting for good still asks.</string>
+    <string name="settings_help">Help</string>
 </resources>

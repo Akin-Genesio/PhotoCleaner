@@ -64,12 +64,16 @@ internal val DarkColors: ColorScheme = darkColorScheme(
 )
 
 /** Titles are heavier than the defaults so a screen reads at a glance; body text keeps the defaults. */
-private val AppTypography = Typography().let { base ->
+internal val AppTypography = Typography().let { base ->
     base.copy(
         headlineSmall = base.headlineSmall.bolder(FontWeight.Bold),
         titleLarge = base.titleLarge.bolder(FontWeight.Bold),
         titleMedium = base.titleMedium.bolder(FontWeight.SemiBold),
         titleSmall = base.titleSmall.bolder(FontWeight.SemiBold),
+        // Secondary text is never below 14 sp (12 sp only for badges): easier to read at arm's length and for older eyes.
+        bodySmall = base.bodySmall.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        labelMedium = base.labelMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+        labelSmall = base.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
     )
 }
 

@@ -63,6 +63,10 @@ object Fmt {
     /** The phone's locale when the app is translated into its language (Portuguese or English), English for any other. */
     fun appLocale(phone: Locale = Locale.getDefault()): Locale = if (phone.language == "pt" || phone.language == "en") phone else Locale.ENGLISH
 
+    /** "Sat, Dec 19, 2026" or "sáb., 19 de dez. de 2026": the date written out with its year, for a single item. */
+    fun shortDate(date: LocalDate, locale: Locale = appLocale()): String =
+        date.format(DateTimeFormatter.ofPattern(if (locale.isPortuguese()) "EEE, d 'de' MMM 'de' yyyy" else "EEE, MMM d, yyyy", locale))
+
     private fun Locale.isPortuguese() = language == "pt"
 
     private fun String.capitalized(locale: Locale) = replaceFirstChar { it.titlecase(locale) }

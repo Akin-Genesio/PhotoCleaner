@@ -11,6 +11,8 @@ import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.SortOrder
+import dev.photocleaner.domain.model.findSimilarGroups
+import dev.photocleaner.domain.model.similarCounts
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.InMemoryReviewerLog
 import dev.photocleaner.domain.repository.MediaRepository
@@ -19,7 +21,14 @@ import dev.photocleaner.domain.repository.NoFavorites
 import dev.photocleaner.domain.reviewer.ReviewerProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +54,8 @@ sealed interface ReviewUiState {
         val kept: Int,
         val trashed: Int,
         val canUndo: Boolean,
+        /** How many other photos of the queue were shot with this one, a few seconds apart; 0 when none. */
+        val similar: Int = 0,
     ) : ReviewUiState {
         /** 1-based number of [current] among all photos, for accessibility descriptions. */
         val position: Int get() = reviewed + 1
@@ -62,6 +73,8 @@ sealed interface ReviewUiState {
  * @param filter what the user chose on the home screen; only those photos are queued.
  * @param writeScope where saves run. It should outlive this ViewModel, which is discarded as soon as
  *   the user goes back; defaults to the ViewModel's own scope for tests.
+ * @param freed the total size deleted for good so far, shown on the screen as the reward of reviewing.
+ * @param computation where the similar shots of the queue are found.
  * @param celebrationCheck says, after each decision, what deserves a congratulation (a milestone, a month, everything).
  */
 class ReviewViewModel(
@@ -71,6 +84,8 @@ class ReviewViewModel(
     private val favoriteRepository: FavoriteRepository = NoFavorites,
     private val sortPreference: SortPreference = SortPreference(),
     private val celebrationCheck: ReviewCelebrations = ReviewCelebrations(repository, ReviewerProgress(InMemoryReviewerLog())),
+    freed: Flow<Long> = flowOf(0L),
+    private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
 
     /** The order the queue is shown in; the screen offers to switch it. */
@@ -82,6 +97,9 @@ class ReviewViewModel(
 
     /** The ids marked as favourites, for the heart of the card on screen. */
     val favorites: StateFlow<Set<Long>> get() = favoriteRepository.favorites
+
+    /** Space freed so far, in bytes. */
+    val freedBytes: StateFlow<Long> = freed.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
 
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
@@ -98,6 +116,9 @@ class ReviewViewModel(
 
     private var queue: List<MediaItem> = emptyList()
     private var total = 0
+
+    /** For each photo of the queue, how many others were shot with it. Found after the queue is shown, so it never delays it. */
+    private var similar: Map<Long, Int> = emptyMap()
 
     /** Decisions recorded in earlier sessions and filters, as counted by the repository at the last [load]. */
     private var baseKept = 0
@@ -142,6 +163,9 @@ class ReviewViewModel(
                 baseKept = loaded.kept
                 baseTrashed = loaded.trashed
                 baseReviewed = loaded.reviewed
+                similar = emptyMap()
+                publish()
+                similar = withContext(computation) { similarCounts(findSimilarGroups(queue, emptyMap())) }
                 publish()
             } catch (e: CancellationException) {
                 throw e
@@ -218,6 +242,7 @@ class ReviewViewModel(
                 kept = kept,
                 trashed = trashed,
                 canUndo = index > 0,
+                similar = similar[queue[index].id] ?: 0,
             )
         }
     }

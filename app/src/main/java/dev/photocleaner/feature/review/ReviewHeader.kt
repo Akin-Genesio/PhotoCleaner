@@ -23,29 +23,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import dev.photocleaner.R
 import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
 
-/** "X of Y reviewed" with its bar, and the warning when a decision could not be saved. */
+/**
+ * "2 / 11,454" with the space freed so far beside it, and a bar; and the warning when a decision could not be saved. The
+ * count and the space are the reward of the review, so they are readable, not a footnote.
+ */
 @Composable
-internal fun ReviewProgress(reviewed: Int, total: Int, saveFailed: Boolean) {
+internal fun ReviewProgress(reviewed: Int, total: Int, freedBytes: Long, saveFailed: Boolean) {
+    val description = stringResource(R.string.review_progress, Fmt.number(reviewed), Fmt.number(total))
     Column {
-        Text(
-            text = stringResource(
-                R.string.review_progress,
-                Fmt.number(reviewed),
-                Fmt.number(total),
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .semantics(mergeDescendants = true) { contentDescription = description },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.review_counter, Fmt.number(reviewed), Fmt.number(total)),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (freedBytes > 0) {
+                Text(
+                    text = stringResource(R.string.review_freed, Fmt.size(freedBytes)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
         LinearProgressIndicator(
             progress = { reviewed.toFloat() / total },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .height(6.dp),
+            strokeCap = StrokeCap.Round,
         )
         if (saveFailed) {
             Text(

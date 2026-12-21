@@ -4,23 +4,27 @@
 package dev.photocleaner.feature.review
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import dev.photocleaner.R
 import dev.photocleaner.ui.theme.KeepGreen
 import dev.photocleaner.ui.theme.TrashRed
-import dev.photocleaner.ui.theme.UndoBlue
 
-/** The three buttons under the card: trash, undo, keep. [busy] while the card is flying out. */
+/**
+ * Everything under the card: the three small named actions, the three decisions (delete, undo, keep), each with its name,
+ * and a hint that the card can be swiped. [busy] while the card is flying out.
+ */
 @Composable
 internal fun ReviewActions(
     canUndo: Boolean,
@@ -47,37 +53,32 @@ internal fun ReviewActions(
     onKeep: () -> Unit,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // The small buttons above the three decisions: favourite, and add to an album.
-        Row {
-            FavoriteButton(favorite = favorite, enabled = !busy, onClick = onFavorite)
-            IconButton(onClick = onShare, enabled = !busy) {
-                Icon(
-                    imageVector = Icons.Default.Share,
-                    contentDescription = stringResource(R.string.share_action),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onAlbum, enabled = !busy) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.album_review_add),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            SmallAction(
+                icon = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                iconTint = if (favorite) TrashRed else null,
+                label = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
+                enabled = !busy,
+                onClick = onFavorite,
+            )
+            SmallAction(icon = Icons.Default.Share, label = stringResource(R.string.share_action), enabled = !busy, onClick = onShare)
+            SmallAction(icon = Icons.Default.Add, label = stringResource(R.string.review_action_album), enabled = !busy, onClick = onAlbum)
         }
         DecisionRow(canUndo, busy, onTrash, onUndo, onKeep)
+        GestureHint()
     }
 }
 
-/** The heart: filled when the item is in Favoritas, an outline when it is not. A tap switches it. */
+/** A named secondary action, 48 dp tall to touch. */
 @Composable
-private fun FavoriteButton(favorite: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            imageVector = if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-            contentDescription = stringResource(if (favorite) R.string.favorite_remove else R.string.favorite_add),
-            tint = if (favorite) TrashRed else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+private fun SmallAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, iconTint: Color? = null) {
+    FilledTonalButton(onClick = onClick, enabled = enabled) {
+        Icon(icon, contentDescription = null, tint = iconTint ?: androidx.compose.material3.LocalContentColor.current, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -92,25 +93,50 @@ private fun DecisionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DecisionButton(
-            onClick = onTrash,
-            enabled = !busy,
-            color = TrashRed,
-            icon = Icons.Default.Close,
-            description = stringResource(R.string.action_trash),
-        )
-        UndoButton(onClick = onUndo, canUndo = canUndo, busy = busy)
-        DecisionButton(
-            onClick = onKeep,
-            enabled = !busy,
-            color = KeepGreen,
-            icon = Icons.Default.Check,
-            description = stringResource(R.string.action_keep),
-        )
+        Named(stringResource(R.string.action_trash)) {
+            DecisionButton(
+                onClick = onTrash,
+                enabled = !busy,
+                color = TrashRed,
+                icon = Icons.Default.Close,
+                description = stringResource(R.string.action_trash),
+            )
+        }
+        Named(stringResource(R.string.action_undo)) { UndoButton(onClick = onUndo, canUndo = canUndo, busy = busy) }
+        Named(stringResource(R.string.action_keep)) {
+            DecisionButton(
+                onClick = onKeep,
+                enabled = !busy,
+                color = KeepGreen,
+                icon = Icons.Default.Check,
+                description = stringResource(R.string.action_keep),
+            )
+        }
+    }
+}
+
+/** A button with its name under it: color alone never says what a button does. */
+@Composable
+private fun Named(label: String, button: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        button()
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+/** The card can be swiped: "← to delete", "to keep →". */
+@Composable
+private fun GestureHint() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(stringResource(R.string.review_hint_trash), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.review_hint_keep), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -139,11 +165,11 @@ private fun DecisionButton(
 }
 
 /**
- * Smaller than the decision buttons: it is a correction, not the main action.
+ * Smaller than the decision buttons: it is a correction, not the main action. A tonal blue, the same in both themes, and
+ * not the brand's solid blue, which is for the main action and for links.
  *
- * Only [canUndo] changes how it looks (dimmed when there is nothing to undo). While [busy], the card
- * is flying out and a tap must be ignored, but the button keeps its normal look: dimming it for those
- * ~240 ms made it flash on every keep/trash, as if it had been pressed.
+ * Only [canUndo] changes how it looks (dimmed when there is nothing to undo). While [busy], the card is flying out and a
+ * tap must be ignored, but the button keeps its normal look: dimming it for those ~240 ms made it flash on every keep/trash.
  */
 @Composable
 private fun UndoButton(
@@ -151,15 +177,17 @@ private fun UndoButton(
     canUndo: Boolean,
     busy: Boolean,
 ) {
-    FilledIconButton(
+    val container = MaterialTheme.colorScheme.primaryContainer
+    val content = MaterialTheme.colorScheme.onPrimaryContainer
+    FilledTonalIconButton(
         onClick = onClick,
         enabled = canUndo && !busy,
         modifier = Modifier.size(56.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = UndoBlue,
-            contentColor = Color.White,
-            disabledContainerColor = if (canUndo) UndoBlue else UndoBlue.copy(alpha = 0.38f),
-            disabledContentColor = if (canUndo) Color.White else Color.White.copy(alpha = 0.6f),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = if (canUndo) container else container.copy(alpha = 0.38f),
+            disabledContentColor = if (canUndo) content else content.copy(alpha = 0.5f),
         ),
     ) {
         Icon(

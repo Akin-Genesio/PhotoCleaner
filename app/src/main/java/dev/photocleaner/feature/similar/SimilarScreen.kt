@@ -54,6 +54,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.SimilarGroup
 import dev.photocleaner.ui.common.ActionSlot
@@ -127,21 +133,8 @@ fun SimilarScreen(
                 else -> {
                     if (kind == SimilarKind.General) GeneralNote()
                     AnalysisLine(state)
-                    SelectAllRow(state, viewModel::toggleAll)
                     GroupList(state, favorites, viewModel, onOpenGroup, Modifier.weight(1f))
-                    if (state.selected.isNotEmpty()) {
-                        val count = state.selected.size
-                        ActionSlotBar(
-                            listOf(
-                                ActionSlot(
-                                    Icons.Default.Close,
-                                    pluralStringResource(R.plurals.similar_exclude_all, count, Fmt.number(count)),
-                                    viewModel::excludeSelected,
-                                    color = TrashRed,
-                                ),
-                            ),
-                        )
-                    }
+                    SimilarBottomBar(state, onSelectSuggested = viewModel::toggleAll, onExclude = viewModel::excludeSelected)
                 }
             }
         }
@@ -194,14 +187,37 @@ private fun HashingProgress(phase: SimilarPhase.Hashing) {
     }
 }
 
-/** One tap ticks, in every group, all the photos but the best; another unticks them. */
+/**
+ * The two actions of the screen, fixed at the bottom where the thumb is: one tap ticks, in every group, all the photos but
+ * the best (another unticks them), and the other deletes what is ticked, saying how many and how much space that frees.
+ */
 @Composable
-private fun SelectAllRow(state: SimilarUiState, onToggle: () -> Unit) {
-    val markable = state.allMarkable
-    if (markable.isEmpty()) return
-    val all = state.selected.containsAll(markable)
-    TextButton(onClick = onToggle, modifier = Modifier.padding(horizontal = 8.dp)) {
-        Text(stringResource(if (all) R.string.similar_clear_all else R.string.similar_select_all))
+private fun SimilarBottomBar(state: SimilarUiState, onSelectSuggested: () -> Unit, onExclude: () -> Unit) {
+    val suggested = state.allMarkable
+    val allTicked = suggested.isNotEmpty() && state.selected.containsAll(suggested)
+    val count = state.selected.size
+    Surface(tonalElevation = 3.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FilledTonalButton(
+                onClick = onSelectSuggested,
+                enabled = suggested.isNotEmpty(),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) { Text(stringResource(if (allTicked) R.string.similar_clear_all else R.string.similar_select_suggested), textAlign = TextAlign.Center) }
+            Button(
+                onClick = onExclude,
+                enabled = count > 0,
+                colors = ButtonDefaults.buttonColors(containerColor = TrashRed, contentColor = Color.White),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = if (count > 0) stringResource(R.string.similar_delete_bar, Fmt.number(count), Fmt.size(state.selectedBytes)) else stringResource(R.string.similar_delete_none),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -300,20 +316,11 @@ private fun GroupRow(
             Text(
                 text = stringResource(R.string.similar_group_header, group.items.size, time),
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
             )
-            // "Selecionar" ticks every photo but the best; it waits for the analysis, which finds the best.
-            val markable = state.markable[group.key].orEmpty()
-            GroupSelector(
-                on = markable.isNotEmpty() && markable.all { it in state.selected },
-                enabled = markable.isNotEmpty(),
-                onToggle = { viewModel.toggleGroup(group.key) },
-            )
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { viewModel.excludeGroup(group.key) }, enabled = ticked > 0) {
-                Text(
-                    text = pluralStringResource(R.plurals.similar_exclude_group, ticked, ticked),
-                    color = if (ticked > 0) TrashRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // Only once the burst has been analysed is there a best photo to keep.
+            FilledTonalButton(onClick = { viewModel.keepBest(group.key) }, enabled = best != null) {
+                Text(stringResource(R.string.similar_keep_best))
             }
         }
         LazyRow(
@@ -350,36 +357,6 @@ private fun GroupRow(
                     }
                 }
             }
-        }
-    }
-}
-
-/** The tick box of a burst, like the one on a photo: an empty circle, or a red filled one with a ✓ once pressed. */
-@Composable
-private fun GroupSelector(on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
-    val alpha = if (enabled) 1f else 0.4f
-    val label = stringResource(R.string.similar_select)
-    Box(
-        modifier = Modifier
-            .padding(start = 4.dp)
-            .size(44.dp)
-            .toggleable(value = on, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (on) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = TrashRed,
-                modifier = Modifier.size(24.dp),
-            )
-        } else {
-            Box(
-                Modifier
-                    .size(22.dp)
-                    .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha), CircleShape),
-            )
         }
     }
 }

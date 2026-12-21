@@ -75,7 +75,7 @@ class StringsParityTest {
     fun `a Portuguese text identical to the English one is on purpose`() {
         // Names of products and words that are the same in both languages; anything else is probably an untranslated copy.
         val allowed = setOf(
-            "app_name", "category_whatsapp", "category_instagram", "category_screenshots", "category_downloads", "reviewer_level_master",
+            "app_name", "category_whatsapp", "category_instagram", "category_screenshots", "category_downloads", "reviewer_level_master", "review_counter",
         )
         val untranslated = portuguese.filter { (name, pt) ->
             val en = english[name] ?: return@filter false

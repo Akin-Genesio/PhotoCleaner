@@ -189,15 +189,15 @@ fun SelectableThumbnail(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(44.dp)
+                    .size(48.dp)
                     .toggleable(value = action.selected, enabled = enabled, role = Role.Checkbox, onValueChange = { action.onToggle() })
                     .semantics { contentDescription = tickLabel },
                 contentAlignment = Alignment.Center,
             ) {
                 if (action.selected) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TrashRed, modifier = Modifier.size(24.dp).background(Color.White, CircleShape))
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = TrashRed, modifier = Modifier.size(28.dp).background(Color.White, CircleShape))
                 } else {
-                    Box(Modifier.size(22.dp).background(Color.Black.copy(alpha = 0.25f), CircleShape).border(2.dp, Color.White, CircleShape))
+                    Box(Modifier.size(26.dp).background(Color.Black.copy(alpha = 0.25f), CircleShape).border(2.dp, Color.White, CircleShape))
                 }
             }
         }

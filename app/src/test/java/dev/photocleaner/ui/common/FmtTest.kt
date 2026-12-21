@@ -79,4 +79,12 @@ class FmtTest {
         assertEquals(Locale.ENGLISH, Fmt.appLocale(Locale.forLanguageTag("es-ES")))
         assertEquals(Locale.ENGLISH, Fmt.appLocale(Locale.forLanguageTag("ja-JP")))
     }
+
+    @Test
+    fun `a single date is written out with its year in the language`() {
+        val date = LocalDate.of(2026, 12, 19)
+
+        assertEquals("Sat, Dec 19, 2026", Fmt.shortDate(date, en))
+        assertEquals("sáb., 19 de dez. de 2026", Fmt.shortDate(date, pt).lowercase())
+    }
 }

@@ -138,6 +138,46 @@ class SimilarViewModelTest {
     }
 
     @Test
+    fun `the ticked photos add up to the space deleting them frees`() {
+        val vm = viewModel()
+        assertEquals(0L, vm.state.value.selectedBytes)
+
+        vm.toggle(2) // 200 bytes
+        vm.toggle(3) // 300 bytes
+        vm.toggle(11) // 1100 bytes
+
+        assertEquals(1_600L, vm.state.value.selectedBytes)
+
+        vm.toggle(3)
+        assertEquals(1_300L, vm.state.value.selectedBytes)
+    }
+
+    @Test
+    fun `keeping the best of a burst keeps it and sends the others to the trash, and undo puts them all back`() {
+        val vm = viewModel()
+        val key = vm.groupKey(1) // 1, 2, 3 with 1 the sharpest
+
+        vm.keepBest(key)
+
+        assertEquals(Decision.KEEP, vm.state.value.decisions[1])
+        assertEquals(SimilarMessage.Trashed(2), vm.state.value.message)
+        assertEquals(listOf(listOf(10L, 11L)), vm.groupIds()) // the burst is settled, only the other one is left
+        vm.undoLast()
+        assertNull(vm.state.value.decisions[1])
+        assertEquals(listOf(listOf(10L, 11L), listOf(1L, 2L, 3L)), vm.groupIds())
+    }
+
+    @Test
+    fun `keeping the best does nothing until the burst has been analysed`() {
+        val vm = viewModel(FakeAnalysis(scores, gate = CompletableDeferred()))
+
+        vm.keepBest(vm.groupKey(1))
+
+        assertNull(vm.state.value.message)
+        assertTrue(vm.state.value.decisions.isEmpty())
+    }
+
+    @Test
     fun `selecting a burst finishes the job when some of its photos are ticked already`() {
         val vm = viewModel()
         vm.toggle(2)

@@ -234,6 +234,7 @@ private fun SwipeReview(
     onBack: () -> Unit,
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val freedBytes by viewModel.freedBytes.collectAsStateWithLifecycle()
     when (val s = state) {
         ReviewUiState.Loading -> LoadingState()
         ReviewUiState.Empty -> Message(
@@ -261,6 +262,7 @@ private fun SwipeReview(
         is ReviewUiState.Reviewing -> ReviewContent(
             state = s,
             saveFailed = saveFailed,
+            freedBytes = freedBytes,
             favorite = s.current.id in favorites,
             onToggleFavorite = viewModel::toggleFavorite,
             albumsViewModel = albumsViewModel,
@@ -275,6 +277,7 @@ private fun SwipeReview(
 private fun ReviewContent(
     state: ReviewUiState.Reviewing,
     saveFailed: Boolean,
+    freedBytes: Long,
     favorite: Boolean,
     onToggleFavorite: () -> Unit,
     albumsViewModel: AlbumsViewModel,
@@ -315,7 +318,7 @@ private fun ReviewContent(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ReviewProgress(reviewed = state.reviewed, total = state.total, saveFailed = saveFailed)
+        ReviewProgress(reviewed = state.reviewed, total = state.total, freedBytes = freedBytes, saveFailed = saveFailed)
         Spacer(Modifier.height(8.dp))
 
         Box(
@@ -362,6 +365,8 @@ private fun ReviewContent(
                 }
             }
         }
+
+        ReviewMeta(item = state.current, similar = state.similar)
 
         // Adding to an album also keeps the item and moves on, with the same flight as the keep button.
         val share = rememberShare()

@@ -65,6 +65,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Surface
 import dev.photocleaner.R
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.platform.WriteRequestEffect
@@ -151,12 +153,12 @@ fun TrashScreen(
                 }
             }
 
-            if (hasItems || state.freedBytes > 0) TrashSummary(state)
+            if (hasItems) TrashSummary(state)
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.loading -> LoadingState()
-                    !hasItems -> EmptyTrash()
+                    !hasItems -> EmptyTrash(freedBytes = state.freedBytes, onBackToReview = onBack)
                     else -> TrashGrid(
                         items = state.items,
                         selected = state.selected,
@@ -185,34 +187,50 @@ fun TrashScreen(
     }
 }
 
+/** What is in the trash and what has been freed so far, in a card; and that nothing leaves the phone before the user confirms. */
 @Composable
 private fun TrashSummary(state: TrashUiState) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        if (state.items.isNotEmpty()) {
-            val count = state.items.size
-            Text(
-                text = pluralStringResource(R.plurals.trash_summary, count, Fmt.number(count), Fmt.size(state.totalBytes)),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        if (state.freedBytes > 0) {
-            Text(
-                text = stringResource(R.string.trash_freed, Fmt.size(state.freedBytes)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        if (state.batchCount > 1) {
-            Text(
-                text = stringResource(R.string.trash_batch, state.batch, state.batchCount),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            if (state.items.isNotEmpty()) {
+                val count = state.items.size
+                Text(
+                    text = pluralStringResource(R.plurals.trash_summary, count, Fmt.number(count), Fmt.size(state.totalBytes)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (state.freedBytes > 0) {
+                Text(
+                    text = stringResource(R.string.trash_freed, Fmt.size(state.freedBytes)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (state.batchCount > 1) {
+                Text(
+                    text = stringResource(R.string.trash_batch, state.batch, state.batchCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            if (state.items.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.trash_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }
 
+/** An empty trash that invites: an icon, what the trash is for, a way back to the review and the reward so far. */
 @Composable
-private fun EmptyTrash() {
+private fun EmptyTrash(freedBytes: Long, onBackToReview: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -220,6 +238,12 @@ private fun EmptyTrash() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape, modifier = Modifier.size(96.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(48.dp))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.trash_empty),
             style = MaterialTheme.typography.headlineSmall,
@@ -230,7 +254,18 @@ private fun EmptyTrash() {
             text = stringResource(R.string.trash_empty_hint),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onBackToReview, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.trash_back_to_review)) }
+        if (freedBytes > 0) {
+            Text(
+                text = stringResource(R.string.trash_freed, Fmt.size(freedBytes)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+        }
     }
 }
 

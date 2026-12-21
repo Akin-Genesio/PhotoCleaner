@@ -80,3 +80,7 @@ fun groupsByDay(groups: List<SimilarGroup>, zone: ZoneId): List<YearBlock> =
 
 private fun MediaItem.dayIn(zone: ZoneId): LocalDate =
     java.time.Instant.ofEpochMilli(dateTakenMillis).atZone(zone).toLocalDate()
+
+/** For each photo of [groups], how many other photos are in its group: "has 2 similar". */
+fun similarCounts(groups: List<SimilarGroup>): Map<Long, Int> =
+    HashMap<Long, Int>().also { counts -> groups.forEach { g -> g.items.forEach { counts[it.id] = g.items.size - 1 } } }

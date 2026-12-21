@@ -77,6 +77,8 @@ data class SimilarUiState(
      * whose best photo is not known yet, or that has nothing to tick, is absent.
      */
     val markable: Map<Long, Set<Long>> = emptyMap(),
+    /** The size of the ticked photos, in bytes: what deleting them frees. */
+    val selectedBytes: Long = 0,
     /** How many bursts have been analysed so far, out of [totalGroups]. */
     val analyzed: Int = 0,
     val totalGroups: Int = 0,
@@ -245,6 +247,24 @@ class SimilarViewModel(
         trash(group.items.filter { it.id in current.selected }.map { it.id })
     }
 
+    /**
+     * Settles a burst with one tap: its best photo is kept and the others go to the trash. Does nothing until the burst has
+     * been analysed, since only then is there a best photo. Undo puts every photo back as it was.
+     */
+    fun keepBest(key: Long) {
+        val current = state.value
+        val group = current.groups.firstOrNull { it.key == key } ?: return
+        val best = group.items.firstOrNull { it.id == current.best[key] } ?: return
+        val others = group.items.filter { it.id != best.id }
+        if (others.isEmpty()) return
+        writeScope.launchCatching(onError = { message.value = SimilarMessage.Error }) {
+            val keptBefore = repository.decideAll(listOf(best), Decision.KEEP)
+            val trashedBefore = repository.decideAll(others, Decision.TRASH)
+            lastBatch = keptBefore + trashedBefore
+            message.value = SimilarMessage.Trashed(others.size)
+        }
+    }
+
     /** Sends every ticked photo, in all bursts, to the trash. */
     fun excludeSelected() {
         val current = state.value
@@ -300,13 +320,19 @@ class SimilarViewModel(
         }
         val best = HashMap<Long, Long>()
         val selected = HashSet<Long>()
+        var selectedBytes = 0L
         val markable = HashMap<Long, Set<Long>>()
         for (group in remaining) {
             kind.bestOf(group, found.scores, found.looked)?.let { top ->
                 best[group.key] = top.id
                 markableInGroup(group, top, decisions).takeIf { it.isNotEmpty() }?.let { markable[group.key] = it }
             }
-            for (item in group.items) if (item.id in picked) selected += item.id
+            for (item in group.items) {
+                if (item.id in picked) {
+                    selected += item.id
+                    selectedBytes += item.sizeBytes
+                }
+            }
         }
         return SimilarUiState(
             phase = SimilarPhase.Ready,
@@ -315,6 +341,7 @@ class SimilarViewModel(
             best = best,
             markable = markable,
             selected = selected,
+            selectedBytes = selectedBytes,
             analyzed = all.count { kind.bestOf(it, found.scores, found.looked) != null },
             totalGroups = all.size,
             analysisFailed = found.failed,
