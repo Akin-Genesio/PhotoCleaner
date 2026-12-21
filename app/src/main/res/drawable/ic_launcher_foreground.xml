@@ -1,43 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A photo with the two decisions: a green check (keep) and a red cross (delete). -->
+<!-- Keep or delete: a photo with a green check badge and a red cross badge (Canva design, proposal A). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- the photo -->
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- the photo card -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M32,32h44a6,6 0 0 1 6,6v32a6,6 0 0 1 -6,6H32a6,6 0 0 1 -6,-6V38a6,6 0 0 1 6,-6z" />
+        android:pathData="M312,384a72,72 0 0 1 72,-72H640a72,72 0 0 1 72,72V640a72,72 0 0 1 -72,72H384a72,72 0 0 1 -72,-72z" />
+    <!-- sun and the two mountains -->
     <path
-        android:fillColor="#BBDEFB"
-        android:pathData="M45,45m-5,0a5,5 0 1 0 10,0a5,5 0 1 0 -10,0" />
+        android:fillColor="#90CAF9"
+        android:pathData="M402,420a38,38 0 1 1 76,0a38,38 0 1 1 -76,0z" />
     <path
-        android:fillColor="#64B5F6"
-        android:pathData="M28,74l16,-18l11,12l9,-9l16,15v3a4,4 0 0 1 -4,4H32a4,4 0 0 1 -4,-4z" />
+        android:fillColor="#90CAF9"
+        android:pathData="M540,672L610,572L672,672z" />
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M392,672L520,544L648,672z" />
     <!-- keep: green badge with a check -->
     <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M572,352a100,100 0 1 1 200,0a100,100 0 1 1 -200,0z" />
+    <path
         android:fillColor="#2E7D32"
-        android:pathData="M78,17a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3" />
+        android:pathData="M586,352a86,86 0 1 1 172,0a86,86 0 1 1 -172,0z" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M72,30l4.5,4.5l8,-9"
+        android:pathData="M636,354L662,382L712,322"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="3.2" />
+        android:strokeWidth="30" />
     <!-- delete: red badge with a cross -->
     <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M252,672a100,100 0 1 1 200,0a100,100 0 1 1 -200,0z" />
+    <path
         android:fillColor="#C62828"
-        android:pathData="M30,65a13,13 0 1 0 0,26a13,13 0 1 0 0,-26z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="3" />
+        android:pathData="M266,672a86,86 0 1 1 172,0a86,86 0 1 1 -172,0z" />
     <path
         android:fillColor="#00000000"
-        android:pathData="M24.5,73.5l11,11M35.5,73.5l-11,11"
+        android:pathData="M327,647L377,697M327,697L377,647"
         android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
-        android:strokeWidth="3.2" />
+        android:strokeWidth="30" />
 </vector>

@@ -1,29 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The themed icon (Android 13+): one color, the shape of the photo with a check and a cross. -->
+<!-- The themed icon (Android 13+): one colour; the sun, mountains, check and cross are cut out of the shapes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
     <path
-        android:fillColor="#00000000"
-        android:pathData="M32,32h44a6,6 0 0 1 6,6v32a6,6 0 0 1 -6,6H32a6,6 0 0 1 -6,-6V38a6,6 0 0 1 6,-6z"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="4" />
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M384,312H565.2A114,114 0 0 0 712,458.8V640a72,72 0 0 1 -72,72H458.8A114,114 0 0 0 312,565.2V384a72,72 0 0 1 72,-72zM402,420a38,38 0 1 1 76,0a38,38 0 1 1 -76,0zM392,672L520,544L584.4,608.4L610,572L672,672z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M28,74l16,-18l11,12l9,-9l16,15v3a4,4 0 0 1 -4,4H32a4,4 0 0 1 -4,-4z" />
+        android:fillColor="#000000"
+        android:pathData="M572,352a100,100 0 1 1 200,0a100,100 0 1 1 -200,0zM651,392.2 L653.1,394.1 L655.5,395.5 L658.2,396.5 L661,397 L663.8,396.9 L666.6,396.3 L669.2,395.2 L671.5,393.6 L673.5,391.6 L723.5,331.6 L725.2,329.2 L726.3,326.5 L726.9,323.6 L726.9,320.6 L726.4,317.8 L725.3,315 L723.7,312.6 L721.6,310.5 L719.2,308.8 L716.5,307.7 L713.6,307.1 L710.6,307.1 L707.8,307.6 L705,308.7 L702.6,310.3 L700.5,312.4 L661.4,359.3 L647,343.8 L644.8,341.8 L642.2,340.4 L639.5,339.4 L636.6,339 L633.6,339.2 L630.8,339.9 L628.1,341.2 L625.8,343 L623.8,345.2 L622.4,347.8 L621.4,350.5 L621,353.4 L621.2,356.4 L621.9,359.2 L623.2,361.9 L625,364.2z" />
     <path
-        android:fillColor="#00000000"
-        android:pathData="M70,30l5.5,5.5l10,-11"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="4.5" />
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M23,66l14,14M37,66l-14,14"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="4.5" />
+        android:fillColor="#000000"
+        android:pathData="M252,672a100,100 0 1 1 200,0a100,100 0 1 1 -200,0zM368.7,709.5 L371.3,710.9 L374.1,711.7 L377,712 L379.9,711.7 L382.7,710.9 L385.3,709.5 L387.6,707.6 L389.5,705.3 L390.9,702.7 L391.7,699.9 L392,697 L391.7,694.1 L390.9,691.3 L389.5,688.7 L387.6,686.4 L373.2,672 L387.6,657.6 L389.5,655.3 L390.9,652.7 L391.7,649.9 L392,647 L391.7,644.1 L390.9,641.3 L389.5,638.7 L387.6,636.4 L385.3,634.5 L382.7,633.1 L379.9,632.3 L377,632 L374.1,632.3 L371.3,633.1 L368.7,634.5 L366.4,636.4 L352,650.8 L337.6,636.4 L335.3,634.5 L332.7,633.1 L329.9,632.3 L327,632 L324.1,632.3 L321.3,633.1 L318.7,634.5 L316.4,636.4 L314.5,638.7 L313.1,641.3 L312.3,644.1 L312,647 L312.3,649.9 L313.1,652.7 L314.5,655.3 L316.4,657.6 L330.8,672 L316.4,686.4 L314.5,688.7 L313.1,691.3 L312.3,694.1 L312,697 L312.3,699.9 L313.1,702.7 L314.5,705.3 L316.4,707.6 L318.7,709.5 L321.3,710.9 L324.1,711.7 L327,712 L329.9,711.7 L332.7,710.9 L335.3,709.5 L337.6,707.6 L352,693.2 L366.4,707.6z" />
 </vector>
