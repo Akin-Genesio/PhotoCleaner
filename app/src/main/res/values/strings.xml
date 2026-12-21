@@ -129,8 +129,8 @@
     <string name="gallery_reviewed">Already reviewed and kept</string>
     <string name="viewer_title">%1$s of %2$s</string>
 
-    <string name="home_similar_camera">Similar photos: camera</string>
-    <string name="home_similar_general">Similar photos: general</string>
+    <string name="home_similar_camera">Burst shots</string>
+    <string name="home_similar_general">Look-alike photos</string>
     <plurals name="similar_general_to_analyze">
         <item quantity="one">Analyze %1$s photo</item>
         <item quantity="other">Analyze %1$s photos</item>
@@ -140,8 +140,8 @@
         <item quantity="one">%1$s group · %2$s photos</item>
         <item quantity="other">%1$s groups · %2$s photos</item>
     </plurals>
-    <string name="similar_title_camera">Similar photos: camera</string>
-    <string name="similar_title_general">Similar photos: general</string>
+    <string name="similar_title_camera">Burst shots</string>
+    <string name="similar_title_general">Look-alike photos</string>
     <string name="similar_warning_title">Working out similarities</string>
     <string name="similar_warning_body">Photos may take a while to load, because we are working out how similar they are from the image itself. The first time it can take several minutes; afterwards the result is saved.\n\nThe calculation is an estimate and may contain mistakes: check the groups before deleting.</string>
     <string name="similar_warning_continue">Continue</string>
@@ -381,7 +381,7 @@
     <string name="faq_title">Frequently asked questions</string>
     <string name="faq_q_google_photos">Does the app also delete photos from Google Photos?</string>
     <string name="faq_a_google_photos">No. The app has no connection to Google Photos. We recommend turning off the Google Photos backup, cleaning up the photos you do not want, and turning the backup back on when you want to save the reviewed photos to Google Photos.</string>
-    <string name="faq_q_similar">Why are there camera similar photos and general similar photos?</string>
+    <string name="faq_q_similar">Why are there burst shots and look-alike photos?</string>
     <string name="faq_a_similar">Because the algorithm that finds them is different. For the camera we use the creation date of the photos; for the general ones we use an approximation based on color tables.</string>
     <string name="faq_q_ai">Does the app use AI?</string>
     <string name="faq_a_ai">Almost nothing does. Dates, colors and the comparison of images are calculated with traditional algorithms. Only “Not photos” uses text recognition from Google (ML Kit) to read the text in pictures. It runs on your phone, without internet, and nothing is sent anywhere.</string>
@@ -416,4 +416,21 @@
     <string name="access_summary_on">The app favorites and organizes without asking Android to confirm each time. Deleting for good still asks.</string>
     <string name="access_summary_off">Android asks you to confirm every favorite or move. Allow it to skip that. Deleting for good still asks.</string>
     <string name="settings_help">Help</string>
+
+    <!-- Redesign: home and explore -->
+    <string name="home_hero_label">photos and videos to review</string>
+    <string name="home_hero_action">Review all</string>
+    <string name="home_hero_progress">%1$s of %2$s reviewed</string>
+    <string name="home_hero_done">Everything is reviewed</string>
+    <string name="home_suggestions">Suggestions to clean up</string>
+    <string name="home_explore">Explore</string>
+    <string name="home_explore_more">Albums, categories and more</string>
+    <string name="home_explore_more_sub">Albums, categories, vault, photo of the day</string>
+    <plurals name="home_tile_groups">
+        <item quantity="one">groups · %1$s photo</item>
+        <item quantity="other">groups · %1$s photos</item>
+    </plurals>
+    <string name="home_tile_to_analyze">photos to analyze</string>
+    <string name="explore_title">Explore</string>
+    <string name="explore_more">More</string>
 </resources>

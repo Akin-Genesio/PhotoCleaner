@@ -36,6 +36,8 @@ data class GalleryStats(
     val favorites: Stat = Stat(0, 0),
     /** The albums, by name, for the "Álbuns" buttons. */
     val albums: List<AlbumSummary> = emptyList(),
+    /** One picture for each month, the newest item of it, for the months list. */
+    val monthCovers: Map<YearMonth, MediaItem> = emptyMap(),
     /** Every decision recorded (kept, trashed or deleted for good): how many items the user has reviewed in all. */
     val reviewed: Int = 0,
 )
@@ -55,6 +57,7 @@ fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: Zon
     var favoritePending = 0
     val byCategory = EnumMap<Category, IntArray>(Category::class.java)
     val byMonth = HashMap<YearMonth, IntArray>()
+    val covers = HashMap<YearMonth, MediaItem>()
 
     for (item in items) {
         val isPending = item.id !in decidedIds
@@ -65,7 +68,9 @@ fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: Zon
             if (isPending) favoritePending++
         }
         for (category in categoriesOf(item)) byCategory.getOrPut(category) { IntArray(2) }.count(isPending)
-        byMonth.getOrPut(item.yearMonth(zone)) { IntArray(2) }.count(isPending)
+        val month = item.yearMonth(zone)
+        byMonth.getOrPut(month) { IntArray(2) }.count(isPending)
+        covers.putIfAbsent(month, item)
     }
 
     return GalleryStats(
@@ -74,6 +79,7 @@ fun computeGalleryStats(items: List<MediaItem>, decidedIds: Set<Long>, zone: Zon
         categories = byCategory.entries.associate { (category, counts) -> category to Stat(counts[0], counts[1]) },
         months = byMonth.map { (month, counts) -> MonthStat(month, counts[0], counts[1]) }
             .sortedByDescending { it.month },
+        monthCovers = covers,
     )
 }
 

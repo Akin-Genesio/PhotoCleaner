@@ -69,11 +69,9 @@ fun HomeScreen(
     onOpenMonths: () -> Unit,
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenNonPhotos: () -> Unit,
-    onOpenReviewed: () -> Unit,
+    onOpenExplore: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenPhotoOfTheDay: () -> Unit,
-    onOpenVault: () -> Unit,
     viewModel: GalleryStatsViewModel,
     trashBadge: TrashBadgeViewModel,
     access: AccessViewModel,
@@ -92,7 +90,7 @@ fun HomeScreen(
     when (val s = state) {
         StatsUiState.Loading -> LoadingState()
         StatsUiState.Error -> ErrorState(stringResource(R.string.stats_error), onRetry = viewModel::refresh)
-        is StatsUiState.Ready -> HomeContent(s.stats, s.reviewer, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenReviewed, onOpenTrash, onOpenSettings, onOpenPhotoOfTheDay, onOpenVault)
+        is StatsUiState.Ready -> HomeContent(s.stats, s.reviewer, trashCount, onOpen, onOpenMonths, onOpenSimilar, onOpenNonPhotos, onOpenExplore, onOpenTrash, onOpenSettings)
     }
 }
 
@@ -105,11 +103,9 @@ private fun HomeContent(
     onOpenMonths: () -> Unit,
     onOpenSimilar: (SimilarKind) -> Unit,
     onOpenNonPhotos: () -> Unit,
-    onOpenReviewed: () -> Unit,
+    onOpenExplore: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenPhotoOfTheDay: () -> Unit,
-    onOpenVault: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -146,76 +142,62 @@ private fun HomeContent(
                 }
                 TrashShortcut(count = trashCount, onClick = onOpenTrash)
             }
-            Spacer(Modifier.height(8.dp))
+        }
+        item { ReviewHero(pending = stats.all.pending, total = stats.all.total, onReview = { onOpen(MediaFilter.All) }) }
+
+        val burst = stats.similarCamera
+        val general = stats.similarGeneral
+        item { SectionTitle(stringResource(R.string.home_suggestions)) }
+        if (burst.groups > 0 || general.candidates > 0) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (burst.groups > 0) {
+                        SuggestionTile(
+                            title = stringResource(R.string.home_similar_camera),
+                            number = Fmt.number(burst.groups),
+                            caption = pluralStringResource(R.plurals.home_tile_groups, burst.photos, Fmt.number(burst.photos)),
+                            onClick = { onOpenSimilar(SimilarKind.Camera) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (general.candidates > 0) {
+                        SuggestionTile(
+                            title = stringResource(R.string.home_similar_general),
+                            number = Fmt.number(if (general.complete) general.groups.groups else general.candidates - general.analyzed),
+                            caption = if (general.complete) {
+                                pluralStringResource(R.plurals.home_tile_groups, general.groups.photos, Fmt.number(general.groups.photos))
+                            } else {
+                                stringResource(R.string.home_tile_to_analyze)
+                            },
+                            onClick = { onOpenSimilar(SimilarKind.General) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
         }
         item {
-            HomeButton(
-                title = stringResource(R.string.home_all),
-                subtitle = statLine(stats.all),
-                emphasized = true,
-                onClick = { onOpen(MediaFilter.All) },
+            SuggestionTile(
+                title = stringResource(R.string.home_nonphoto),
+                number = "Aa",
+                caption = stringResource(R.string.home_nonphoto_sub),
+                onClick = onOpenNonPhotos,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        item { SectionTitle(stringResource(R.string.home_explore)) }
         item {
             val months = stats.months.size
-            HomeButton(
+            ListRow(
                 title = stringResource(R.string.home_months),
                 subtitle = pluralStringResource(R.plurals.months_count, months, months),
                 onClick = onOpenMonths,
             )
         }
-        if (stats.similarCamera.groups > 0) {
-            item {
-                HomeButton(
-                    title = stringResource(R.string.home_similar_camera),
-                    subtitle = pluralStringResource(
-                        R.plurals.similar_count,
-                        stats.similarCamera.groups,
-                        Fmt.number(stats.similarCamera.groups),
-                        Fmt.number(stats.similarCamera.photos),
-                    ),
-                    onClick = { onOpenSimilar(SimilarKind.Camera) },
-                )
-            }
-        }
-        val general = stats.similarGeneral
-        if (general.candidates > 0) {
-            item {
-                HomeButton(
-                    title = stringResource(R.string.home_similar_general),
-                    subtitle = when {
-                        general.complete -> pluralStringResource(
-                            R.plurals.similar_count,
-                            general.groups.groups,
-                            Fmt.number(general.groups.groups),
-                            Fmt.number(general.groups.photos),
-                        )
-                        general.analyzed == 0 -> pluralStringResource(R.plurals.similar_general_to_analyze, general.candidates, Fmt.number(general.candidates))
-                        else -> stringResource(R.string.similar_general_progress, Fmt.number(general.analyzed), Fmt.number(general.candidates))
-                    },
-                    onClick = { onOpenSimilar(SimilarKind.General) },
-                )
-            }
-        }
-        item {
-            HomeButton(
-                title = stringResource(R.string.home_nonphoto),
-                subtitle = stringResource(R.string.home_nonphoto_sub),
-                onClick = onOpenNonPhotos,
-            )
-        }
-        if (stats.kept > 0) {
-            item {
-                HomeButton(
-                    title = stringResource(R.string.home_reviewed),
-                    subtitle = pluralStringResource(R.plurals.gallery_count, stats.kept, Fmt.number(stats.kept)),
-                    onClick = onOpenReviewed,
-                )
-            }
-        }
         if (stats.favorites.total > 0) {
             item {
-                HomeButton(
+                ListRow(
                     title = stringResource(R.string.home_favorites),
                     subtitle = statLine(stats.favorites),
                     onClick = { onOpen(MediaFilter.Favorites) },
@@ -223,84 +205,14 @@ private fun HomeContent(
             }
         }
         item {
-            HomeButton(
-                title = stringResource(R.string.home_vault),
-                subtitle = stringResource(R.string.home_vault_subtitle),
-                onClick = onOpenVault,
+            ListRow(
+                title = stringResource(R.string.home_explore_more),
+                subtitle = stringResource(R.string.home_explore_more_sub),
+                onClick = onOpenExplore,
             )
-        }
-        item {
-            HomeButton(
-                title = stringResource(R.string.home_photo_of_the_day),
-                subtitle = stringResource(R.string.home_photo_of_the_day_subtitle),
-                onClick = onOpenPhotoOfTheDay,
-            )
-        }
-        if (stats.albums.isNotEmpty()) {
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.home_albums),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(stats.albums, key = { "album-${it.name.lowercase()}" }) { album ->
-                HomeButton(
-                    title = album.name,
-                    subtitle = statLine(album.total, album.pending),
-                    leading = { AlbumCover(album.cover, description = stringResource(R.string.album_cover_description, album.name)) },
-                    onClick = { onOpen(MediaFilter.InAlbum(album.name)) },
-                )
-            }
-        }
-        if (stats.categories.isNotEmpty()) {
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.home_categories),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            items(stats.categories.entries.toList(), key = { it.key }) { (category, stat) ->
-                HomeButton(
-                    title = category.label(),
-                    subtitle = statLine(stat),
-                    onClick = { onOpen(MediaFilter.InCategory(category)) },
-                )
-            }
         }
         // Empty in release builds.
         item { DebugTools(Modifier.padding(top = 16.dp)) }
-    }
-}
-
-@Composable
-private fun HomeButton(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    emphasized: Boolean = false,
-    /** A picture at the start of the button, for the albums' covers. */
-    leading: (@Composable () -> Unit)? = null,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = if (emphasized) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-    ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium)
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }
 

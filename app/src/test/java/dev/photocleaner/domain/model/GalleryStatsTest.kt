@@ -36,6 +36,15 @@ class GalleryStatsTest {
     }
 
     @Test
+    fun `each month has a cover, the first item of it in the order given (newest first)`() {
+        val covers = stats().monthCovers
+
+        assertEquals(1L, covers[YearMonth.of(2026, 12)]?.id)
+        assertEquals(3L, covers[YearMonth.of(2026, 11)]?.id)
+        assertEquals(4L, covers[YearMonth.of(2025, 3)]?.id)
+    }
+
+    @Test
     fun `each category counts its own photos`() {
         val categories = stats(decided = setOf(1, 3)).categories
 

@@ -60,7 +60,7 @@ class FavoriteTogglesTest {
 
     // ---- review
 
-    private fun review() = ReviewViewModel(repository, MediaFilter.All, favoriteRepository = favorites).also { it.load() }
+    private fun review() = ReviewViewModel(repository, MediaFilter.All, favoriteRepository = favorites, computation = Dispatchers.Unconfined).also { it.load() }
 
     @Test
     fun `the review heart adds the card on screen to the favourites`() {

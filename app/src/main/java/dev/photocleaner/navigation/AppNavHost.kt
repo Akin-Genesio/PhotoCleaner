@@ -41,6 +41,7 @@ import dev.photocleaner.feature.vault.VaultScreen
 import dev.photocleaner.feature.widget.PhotoOfTheDayScreen
 import dev.photocleaner.feature.reviewed.ReviewedScreen
 import dev.photocleaner.feature.about.AboutScreen
+import dev.photocleaner.feature.explore.ExploreScreen
 import dev.photocleaner.feature.faq.FaqScreen
 import dev.photocleaner.feature.nonphoto.NonPhotoScreen
 import dev.photocleaner.feature.similar.SimilarScreen
@@ -51,6 +52,7 @@ import dev.photocleaner.platform.WriteRequestEffect
 
 private const val HOME = "home"
 private const val MONTHS = "months"
+private const val EXPLORE = "explore"
 private const val TRASH = "trash"
 private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
@@ -116,10 +118,8 @@ fun AppNavHost(
                 onOpenMonths = { navController.navigate(MONTHS) },
                 onOpenSimilar = { kind -> navController.navigate("similar/${kind.name.lowercase()}") },
                 onOpenNonPhotos = { navController.navigate(NON_PHOTOS) },
-                onOpenReviewed = { navController.navigate(REVIEWED) },
+                onOpenExplore = { navController.navigate(EXPLORE) },
                 onOpenSettings = { navController.navigate(SETTINGS) },
-                onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
-                onOpenVault = { navController.navigate(VAULT) },
                 onOpenTrash = { navController.navigate(TRASH) },
                 viewModel = viewModel(factory = statsViewModelFactory),
                 trashBadge = viewModel(factory = trashBadgeViewModelFactory),
@@ -135,6 +135,16 @@ fun AppNavHost(
                 needsDeleteConfirmation = accessSettings::grantedNow,
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) }),
+            )
+        }
+        composable(EXPLORE) {
+            ExploreScreen(
+                onBack = { navController.popBackStack() },
+                onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
+                onOpenReviewed = { navController.navigate(REVIEWED) },
+                onOpenVault = { navController.navigate(VAULT) },
+                onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
+                viewModel = viewModel(factory = statsViewModelFactory),
             )
         }
         composable(MONTHS) {

@@ -50,6 +50,7 @@ class ReviewViewModelCelebrationTest {
         return ReviewViewModel(
             repository,
             celebrationCheck = ReviewCelebrations(repository, ReviewerProgress(InMemoryReviewerLog()), zone = { ZoneOffset.UTC }),
+            computation = Dispatchers.Unconfined,
         ).also { it.load() }
     }
 

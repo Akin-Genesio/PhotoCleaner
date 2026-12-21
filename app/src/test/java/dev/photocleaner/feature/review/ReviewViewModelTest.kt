@@ -48,6 +48,7 @@ class ReviewViewModelTest {
         ReviewViewModel(
             MediaRepositoryImpl(source, dao, clock = { now++ }, zone = { ZoneOffset.UTC }, computation = Dispatchers.Unconfined),
             filter,
+            computation = Dispatchers.Unconfined,
         ).also { it.load() }
 
     private fun ReviewViewModel.reviewing() = state.value as ReviewUiState.Reviewing

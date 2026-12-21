@@ -51,7 +51,7 @@ class TrashFromAlbumTest {
 
     private fun members() = albums.albums.value.single().members
 
-    private fun review(filter: MediaFilter) = ReviewViewModel(repository, filter).also { it.load() }
+    private fun review(filter: MediaFilter) = ReviewViewModel(repository, filter, computation = Dispatchers.Unconfined).also { it.load() }
 
     @Test
     fun `the review of an album takes a trashed card out of the album, and undo puts it back`() {

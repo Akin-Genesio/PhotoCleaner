@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.photocleaner.domain.model.MediaItem
+import dev.photocleaner.feature.explore.reviewedFraction
+import dev.photocleaner.feature.home.ListRow
+import dev.photocleaner.ui.common.AlbumCover
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MonthStat
 import dev.photocleaner.domain.model.groupedByYear
@@ -73,7 +77,7 @@ fun MonthsScreen(
                             )
                         }
                         items(months, key = { it.month.toString() }) { stat ->
-                            MonthRow(stat, onClick = { onOpenMonth(stat.month) })
+                            MonthRow(stat, cover = s.stats.monthCovers[stat.month], onClick = { onOpenMonth(stat.month) })
                         }
                     }
                 }
@@ -83,11 +87,13 @@ fun MonthsScreen(
 }
 
 @Composable
-private fun MonthRow(stat: MonthStat, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(Fmt.monthName(stat.month)) },
-        supportingContent = { Text(statLine(stat.total, stat.pending)) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
-        modifier = Modifier.clickable(onClick = onClick),
+private fun MonthRow(stat: MonthStat, cover: MediaItem?, onClick: () -> Unit) {
+    ListRow(
+        title = Fmt.monthName(stat.month),
+        subtitle = statLine(stat.total, stat.pending),
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        leading = { AlbumCover(cover, side = 56.dp) },
+        reviewedFraction = reviewedFraction(stat.total, stat.pending),
     )
 }

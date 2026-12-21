@@ -128,8 +128,8 @@
     <string name="gallery_reviewed">Já revisado e mantido</string>
     <string name="viewer_title">%1$s de %2$s</string>
 
-    <string name="home_similar_camera">Fotos parecidas câmera</string>
-    <string name="home_similar_general">Fotos parecidas gerais</string>
+    <string name="home_similar_camera">Fotos em sequência</string>
+    <string name="home_similar_general">Fotos semelhantes</string>
     <plurals name="similar_general_to_analyze">
         <item quantity="one">Analisar %1$s foto</item>
         <item quantity="other">Analisar %1$s fotos</item>
@@ -139,8 +139,8 @@
         <item quantity="one">%1$s grupo · %2$s fotos</item>
         <item quantity="other">%1$s grupos · %2$s fotos</item>
     </plurals>
-    <string name="similar_title_camera">Fotos parecidas câmera</string>
-    <string name="similar_title_general">Fotos parecidas gerais</string>
+    <string name="similar_title_camera">Fotos em sequência</string>
+    <string name="similar_title_general">Fotos semelhantes</string>
     <string name="similar_warning_title">Calculando semelhanças</string>
     <string name="similar_warning_body">As fotos podem demorar para carregar, pois estamos calculando a semelhança entre elas pela imagem. Na primeira vez pode levar vários minutos; depois o resultado fica guardado.\n\nO cálculo é uma estimativa e pode conter erros: confira os grupos antes de excluir.</string>
     <string name="similar_warning_continue">Continuar</string>
@@ -380,7 +380,7 @@
     <string name="faq_title">Perguntas frequentes</string>
     <string name="faq_q_google_photos">O aplicativo também apaga fotos do Google Fotos?</string>
     <string name="faq_a_google_photos">Não. O aplicativo não tem nenhuma conexão com o Google Fotos. Recomendamos desativar o backup do Google Fotos, fazer a limpeza das fotos indesejadas e reativar o backup quando quiser salvar no Google Fotos as fotos já revisadas.</string>
-    <string name="faq_q_similar">Por que existem fotos parecidas da câmera e fotos parecidas gerais?</string>
+    <string name="faq_q_similar">Por que existem fotos em sequência e fotos semelhantes?</string>
     <string name="faq_a_similar">Porque o algoritmo de identificação é diferente nos dois casos. Na câmera usamos a data de criação das fotos; nas gerais usamos uma aproximação com tabelas de cores.</string>
     <string name="faq_q_ai">O aplicativo usa IA?</string>
     <string name="faq_a_ai">Quase nada. Datas, cores e a comparação de imagens são calculadas com algoritmos tradicionais. Só o “Não são fotos” usa o reconhecimento de texto do Google (ML Kit) para ler o texto das imagens. Ele roda no seu celular, sem internet, e nada é enviado para fora.</string>
@@ -415,4 +415,21 @@
     <string name="access_summary_on">O app favorita e organiza sem pedir ao Android para confirmar a cada vez. Excluir de vez ainda pede.</string>
     <string name="access_summary_off">O Android pede para você confirmar cada favorito ou movimento. Permita para pular isso. Excluir de vez ainda pede.</string>
     <string name="settings_help">Ajuda</string>
+
+    <!-- Redesign: início e explorar -->
+    <string name="home_hero_label">fotos e vídeos para revisar</string>
+    <string name="home_hero_action">Revisar tudo</string>
+    <string name="home_hero_progress">%1$s de %2$s revisados</string>
+    <string name="home_hero_done">Tudo revisado</string>
+    <string name="home_suggestions">Sugestões para limpar</string>
+    <string name="home_explore">Explorar</string>
+    <string name="home_explore_more">Álbuns, categorias e mais</string>
+    <string name="home_explore_more_sub">Álbuns, categorias, cofre, foto do dia</string>
+    <plurals name="home_tile_groups">
+        <item quantity="one">grupos · %1$s foto</item>
+        <item quantity="other">grupos · %1$s fotos</item>
+    </plurals>
+    <string name="home_tile_to_analyze">fotos para analisar</string>
+    <string name="explore_title">Explorar</string>
+    <string name="explore_more">Mais</string>
 </resources>
