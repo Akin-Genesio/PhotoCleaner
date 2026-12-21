@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Akin Genesio
+
 package dev.photocleaner.domain.model
 
 /** Which end of the gallery a review or a grid starts from. */

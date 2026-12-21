@@ -374,6 +374,7 @@
     <string name="about_free">Este aplicativo sempre terá como objetivo continuar sendo um software livre. Qualquer funcionalidade extra que ele ganhar continuará sendo disponibilizada gratuitamente.</string>
     <string name="about_feedback">Quer sugerir uma funcionalidade? Deixe um comentário na Play Store e vamos considerar. Quer que este desenvolvedor crie outro aplicativo para outro propósito? Mande a ideia lá também.</string>
     <string name="about_code">Quer contribuir com o aplicativo ou ver como ele foi feito? Confira o código no GitHub.</string>
+    <string name="about_license">O PhotoCleaner é software livre, distribuído sob a Licença Pública Geral GNU (GPL), versão 3 ou posterior.</string>
     <string name="about_github">Abrir no GitHub</string>
     <string name="about_version">Versão %1$s</string>
     <string name="faq_title">Perguntas frequentes</string>

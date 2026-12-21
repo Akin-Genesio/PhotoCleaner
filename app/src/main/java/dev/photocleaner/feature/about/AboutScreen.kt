@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Akin Genesio
+
 package dev.photocleaner.feature.about
 
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Paragraph(R.string.about_free)
             Paragraph(R.string.about_feedback)
             Paragraph(R.string.about_code)
+            Paragraph(R.string.about_license)
             Button(onClick = { openUrl(context, GITHUB_URL) }) { Text(stringResource(R.string.about_github)) }
             if (version.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))

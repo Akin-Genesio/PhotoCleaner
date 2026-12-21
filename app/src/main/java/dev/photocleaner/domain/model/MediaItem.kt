@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Akin Genesio
+
 package dev.photocleaner.domain.model
 
 /** One photo or video from the device gallery. Only metadata is held; pixels are loaded on demand. */

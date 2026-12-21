@@ -145,4 +145,12 @@ Próximos passos: distribuição (Play Store, se fizer sentido).
 
 ## Licença
 
-Sem licença definida: todos os direitos reservados.
+Copyright (C) 2026 Akin Genesio.
+
+O PhotoCleaner é **software livre**, distribuído sob a **Licença Pública Geral GNU (GNU GPL), versão 3 ou, a seu critério, qualquer versão posterior** (SPDX: `GPL-3.0-or-later`). O texto completo está em [`LICENSE`](LICENSE).
+
+Na prática: você pode usar, estudar, copiar e modificar o app, inclusive para distribuir. Se distribuir uma cópia ou uma versão modificada, ela precisa continuar sob a mesma licença, com o código-fonte disponível para quem a receber. Ninguém pode transformar este código em software fechado. O app é gratuito, e qualquer função nova também será.
+
+Contribuições são bem-vindas e entram sob a mesma licença: veja [`CONTRIBUTING.md`](CONTRIBUTING.md). Todo arquivo de código começa com uma linha `SPDX-License-Identifier` e o aviso de copyright; mantenha isso nos arquivos novos.
+
+Este programa é distribuído na esperança de que seja útil, mas **sem nenhuma garantia**, nem mesmo a garantia implícita de comercialização ou de adequação a um propósito específico. As bibliotecas que o app usa têm licenças próprias (em sua maioria Apache-2.0, compatível com a GPL-3.0); o reconhecimento de texto do ML Kit vem do Google Play Services e não é software livre.

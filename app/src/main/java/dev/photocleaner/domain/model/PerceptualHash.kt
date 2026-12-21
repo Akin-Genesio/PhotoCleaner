@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Akin Genesio
+
 package dev.photocleaner.domain.model
 
 /** Columns and rows of the grid a picture is shrunk to; one row has 16 comparisons, so 16 x 16 = 256 bits. */

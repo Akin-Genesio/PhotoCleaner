@@ -375,6 +375,7 @@
     <string name="about_free">This app will always aim to remain free software. Any extra feature it gains will keep being available for free.</string>
     <string name="about_feedback">Want to suggest a feature? Leave a comment on the Play Store and we will consider it. Want this developer to create another app for a different purpose? Send the idea there too.</string>
     <string name="about_code">Want to contribute to the app or see how it was made? Check the code on GitHub.</string>
+    <string name="about_license">PhotoCleaner is free software, released under the GNU General Public License, version 3 or later.</string>
     <string name="about_github">Open on GitHub</string>
     <string name="about_version">Version %1$s</string>
     <string name="faq_title">Frequently asked questions</string>
