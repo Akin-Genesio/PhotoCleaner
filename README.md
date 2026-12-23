@@ -148,6 +148,10 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 
 Próximos passos: distribuição (Play Store, se fizer sentido).
 
+## Privacidade
+
+O app não tem conta, anúncios nem acesso à Internet: suas fotos e vídeos ficam no celular. A política completa, em inglês e português, está em [`PRIVACY.md`](PRIVACY.md) (URL pública: <https://github.com/Akin-Genesio/PhotoCleaner/blob/main/PRIVACY.md>).
+
 ## Licença
 
 Copyright (C) 2026 Akin Genesio.
