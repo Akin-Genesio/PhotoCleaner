@@ -156,7 +156,7 @@ O app não tem conta, anúncios nem acesso à Internet: suas fotos e vídeos fic
 
 Copyright (C) 2026 Akin Genesio.
 
-O PhotoCleaner é **software livre**, distribuído sob a **Licença Pública Geral GNU (GNU GPL), versão 3 ou, a seu critério, qualquer versão posterior** (SPDX: `GPL-3.0-or-later`). O texto completo está em [`LICENSE`](LICENSE).
+O PhotoCleaner é **software livre**, distribuído sob a **Licença Pública Geral GNU (GNU GPL), versão 3 ou, a seu critério, qualquer versão posterior** (SPDX: `GPL-3.0-or-later`). O texto completo está em [`LICENSE`](LICENSE). Há também uma **permissão adicional** (GPL-3.0, seção 7) para ligar o programa ao Google Play Services e ao ML Kit, usados no reconhecimento de texto de "Não são fotos": veja [`ADDITIONAL-PERMISSION.md`](ADDITIONAL-PERMISSION.md). Ela não torna o código do app proprietário.
 
 Na prática: você pode usar, estudar, copiar e modificar o app, inclusive para distribuir. Se distribuir uma cópia ou uma versão modificada, ela precisa continuar sob a mesma licença, com o código-fonte disponível para quem a receber. Ninguém pode transformar este código em software fechado. O app é gratuito, e qualquer função nova também será.
 

@@ -8,7 +8,8 @@ and bug reports are welcome as GitHub issues; code is welcome as pull requests.
 ## License of your contribution
 
 By contributing you agree that your work is released under the project's license, the **GNU General Public License,
-version 3 or later** (see [`LICENSE`](LICENSE)). We use the Developer Certificate of Origin (<https://developercertificate.org>):
+version 3 or later** (see [`LICENSE`](LICENSE)), with the additional permission for Google Play Services and ML Kit in
+[`ADDITIONAL-PERMISSION.md`](ADDITIONAL-PERMISSION.md). We use the Developer Certificate of Origin (<https://developercertificate.org>):
 sign every commit with `git commit -s`, which adds a `Signed-off-by: Your Name <you@example.com>` line saying you wrote
 the change or have the right to submit it.
 
@@ -52,6 +53,6 @@ Instrumented tests (`connectedAndroidTest`) are not used: Gradle would uninstall
 
 ## Resumo em português
 
-O PhotoCleaner é software livre (GPL-3.0 ou posterior). Contribuições entram sob a mesma licença, com `git commit -s`
+O PhotoCleaner é software livre (GPL-3.0 ou posterior, com a permissão adicional de `ADDITIONAL-PERMISSION.md` para o Google Play Services e o ML Kit). Contribuições entram sob a mesma licença, com `git commit -s`
 (DCO). Rode `./gradlew testDebugUnitTest` antes de abrir o pull request; textos novos em inglês em `res/values/` e
 tradução em `res/values-pt/` no mesmo commit; não versione chaves, senhas nem fotos de pessoas.
