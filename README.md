@@ -13,7 +13,8 @@ App Android para **limpar a galeria do celular**: ele mostra uma foto ou vídeo 
 - **Revisão um a um:** arraste para a direita (manter) ou para a esquerda (excluir), ou use os botões. Soltar antes de 25% da largura da tela cancela o gesto.
 - **Desfazer** a última decisão (botão azul), quantas vezes quiser dentro da sessão.
 - **Retomar de onde parou:** cada decisão é gravada na hora (Room); o que você já revisou não volta a aparecer, mesmo depois de fechar o app.
-- **Tela inicial para escolher o que revisar:** *Tudo*, *Meses* (por ano e mês) e categorias: *Câmera*, *WhatsApp*, *Instagram*, *Screenshots*, *Downloads* e *Vídeos*, cada uma com "N itens · M por revisar".
+- **Tela inicial que diz por onde começar:** um cartão com quantos itens faltam revisar e o botão **Revisar tudo**, sugestões de limpeza (*Fotos em sequência*, *Fotos semelhantes*, *Não são fotos*) e *Explorar* (Meses, Favoritas e, em *Explorar mais*, álbuns, categorias como *Câmera*, *WhatsApp*, *Instagram*, *Screenshots*, *Downloads* e *Vídeos*, itens mantidos, cofre e foto do dia).
+- **Barra inferior** com Início, Galeria, Lixeira e Ajustes. A aba **Galeria** abre a grade de tudo, com filtros (Tudo, Vídeos, Screenshots, Favoritas).
 - **Vídeos** na mesma fila: tocam sozinhos, sem som e em loop; toque para pausar e use o botão de alto-falante para ligar o som.
 - **Lixeira do app:** grade com seleção, **Restaurar** (volta para a fila, ainda sem decisão) e **Excluir** de vez, com a confirmação do próprio Android (`MediaStore.createDeleteRequest`), em lotes de até 1.000 itens. O app só registra como apagado o que o sistema realmente removeu.
 - **Progresso e espaço liberado** no idioma do celular ("45,3 MB liberados até agora" em português, "45.3 MB freed so far" em inglês).
@@ -74,7 +75,7 @@ Para gerar o APK sem instalar: `./gradlew assembleDebug` (saída em `app/build/o
 ./gradlew testDebugUnitTest
 ```
 
-Rodam na JVM: **583 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
+Rodam na JVM: **602 testes** (JUnit, coroutines-test, Robolectric e Room em memória), incluindo a migração do banco e o `ArchitectureTest`, que falha se uma camada importar outra que não deveria. O relatório fica em `app/build/reports/tests/testDebugUnitTest/index.html`. Para uma classe só: `./gradlew testDebugUnitTest --tests '*TrashViewModelTest*'`. Para conferir que o código compila também no build de release: `./gradlew assembleDebug compileReleaseKotlin`.
 
 > Os testes instrumentados (`connectedAndroidTest`) **não** são usados: o Gradle desinstala o app ao terminar, o que apagaria o banco de decisões e as permissões do aparelho.
 
@@ -109,7 +110,7 @@ app/src/main/java/dev/photocleaner/
   domain/      Kotlin puro: modelos, interfaces de repositório, WriteCoordinator, SelectionState
   data/        Room (decisões) e MediaStore (galeria): implementações dos repositórios
   platform/    Pedidos do sistema (confirmação de exclusão), endereços de mídia
-  feature/     Uma pasta por tela: home, months, review, gallery, similar, reviewed, trash, permission, stats
+  feature/     Uma pasta por tela: home, explore, months, review, gallery, albums, similar, reviewed, trash, settings, permission, stats
   ui/          Componentes compartilhados, formatação por idioma e tema
   navigation/  Navegação entre as telas e as fábricas dos ViewModels (única raiz de composição das telas)
 ```
@@ -140,6 +141,10 @@ Pronto: revisão por arrastar e botões, desfazer, retomar, tela inicial com cat
 - **Não são fotos:** achar memes, figurinhas, prints, documentos, comprovantes e artes no meio das fotos. Cada imagem recebe uma nota de 0 a 1 que combina a pasta/nome (prints), o EXIF de câmera (foto), medidas dos pixels da miniatura (áreas lisas, poucas cores, bordas duras) e a parcela da imagem coberta por texto, lida pelo ML Kit (Google Play Services, no aparelho, sem internet). O texto, a parte lenta, só é lido quando pode mudar o resultado. Os pesos foram ajustados em duas rodadas de marcação no próprio celular (precisão de cerca de 90% a 99% do que a tela mostra; algumas não-fotos escapam de propósito). A lista aparece assim que 500 imagens foram analisadas (cerca de 1,5 minuto na primeira vez, ordenadas pela nota) e o resto, cerca de 12 minutos para 11 mil imagens, segue em segundo plano enquanto a tela está aberta, com uma barra fina de progresso no topo; os achados novos entram no fim da grade, sem mexer no que já está na tela. Cada bloco de 50 é gravado no banco (versão 8): ao sair no meio, a próxima abertura mostra o que já havia e continua dali, e as fotos adicionadas desde então ficam no fim da fila (a fila vai por id crescente). A tela tem filtros (Prints, Com texto, Gráficos), seleção e envio à lixeira com desfazer.
 - **Lembrete de novas mídias:** a cada 50 fotos ou vídeos adicionados ao celular o app manda uma notificação ("Você acrescentou 50+ arquivos de mídia recentemente..."). Um trabalho do WorkManager confere de 6 em 6 horas, só com uma contagem (`DATE_ADDED` depois do último aviso ou da última vez que você abriu o app), sem carregar a galeria. Vem ligado: na primeira abertura um diálogo explica e pede a permissão de notificações (Android 13+), e um interruptor em Ajustes liga e desliga.
 - **Ordem e permissão:** um botão ao lado do seletor Revisão | Galeria escolhe recentes ou antigas primeiro (lembrado entre aberturas), e a tela de permissão já abre em "Abrir configurações" depois da última negação.
+
+- **Redesign (revisão de design do Canva):** textos de pelo menos 14 sp e alvos de toque de 48 dp; desfazer em azul tonal igual nos dois temas; na revisão, data, tamanho, pasta, aviso de fotos parecidas, "2 / 11.454", MB liberados e a dica de deslizar; em *Fotos em sequência* e *Fotos semelhantes* nada vem marcado, com barra fixa ("Selecionar sugeridas", "Excluir N · X MB") e "Manter a melhor" por grupo; lixeira com resumo e estado vazio; itens mantidos sem "excluir tudo"; Ajustes e Perguntas frequentes em cartões; meses com miniatura e barra do que já foi revisado; selecionar na galeria mostra "N itens · X MB" e os botões com nome; "Alterar capa" do álbum com folha de escolha.
+- **Tema claro ou escuro:** um interruptor em Ajustes (como o lembrete). Enquanto você não mexe, o app segue o celular; ao escolher, a escolha vale em todo o app, inclusive nas barras do sistema, e fica gravada.
+- **Ícone novo:** cartão e selos maiores, fundo no azul da marca e versão monocromática para o ícone temático do Android 13+.
 
 Próximos passos: distribuição (Play Store, se fizer sentido).
 
