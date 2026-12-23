@@ -12,7 +12,7 @@ class TopLevelTest {
 
     @Test
     fun `the bottom bar has the four places, in order, and each one is its own route`() {
-        assertEquals(listOf(HOME, GALLERY, TRASH, SETTINGS), TopLevel.entries.map { it.route })
+        assertEquals(listOf("home", "gallery", "trash", "settings"), TopLevel.entries.map { it.route })
         assertEquals(4, topLevelRoutes.size)
     }
 
@@ -21,6 +21,6 @@ class TopLevelTest {
         for (route in listOf("review/all", "viewer/all/1", "months", "explore", "similar/camera", "non-photos", "faq", "about", "vault")) {
             assertFalse(route, route in topLevelRoutes)
         }
-        assertTrue(HOME in topLevelRoutes)
+        assertTrue("home" in topLevelRoutes)
     }
 }

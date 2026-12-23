@@ -22,10 +22,10 @@ import dev.photocleaner.ui.common.trashBadgeText
 
 /** The four places of the app that are always one tap away; the review and the lists inside them have no bar. */
 internal enum class TopLevel(val route: String, val label: Int, val icon: ImageVector) {
-    Home(HOME, R.string.nav_home, Icons.Default.Home),
-    Gallery(GALLERY, R.string.nav_gallery, GalleryIcon),
-    Trash(TRASH, R.string.nav_trash, Icons.Default.Delete),
-    Settings(SETTINGS, R.string.nav_settings, Icons.Default.Settings),
+    Home("home", R.string.nav_home, Icons.Default.Home),
+    Gallery("gallery", R.string.nav_gallery, GalleryIcon),
+    Trash("trash", R.string.nav_trash, Icons.Default.Delete),
+    Settings("settings", R.string.nav_settings, Icons.Default.Settings),
 }
 
 internal val topLevelRoutes: Set<String> = TopLevel.entries.map { it.route }.toSet()

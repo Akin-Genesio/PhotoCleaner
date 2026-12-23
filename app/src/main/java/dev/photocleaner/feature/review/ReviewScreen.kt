@@ -91,7 +91,8 @@ import kotlinx.coroutines.launch
  * title: [ReviewMode.Selection], the swipe review (the default), or [ReviewMode.Gallery], a grid of
  * the same choice.
  *
- * @param filter sets the title, the queue and "X of Y reviewed".
+ * @param filter sets the queue and "X of Y reviewed".
+ * @param chrome the title, back action, opening mode and chips the place that shows the screen asks for.
  * @param access reloads the gallery when it changes, e.g. the user upgrades from partial to full access.
  * @param onOpenViewer a grid cell was tapped.
  * @param trashCount items in the trash, shown on the shortcut that opens it (hidden while grid items are ticked).
@@ -100,7 +101,7 @@ import kotlinx.coroutines.launch
 fun ReviewScreen(
     access: MediaAccess,
     filter: MediaFilter,
-    onBack: (() -> Unit)?,
+    chrome: ReviewChrome,
     viewModel: ReviewViewModel,
     galleryViewModel: GalleryViewModel,
     albumsViewModel: AlbumsViewModel,
@@ -108,13 +109,10 @@ fun ReviewScreen(
     onOpenViewer: (MediaItem) -> Unit,
     trashCount: Int,
     onOpenTrash: () -> Unit,
-    /** The Gallery tab of the bottom bar: no back arrow, opens in the grid, and shows [chips] to narrow it. */
-    topLevel: Boolean = false,
-    chips: (@Composable () -> Unit)? = null,
 ) {
-    val back: () -> Unit = onBack ?: {}
-    // Every opening starts in the choice's default mode; the mode is only remembered through rotation.
-    var mode by rememberSaveable { mutableStateOf(if (topLevel) ReviewMode.Gallery else defaultReviewMode(filter)) }
+    val back = chrome.leave
+    // Every opening starts in the mode the place asks for; the mode is only remembered through rotation.
+    var mode by rememberSaveable { mutableStateOf(chrome.initialMode) }
     // Back in Selection, reload the queue so it reflects what was decided in the grid (which loads itself).
     val sort by viewModel.sortOrder.collectAsStateWithLifecycle()
     LaunchedEffect(access, mode) { if (mode == ReviewMode.Selection) viewModel.load() }
@@ -170,12 +168,10 @@ fun ReviewScreen(
         BackTitleRow(
             title = if (selecting) {
                 pluralStringResource(R.plurals.gallery_selected, gallery.selected.size, Fmt.number(gallery.selected.size))
-            } else if (topLevel) {
-                stringResource(R.string.nav_gallery)
             } else {
-                filter.title()
+                chrome.title
             },
-            onBack = onBack,
+            onBack = chrome.onBack,
         ) {
             when {
                 selecting -> TextButton(onClick = galleryViewModel::clearSelection) {
@@ -197,7 +193,7 @@ fun ReviewScreen(
             ModeToggle(mode = mode, onChange = { mode = it }, modifier = Modifier.align(Alignment.Center))
             if (!selecting) TrashShortcut(trashCount, onOpenTrash, Modifier.align(Alignment.CenterEnd))
         }
-        if (chips != null && mode == ReviewMode.Gallery && !selecting) chips()
+        if (mode == ReviewMode.Gallery && !selecting) chrome.chips?.invoke()
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (mode) {
                 ReviewMode.Selection -> SwipeReview(state, saveFailed, viewModel, albumsViewModel, back)

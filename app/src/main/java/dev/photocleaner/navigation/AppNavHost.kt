@@ -24,8 +24,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation.compose.currentBackStackEntryAsState
-import dev.photocleaner.feature.review.GalleryChip
-import dev.photocleaner.feature.review.GalleryChips
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +40,10 @@ import dev.photocleaner.feature.home.HomeScreen
 import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.months.MonthsScreen
 import dev.photocleaner.feature.permission.MediaAccess
+import dev.photocleaner.feature.review.ReviewChrome
 import dev.photocleaner.feature.review.ReviewScreen
+import dev.photocleaner.feature.review.defaultReviewMode
+import dev.photocleaner.ui.common.title
 import dev.photocleaner.feature.settings.AccessViewModel
 import dev.photocleaner.feature.settings.SettingsScreen
 import dev.photocleaner.feature.vault.VaultMoveHost
@@ -60,11 +61,8 @@ import androidx.compose.ui.platform.LocalContext
 import dev.photocleaner.PhotoCleanerApp
 import dev.photocleaner.platform.WriteRequestEffect
 
-internal const val HOME = "home"
 private const val MONTHS = "months"
 private const val EXPLORE = "explore"
-internal const val GALLERY = "gallery"
-internal const val TRASH = "trash"
 private const val REVIEW_ARG = "filter"
 private const val REVIEW = "review/{$REVIEW_ARG}"
 private const val VIEWER_ID_ARG = "id"
@@ -73,7 +71,6 @@ private const val SIMILAR_ARG = "kind"
 private const val SIMILAR = "similar/{$SIMILAR_ARG}"
 private const val NON_PHOTOS = "non-photos"
 private const val REVIEWED = "reviewed"
-internal const val SETTINGS = "settings"
 private const val FAQ = "faq"
 private const val ABOUT = "about"
 private const val VAULT = "vault"
@@ -127,7 +124,7 @@ fun AppNavHost(
             if (currentRoute in topLevelRoutes) {
                 AppNavigationBar(currentRoute, trashCount) { place ->
                     navController.navigate(place.route) {
-                        popUpTo(HOME) { saveState = true }
+                        popUpTo(TopLevel.Home.route) { saveState = true }
                         launchSingleTop = true
                         restoreState = true
                     }
@@ -137,14 +134,14 @@ fun AppNavHost(
     ) { padding ->
     NavHost(
         navController = navController,
-        startDestination = HOME,
+        startDestination = TopLevel.Home.route,
         modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         enterTransition = { fadeIn(fastFade) },
         exitTransition = { fadeOut(fastFade) },
         popEnterTransition = { fadeIn(fastFade) },
         popExitTransition = { fadeOut(fastFade) },
     ) {
-        composable(HOME) {
+        composable(TopLevel.Home.route) {
             HomeScreen(
                 onOpen = { filter -> navController.navigate(reviewRoute(filter)) },
                 onOpenMonths = { navController.navigate(MONTHS) },
@@ -156,7 +153,7 @@ fun AppNavHost(
                 reminder = viewModel(factory = reminderViewModelFactory),
             )
         }
-        composable(TRASH) {
+        composable(TopLevel.Trash.route) {
             val accessSettings: AccessViewModel = viewModel(factory = accessViewModelFactory)
             TrashScreen(
                 access = access,
@@ -166,23 +163,13 @@ fun AppNavHost(
                 viewModel = viewModel(factory = remember(access) { trashViewModelFactory(canPrune = access == MediaAccess.FULL) }),
             )
         }
-        composable(GALLERY) {
-            var chip by rememberSaveable { mutableStateOf(GalleryChip.All) }
-            val filter = chip.filter
-            val key = filter.toRouteArg()
-            ReviewScreen(
+        composable(TopLevel.Gallery.route) {
+            GalleryTab(
                 access = access,
-                filter = filter,
-                onBack = null,
-                topLevel = true,
-                chips = { GalleryChips(selected = chip, onSelect = { chip = it }) },
-                viewModel = viewModel(key = "review-$key", factory = remember(filter) { reviewViewModelFactory(filter) }),
-                galleryViewModel = viewModel(key = "gallery-$key", factory = remember(filter) { galleryViewModelFactory(filter) }),
-                albumsViewModel = viewModel(factory = albumsViewModelFactory),
-                vaultMoveViewModel = vaultMove,
-                onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
+                vaultMove = vaultMove,
                 trashCount = trashCount,
-                onOpenTrash = { navController.navigate(TRASH) },
+                onOpenViewer = { filter, item -> navController.navigate(viewerRoute(filter, item.id)) },
+                onOpenTrash = { navController.navigate(TopLevel.Trash.route) },
             )
         }
         composable(EXPLORE) {
@@ -192,7 +179,7 @@ fun AppNavHost(
                 onOpenReviewed = { navController.navigate(REVIEWED) },
                 onOpenVault = { navController.navigate(VAULT) },
                 onOpenPhotoOfTheDay = { navController.navigate(PHOTO_OF_THE_DAY) },
-                onNewAlbum = { navController.navigate(GALLERY) },
+                onNewAlbum = { navController.navigate(TopLevel.Gallery.route) },
                 viewModel = viewModel(factory = statsViewModelFactory),
             )
         }
@@ -211,14 +198,14 @@ fun AppNavHost(
             ReviewScreen(
                 access = access,
                 filter = filter,
-                onBack = { navController.popBackStack() },
+                chrome = ReviewChrome(title = filter.title(), onBack = { navController.popBackStack() }, initialMode = defaultReviewMode(filter)),
                 viewModel = viewModel(factory = remember(filter) { reviewViewModelFactory(filter) }),
                 galleryViewModel = viewModel(factory = remember(filter) { galleryViewModelFactory(filter) }),
                 albumsViewModel = viewModel(factory = albumsViewModelFactory),
                 vaultMoveViewModel = vaultMove,
                 onOpenViewer = { item -> navController.navigate(viewerRoute(filter, item.id)) },
                 trashCount = trashCount,
-                onOpenTrash = { navController.navigate(TRASH) },
+                onOpenTrash = { navController.navigate(TopLevel.Trash.route) },
             )
         }
         composable(
@@ -249,7 +236,7 @@ fun AppNavHost(
                 viewModel = viewModel(factory = photoOfTheDayViewModelFactory),
             )
         }
-        composable(SETTINGS) {
+        composable(TopLevel.Settings.route) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = accessViewModelFactory),
