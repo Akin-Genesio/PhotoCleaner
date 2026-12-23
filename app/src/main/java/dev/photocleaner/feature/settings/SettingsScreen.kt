@@ -42,7 +42,7 @@ import dev.photocleaner.ui.common.BackTitleRow
 
 /** The one setting there is: the media-management access, so the user can grant it or take it back. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: ReminderViewModel, onOpenFaq: () -> Unit, onOpenAbout: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: ReminderViewModel, theme: ThemeViewModel, onOpenFaq: () -> Unit, onOpenAbout: () -> Unit) {
     // The grant happens in the system's settings; read it again when the user comes back.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -57,6 +57,8 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: AccessViewModel, reminder: Rem
             AccessCard(granted = state.granted, available = state.available, onOpen = { openAccessSettings(context) })
             Spacer(Modifier.height(16.dp))
             ReminderSetting(reminder)
+            Spacer(Modifier.height(8.dp))
+            ThemeSetting(theme)
             Spacer(Modifier.height(24.dp))
             Text(
                 text = stringResource(R.string.settings_help),

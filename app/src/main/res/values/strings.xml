@@ -453,4 +453,6 @@
     <string name="album_cover_title">Choose cover</string>
     <string name="album_cover_save">Save cover</string>
     <string name="album_cover_hint">Tap a photo to choose the cover</string>
+    <string name="theme_title">Dark theme</string>
+    <string name="theme_body">Use the dark colors. Off keeps the light ones.</string>
 </resources>

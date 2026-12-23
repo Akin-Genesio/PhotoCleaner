@@ -20,6 +20,7 @@ import dev.photocleaner.feature.home.TrashBadgeViewModel
 import dev.photocleaner.feature.review.ReviewCelebrations
 import dev.photocleaner.feature.review.ReviewViewModel
 import dev.photocleaner.feature.settings.AccessViewModel
+import dev.photocleaner.feature.settings.ThemeViewModel
 import dev.photocleaner.platform.canManageMedia
 import dev.photocleaner.platform.manageMediaAvailable
 import dev.photocleaner.feature.reminder.ReminderViewModel
@@ -131,6 +132,10 @@ internal val reminderViewModelFactory: ViewModelProvider.Factory = viewModelFact
             notificationsAllowed = { ReminderNotification.allowed(app) },
         )
     }
+}
+
+internal val themeViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
+    initializer { ThemeViewModel((this[APPLICATION_KEY] as PhotoCleanerApp).container.themeSettings) }
 }
 
 internal val accessViewModelFactory: ViewModelProvider.Factory = viewModelFactory {

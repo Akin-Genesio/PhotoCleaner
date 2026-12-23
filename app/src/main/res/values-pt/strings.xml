@@ -452,4 +452,6 @@
     <string name="album_cover_title">Escolher capa</string>
     <string name="album_cover_save">Salvar capa</string>
     <string name="album_cover_hint">Toque em uma foto para escolher a capa</string>
+    <string name="theme_title">Tema escuro</string>
+    <string name="theme_body">Usa as cores escuras. Desligado mantém as claras.</string>
 </resources>

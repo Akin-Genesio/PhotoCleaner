@@ -15,6 +15,7 @@ import dev.photocleaner.domain.repository.WidgetSettings
 import dev.photocleaner.domain.widget.WidgetPhotos
 import dev.photocleaner.data.MediaRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesGallerySettings
+import dev.photocleaner.data.SharedPreferencesThemeSettings
 import dev.photocleaner.data.NonPhotoAnalyzer
 import dev.photocleaner.data.NonPhotoRepositoryImpl
 import dev.photocleaner.data.SharedPreferencesMediaAccessSettings
@@ -28,6 +29,7 @@ import dev.photocleaner.data.PhotoAnalysisRepositoryImpl
 import dev.photocleaner.data.analyzeThumbnail
 import dev.photocleaner.data.TrashRepositoryImpl
 import dev.photocleaner.domain.repository.GallerySettings
+import dev.photocleaner.domain.repository.ThemeSettings
 import dev.photocleaner.domain.repository.MediaAccessSettings
 import dev.photocleaner.domain.repository.MediaRepository
 import dev.photocleaner.domain.repository.AlbumRepository
@@ -124,6 +126,7 @@ class AppContainer(context: Context) {
     val reviewerProgress = ReviewerProgress(reviewerLog)
 
     val reminderSettings: ReminderSettings = SharedPreferencesReminderSettings(context)
+    val themeSettings: ThemeSettings = SharedPreferencesThemeSettings(context)
 
     val mediaReminder = MediaReminderCheck(mediaSource, reminderSettings)
 
