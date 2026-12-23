@@ -10,10 +10,10 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.activity.compose.setContent
 import android.graphics.Color
+import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -26,15 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import dev.photocleaner.feature.settings.ThemeViewModel
-import dev.photocleaner.navigation.themeViewModelFactory
 import dev.photocleaner.feature.permission.MediaAccess
 import dev.photocleaner.reminder.MediaReminderWork
 import dev.photocleaner.feature.permission.PermissionScreen
 import dev.photocleaner.feature.permission.currentMediaAccess
 import dev.photocleaner.feature.permission.isLimited
 import dev.photocleaner.navigation.AppNavHost
+import dev.photocleaner.ui.theme.LocalDarkTheme
 import dev.photocleaner.ui.theme.PhotoCleanerTheme
 
 class MainActivity : FragmentActivity() {
@@ -58,18 +56,9 @@ class MainActivity : FragmentActivity() {
         })
         if (savedInstanceState == null) photoToOpen = photoIn(intent)
         setContent {
-            val themeViewModel: ThemeViewModel = viewModel(factory = themeViewModelFactory)
-            val chosen by themeViewModel.dark.collectAsStateWithLifecycle()
-            val dark = chosen ?: isSystemInDarkTheme()
-            // The system bars follow the app's colors, not the phone's, once the user has chosen.
-            DisposableEffect(dark) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
-                )
-                onDispose { }
-            }
-            PhotoCleanerTheme(darkTheme = dark) {
+            val darkOverride by container.themeSettings.darkOverride.collectAsStateWithLifecycle()
+            PhotoCleanerTheme(darkOverride) {
+                SystemBarsFollowTheme(this)
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppRoot(photoToOpen, onPhotoOpened = { photoToOpen = null })
                 }
@@ -87,10 +76,6 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         /** The id of a photo to open in the viewer, sent by the widget. */
-        // The scrims enableEdgeToEdge uses by default for the navigation bar.
-        private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
-
         const val EXTRA_OPEN_PHOTO = "dev.photocleaner.OPEN_PHOTO"
     }
 }
@@ -118,5 +103,18 @@ private fun AppRoot(photoToOpen: Long?, onPhotoOpened: () -> Unit) {
             onContinuePartial = { limitedAccepted = true },
             settings = (context.applicationContext as PhotoCleanerApp).container.mediaAccessSettings,
         )
+    }
+}
+
+/** The icons of the status and navigation bars follow the app's colors, not the phone's: the user may have chosen the other ones. */
+@Composable
+private fun SystemBarsFollowTheme(activity: ComponentActivity) {
+    val dark = LocalDarkTheme.current
+    DisposableEffect(dark) {
+        activity.enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+        )
+        onDispose { }
     }
 }

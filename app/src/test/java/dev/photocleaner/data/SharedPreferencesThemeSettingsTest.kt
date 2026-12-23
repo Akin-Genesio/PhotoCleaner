@@ -22,24 +22,27 @@ class SharedPreferencesThemeSettingsTest {
 
     @Test
     fun `nothing is chosen at first, so the app follows the phone`() {
-        assertNull(settings().darkOverride)
+        assertNull(settings().darkOverride.value)
     }
 
     @Test
     fun `both choices are there when the app opens again`() {
-        settings().darkOverride = true
-        assertEquals(true, settings().darkOverride)
+        settings().setDark(true)
+        assertEquals(true, settings().darkOverride.value) // a new instance, as after a restart
 
-        settings().darkOverride = false
-        assertEquals(false, settings().darkOverride) // light is a choice too, not the same as none
+        settings().setDark(false)
+        assertEquals(false, settings().darkOverride.value) // light is a choice too, not the same as none
     }
 
     @Test
-    fun `clearing the choice goes back to following the phone`() {
-        settings().darkOverride = true
+    fun `choosing tells whoever follows the choice at once`() {
+        val settings = settings()
+        val seen = mutableListOf<Boolean?>()
+        seen += settings.darkOverride.value
 
-        settings().darkOverride = null
+        settings.setDark(true)
+        seen += settings.darkOverride.value
 
-        assertNull(settings().darkOverride)
+        assertEquals(listOf(null, true), seen)
     }
 }

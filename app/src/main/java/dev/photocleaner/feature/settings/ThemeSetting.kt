@@ -3,7 +3,6 @@
 
 package dev.photocleaner.feature.settings
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,22 +14,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.R
+import dev.photocleaner.ui.theme.LocalDarkTheme
 
-/** The switch in the settings, like the reminder's: dark colors on or off. Until it is touched it shows what the phone is using. */
+/** The switch in the settings, like the reminder's: dark colors on or off. It shows the colors in use, chosen or following the phone. */
 @Composable
-fun ThemeSetting(viewModel: ThemeViewModel) {
-    val choice by viewModel.dark.collectAsStateWithLifecycle()
+fun ThemeSetting(onChange: (Boolean) -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
-            Switch(checked = choice ?: isSystemInDarkTheme(), onCheckedChange = viewModel::setDark)
+            Switch(checked = LocalDarkTheme.current, onCheckedChange = onChange)
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.theme_body), style = MaterialTheme.typography.bodyMedium)

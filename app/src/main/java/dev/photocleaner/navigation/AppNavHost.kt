@@ -3,7 +3,6 @@
 
 package dev.photocleaner.navigation
 
-import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -255,8 +254,7 @@ fun AppNavHost(
                 onBack = { navController.popBackStack() },
                 viewModel = viewModel(factory = accessViewModelFactory),
                 reminder = viewModel(factory = reminderViewModelFactory),
-                // The same instance as the activity's, so a change repaints the whole app at once.
-                theme = viewModel(viewModelStoreOwner = LocalContext.current as ComponentActivity, factory = themeViewModelFactory),
+                onDarkChange = (LocalContext.current.applicationContext as PhotoCleanerApp).container.themeSettings::setDark,
                 onOpenFaq = { navController.navigate(FAQ) },
                 onOpenAbout = { navController.navigate(ABOUT) },
             )

@@ -12,6 +12,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -94,13 +96,20 @@ private val AppShapes = Shapes(
  */
 @Composable
 fun PhotoCleanerTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    /** The user's choice (true dark, false light); null until they choose, and then the phone decides. */
+    darkOverride: Boolean? = null,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content,
-    )
+    val dark = darkOverride ?: isSystemInDarkTheme()
+    CompositionLocalProvider(LocalDarkTheme provides dark) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }
+
+/** Whether the colors in use are the dark ones, whoever decided it: what the settings switch shows and the system bars follow. */
+val LocalDarkTheme = staticCompositionLocalOf { false }
