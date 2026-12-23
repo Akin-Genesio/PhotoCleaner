@@ -22,14 +22,15 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MediaFilter
-import dev.photocleaner.feature.home.ListRow
-import dev.photocleaner.feature.home.SectionTitle
+import dev.photocleaner.domain.model.reviewedFraction
 import dev.photocleaner.feature.stats.GalleryStatsViewModel
 import dev.photocleaner.feature.stats.StatsUiState
 import dev.photocleaner.ui.common.AlbumCover
 import dev.photocleaner.ui.common.BackTitleRow
 import dev.photocleaner.ui.common.ErrorState
+import dev.photocleaner.ui.common.ListRow
 import dev.photocleaner.ui.common.LoadingState
+import dev.photocleaner.ui.common.SectionTitle
 import dev.photocleaner.ui.common.Fmt
 import dev.photocleaner.ui.common.label
 import dev.photocleaner.ui.common.statLine
@@ -126,6 +127,3 @@ fun ExploreScreen(
         }
     }
 }
-
-/** How much of something is reviewed, 0 to 1; a bar that is full once nothing is left. */
-internal fun reviewedFraction(total: Int, pending: Int): Float = if (total == 0) 0f else (total - pending).toFloat() / total

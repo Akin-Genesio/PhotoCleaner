@@ -66,6 +66,9 @@ data class GalleryUiState(
     val message: GalleryMessage? = null,
 ) {
     val selecting: Boolean get() = selected.isNotEmpty()
+
+    /** The size of the ticked items, in bytes: what sending them to the trash would free. */
+    val selectedBytes: Long get() = items.sumOf { if (it.id in selected) it.sizeBytes else 0L }
 }
 
 /**

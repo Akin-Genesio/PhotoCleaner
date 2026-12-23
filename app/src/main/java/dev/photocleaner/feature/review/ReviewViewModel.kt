@@ -11,7 +11,6 @@ import dev.photocleaner.domain.model.MediaFilter
 import dev.photocleaner.domain.model.MediaItem
 import dev.photocleaner.domain.model.PreviousDecision
 import dev.photocleaner.domain.model.SortOrder
-import dev.photocleaner.domain.model.findSimilarGroups
 import dev.photocleaner.domain.model.similarCounts
 import dev.photocleaner.domain.repository.FavoriteRepository
 import dev.photocleaner.domain.repository.InMemoryReviewerLog
@@ -165,7 +164,7 @@ class ReviewViewModel(
                 baseReviewed = loaded.reviewed
                 similar = emptyMap()
                 publish()
-                similar = withContext(computation) { similarCounts(findSimilarGroups(queue, emptyMap())) }
+                similar = withContext(computation) { similarCounts(queue) }
                 publish()
             } catch (e: CancellationException) {
                 throw e

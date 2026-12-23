@@ -118,7 +118,7 @@ internal fun GalleryContent(
                 }
             }
             if (state.selecting) {
-                val selectedBytes = remember(state.items, state.selected) { state.items.sumOf { if (it.id in state.selected) it.sizeBytes else 0L } }
+                val selectedBytes = remember(state.items, state.selected) { state.selectedBytes }
                 Text(
                     text = pluralStringResource(R.plurals.gallery_selection_summary, state.selected.size, Fmt.number(state.selected.size), Fmt.size(selectedBytes)),
                     style = MaterialTheme.typography.bodyMedium,

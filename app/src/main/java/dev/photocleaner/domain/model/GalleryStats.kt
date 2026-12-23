@@ -14,6 +14,9 @@ import java.util.EnumMap
 /** @property pending photos without a decision yet. */
 data class Stat(val total: Int, val pending: Int)
 
+/** How much of something is reviewed, 0 to 1; full once nothing is left, and 0 for an empty list. */
+fun reviewedFraction(total: Int, pending: Int): Float = if (total == 0) 0f else (total - pending).coerceAtLeast(0).toFloat() / total
+
 data class MonthStat(val month: YearMonth, val total: Int, val pending: Int)
 
 /**

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import dev.photocleaner.ui.common.AlbumCover
+import dev.photocleaner.ui.common.ListRow
+import dev.photocleaner.ui.common.SectionTitle
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn

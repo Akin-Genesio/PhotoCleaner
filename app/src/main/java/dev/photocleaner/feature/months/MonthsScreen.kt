@@ -26,8 +26,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.photocleaner.domain.model.MediaItem
-import dev.photocleaner.feature.explore.reviewedFraction
-import dev.photocleaner.feature.home.ListRow
+import dev.photocleaner.domain.model.reviewedFraction
+import dev.photocleaner.ui.common.ListRow
 import dev.photocleaner.ui.common.AlbumCover
 import dev.photocleaner.R
 import dev.photocleaner.domain.model.MonthStat
